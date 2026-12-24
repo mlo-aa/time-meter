@@ -49,5 +49,8 @@
     "packages/server",
     "packages/client",
     "packages/react"
-  ]
+  ],
+  "overrides": {
+    "axios": "1.23.0"
+  }
 }
