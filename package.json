@@ -24,7 +24,8 @@
     "example:mentoria": "npm run build && esbuild examples/mentoria/app.tsx --bundle --format=esm --jsx=automatic --minify --define:process.env.NODE_ENV='\"production\"' --outfile=examples/mentoria/app.js && tsx examples/mentoria/server.ts",
     "example:equipo": "npm run build && esbuild examples/equipo/app.tsx --bundle --format=esm --jsx=automatic --minify --define:process.env.NODE_ENV='\"production\"' --outfile=examples/equipo/app.js && tsx examples/equipo/server.ts",
     "start": "npm run web:build:prod && tsx web/dev.ts",
-    "web:build:prod": "rm -f web/public/test-passkey.js && esbuild web/app.ts --bundle --format=esm --platform=browser --target=es2022 --minify --outdir=web/public"
+    "web:build:prod": "rm -f web/public/test-passkey.js && esbuild web/app.ts --bundle --format=esm --platform=browser --target=es2022 --minify --outdir=web/public",
+    "prestart": "npm run build"
   },
   "dependencies": {
     "@noble/ed25519": "^3.3.0",

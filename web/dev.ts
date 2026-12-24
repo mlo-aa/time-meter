@@ -32,4 +32,8 @@ createServer((req, res) => {
   } catch (error) {
     res.writeHead(500).end(String(error));
   }
-}).listen(port, () => console.log(origin));
+}).listen(port, () => {
+  console.log(origin);
+  // Arranca el medidor sin esperar visitas: tras un reinicio hay sesiones que atender.
+  if (process.env.DATA_DIR) void handle(new Request(`${origin}/time/demo/payee`), origin).catch(console.error);
+});
