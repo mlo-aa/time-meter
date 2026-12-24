@@ -8,9 +8,9 @@ lo que no se usa vuelve al pagador.
 > [one-way-channel](https://github.com/stellar-experimental/one-way-channel) **no está auditado**.
 > No lo usés con dinero real.
 
-**Demo en vivo:** https://time-meter-prueba.vercel.app — página mínima con passkey real (360
-USDC/h, cada 10 s, máximo 1 min). Guarda las sesiones en memoria: si el servidor se reinicia,
-se pierden.
+**Demo en vivo:** https://adventurous-truth-production-10a4702e.up.railway.app — página mínima con
+passkey real (360 USDC/h, cada 10 s, máximo 1 min). Corre en Railway con las sesiones en disco:
+se comprobó que una sesión abierta sobrevive a reiniciar el servicio.
 
 ## Qué hace
 
@@ -109,6 +109,7 @@ No hay conversión a colones.
 | Demo publicada: 2 latidos | [`de627a0e41f943a0d4dd8c0c8215cd66b83e8d1bcc2a6b2099e324f710bbce54`](https://stellar.expert/explorer/testnet/tx/de627a0e41f943a0d4dd8c0c8215cd66b83e8d1bcc2a6b2099e324f710bbce54) |
 | Ejemplo mentoría | [`c3c6118969aa3d1875bc699f05efdd341271081f23a1e86a4b7a7a0bff54740d`](https://stellar.expert/explorer/testnet/tx/c3c6118969aa3d1875bc699f05efdd341271081f23a1e86a4b7a7a0bff54740d) |
 | Ejemplo equipo | [`481dc85440b2a2e02165375f4a859a0f80da013a03cda5d449f37e2466021df6`](https://stellar.expert/explorer/testnet/tx/481dc85440b2a2e02165375f4a859a0f80da013a03cda5d449f37e2466021df6) |
+| Tras reiniciar el servicio publicado | [`b62e2384741c743dca331a4046e7c37ea52a0a561acd10b3a822a4784ca3ad4d`](https://stellar.expert/explorer/testnet/tx/b62e2384741c743dca331a4046e7c37ea52a0a561acd10b3a822a4784ca3ad4d) |
 | Cierre normal | [`24885aa7eff5bb5cf0ee3a01749d70d97a4a021bf4145640fed655827dd3d29e`](https://stellar.expert/explorer/testnet/tx/24885aa7eff5bb5cf0ee3a01749d70d97a4a021bf4145640fed655827dd3d29e) |
 | Cero minutos | [`580301e1b19b41aefded2dc39e30a82376eb46711e13a767683e41dbadc4eb87`](https://stellar.expert/explorer/testnet/tx/580301e1b19b41aefded2dc39e30a82376eb46711e13a767683e41dbadc4eb87) |
 | Pestaña cerrada y servidor reiniciado | [`caf66021e8ec629ad125fb3e74592f8fdb68d4d06d8efa9a8db4ce54d6a78d60`](https://stellar.expert/explorer/testnet/tx/caf66021e8ec629ad125fb3e74592f8fdb68d4d06d8efa9a8db4ce54d6a78d60) |
