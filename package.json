@@ -1,0 +1,53 @@
+{
+  "name": "time-meter",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "test": "node --import tsx --test packages/*/test/*.test.ts",
+    "typecheck": "tsc",
+    "e2e": "tsx scripts/e2e.ts",
+    "risk-test": "tsx scripts/risk-test.ts",
+    "web:build": "esbuild web/app.ts web/test-passkey.ts --bundle --format=esm --platform=browser --target=es2022 --minify --outdir=web/public",
+    "web": "npm run web:build && tsx web/dev.ts",
+    "web:vercel": "web/build-vercel.sh",
+    "smoke": "tsx scripts/smoke-deploy.ts",
+    "build": "tsc -p packages/protocol && tsc -p packages/server && tsc -p packages/client && tsc -p packages/react",
+    "pack": "npm run build && mkdir -p release && npm pack --workspaces --pack-destination release && cp vendor/*.tgz release/",
+    "pretest": "npm run build",
+    "pretypecheck": "npm run build",
+    "pree2e": "npm run build",
+    "preweb:build": "npm run build",
+    "presmoke": "npm run build",
+    "example:mentoria": "npm run build && esbuild examples/mentoria/app.tsx --bundle --format=esm --jsx=automatic --minify --define:process.env.NODE_ENV='\"production\"' --outfile=examples/mentoria/app.js && tsx examples/mentoria/server.ts",
+    "example:equipo": "npm run build && esbuild examples/equipo/app.tsx --bundle --format=esm --jsx=automatic --minify --define:process.env.NODE_ENV='\"production\"' --outfile=examples/equipo/app.js && tsx examples/equipo/server.ts"
+  },
+  "dependencies": {
+    "@noble/ed25519": "^3.3.0",
+    "@noble/hashes": "^2.5.1",
+    "@stellar/mpp": "file:vendor/stellar-mpp-0.7.1-main.59a6c8d.tgz",
+    "@stellar/stellar-sdk": "17.5.0",
+    "mppx": "^0.13.4",
+    "smart-account-kit": "0.11.1",
+    "viem": "^2.58.15",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.0.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2"
+  },
+  "workspaces": [
+    "packages/protocol",
+    "packages/server",
+    "packages/client",
+    "packages/react"
+  ]
+}

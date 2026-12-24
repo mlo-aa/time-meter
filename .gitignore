@@ -1,0 +1,20 @@
+.tools/
+node_modules/
+.env
+.env.*
+!.env.example
+.secrets/
+dist/
+web/public/*.js
+.deploy/
+.vercel/
+release/
+examples/*/app.js
+.env*
+!.env.example
+# Datos y ajustes locales
+time-meter.json
+time-meter*.json.tmp
+*.log
+.DS_Store
+.claude/

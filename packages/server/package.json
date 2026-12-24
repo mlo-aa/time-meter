@@ -1,0 +1,28 @@
+{
+  "name": "@time-meter/server",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "@time-meter/protocol": "0.1.0",
+    "mppx": "^0.13.4"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "peerDependencies": {
+    "@stellar/mpp": "0.7.1-main.59a6c8d"
+  },
+  "devDependencies": {
+    "@stellar/mpp": "file:../../vendor/stellar-mpp-0.7.1-main.59a6c8d.tgz"
+  }
+}

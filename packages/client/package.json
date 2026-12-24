@@ -1,0 +1,22 @@
+{
+  "name": "@time-meter/client",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "@time-meter/protocol": "0.1.0",
+    "mppx": "^0.13.4"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.23.4"
+  }
+}
