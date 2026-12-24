@@ -24,7 +24,7 @@ function der(raw: Uint8Array) {
   return new Uint8Array([0x30, body.length, ...body]);
 }
 
-(globalThis as { testWebAuthn?: unknown }).testWebAuthn = {
+const fake = {
   async startRegistration({ optionsJSON }: { optionsJSON: { challenge: string } }) {
     const spki = await crypto.subtle.exportKey("spki", (await keys).publicKey);
     return { ...base, response: {
@@ -45,3 +45,9 @@ function der(raw: Uint8Array) {
     } };
   },
 };
+
+// Segundo seguro, además del servidor: fuera de la propia máquina no hace nada,
+// aunque este archivo llegara a publicarse por error.
+if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+  (globalThis as { testWebAuthn?: unknown }).testWebAuthn = fake;
+}

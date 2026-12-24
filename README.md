@@ -141,3 +141,7 @@ paquetes verá la alerta hasta que el SDK actualice o agregue el mismo bloque.
 `vendor/` incluye `@stellar/mpp` compilado sin cambios desde su repositorio oficial
 ([detalle](vendor/README.md)). El contrato de canal no está en este repositorio: se usa su
 WASM ya publicado en Testnet.
+
+## Licencia
+
+[MIT](LICENSE). El paquete incluido en `vendor/` conserva [su propio aviso](vendor/LICENSE-stellar-mpp.txt).
