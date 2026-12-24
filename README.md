@@ -12,6 +12,10 @@ lo que no se usa vuelve al pagador.
 passkey real (360 USDC/h, cada 10 s, máximo 1 min). Corre en Railway con las sesiones en disco:
 se comprobó que una sesión abierta sobrevive a reiniciar el servicio.
 
+> El plan gratuito de Railway duerme el servicio cuando no hay visitas: **la primera carga puede
+> tardar unos 12 segundos** (medido). Si devuelve un error 502, recargá la página. Las sesiones no
+> se pierden.
+
 ## Qué hace
 
 El pago por canal no es nuevo: usamos `MPP channel` y el contrato one-way-channel sin
