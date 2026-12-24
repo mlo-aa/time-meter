@@ -1,4 +1,4 @@
-import { Keypair, xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, xdr } from "@stellar/stellar-sdk";
 import { Challenge, Credential } from "mppx";
 import {
   CHANNEL_WASM_HASH, CLOCK_SKEW_MS, NETWORK, USDC_CONTRACT, VERSION,
@@ -36,7 +36,23 @@ export interface ClientOptions {
   onError?: (error: unknown) => void;
 }
 
+/** Un depósito enviado que el cobrador todavía no confirmó. No tiene nada secreto. */
+export interface PendingDeposit {
+  channel: string;
+  /** Ledger en el que vence la firma del pagador: después ya no puede salir dinero. */
+  expiration: number;
+}
+
+export interface JoinOptions {
+  /** Depósito sin confirmar que se conozca de antes (p. ej. de otra pestaña). */
+  pending?: PendingDeposit | null;
+  /** Se llama antes de enviar el depósito: guardarlo permite recuperarlo. */
+  onPending?: (pending: PendingDeposit) => void;
+}
+
 interface Saved {
+  /** El mensaje de apertura, para reenviar el mismo y no depositar dos veces. */
+  opening?: { expiration: number; body: object } | null;
   secret: string;
   channel: string | null;
   accumulatedMs: number;
@@ -101,7 +117,16 @@ export function createClient(options: ClientOptions) {
     if (BigInt(d.deposit) !== depositFor(termsOf(d))) reject("El depósito no es tarifa × duración");
   }
 
-  async function join(url: string) {
+  /** true si todavía puede salir, o ya salió, dinero hacia ese canal. */
+  async function atRisk({ channel, expiration }: PendingDeposit) {
+    if ((await chain.latestLedger()) <= expiration) return true;
+    const { result } = await chain.simulate(Operation.invokeContractFunction({
+      contract: token, function: "balance", args: [new Address(channel).toScVal()],
+    }));
+    return BigInt(result as bigint) > 0n;
+  }
+
+  async function join(url: string, joining: JoinOptions = {}) {
     let session = await http(url).then(parse);
     check(session);
     const terms = termsOf(session);
@@ -116,29 +141,45 @@ export function createClient(options: ClientOptions) {
     const key = Keypair.fromSecret(saved.secret);
 
     if (session.state === "created") {
-      const salt = Keypair.random().rawPublicKey();
-      const op = deployOperation({
-        funder: wallet.address, payee: session.payee, token, wasmHash: CHANNEL_WASM_HASH,
-        commitmentKey: key.rawPublicKey(), deposit: depositFor(terms),
-        refundWaitingPeriod: session.refundWaitingPeriod, salt,
-      });
-      const func = hostFunctionOf(op);
-      const { result, auth } = await chain.simulate(op);
-      const channel = String(result);
-      assertDeployAuth(auth, { funder: wallet.address, channel, token, deposit: depositFor(terms) });
-      const expiration = (await chain.latestLedger()) + 100;
-      const signed: xdr.SorobanAuthorizationEntry[] = [];
-      for (const entry of auth) signed.push(await wallet.signAuthEntry(entry, { expiration }));
+      // Un intento anterior cuyo depósito ya no puede llegar se descarta.
+      if (saved.opening && !(await atRisk({ channel: saved.channel!, expiration: saved.opening.expiration }))) {
+        saved.opening = null;
+        saved.channel = null;
+      }
+      if (!saved.opening) {
+        if (joining.pending && await atRisk(joining.pending)) {
+          throw new MeterError("pending_deposit",
+            "Ya hay un depósito sin confirmar. Recuperalo antes de depositar de nuevo.");
+        }
+        const salt = Keypair.random().rawPublicKey();
+        const op = deployOperation({
+          funder: wallet.address, payee: session.payee, token, wasmHash: CHANNEL_WASM_HASH,
+          commitmentKey: key.rawPublicKey(), deposit: depositFor(terms),
+          refundWaitingPeriod: session.refundWaitingPeriod, salt,
+        });
+        const func = hostFunctionOf(op);
+        const { result, auth } = await chain.simulate(op);
+        const channel = String(result);
+        assertDeployAuth(auth, { funder: wallet.address, channel, token, deposit: depositFor(terms) });
+        const expiration = (await chain.latestLedger()) + 100;
+        const signed: xdr.SorobanAuthorizationEntry[] = [];
+        for (const entry of auth) signed.push(await wallet.signAuthEntry(entry, { expiration }));
+        saved.channel = channel;
+        saved.opening = {
+          expiration,
+          body: {
+            funder: wallet.address,
+            commitmentKey: toHex(key.rawPublicKey()),
+            func: func.toXdr("base64"),
+            auth: signed.map((s) => s.toXdr("base64")),
+            zeroSignature: toHex(key.sign(commitmentBytes(channel, 0n) as never)),
+          },
+        };
+      }
       // Guardar antes de enviar: si se cae, el canal se puede recuperar.
-      saved.channel = channel;
       persist();
-      session = await post(`${url}/channel`, {
-        funder: wallet.address,
-        commitmentKey: toHex(key.rawPublicKey()),
-        func: func.toXdr("base64"),
-        auth: signed.map((a) => a.toXdr("base64")),
-        zeroSignature: toHex(key.sign(commitmentBytes(channel, 0n) as never)),
-      });
+      joining.onPending?.({ channel: saved.channel!, expiration: saved.opening.expiration });
+      session = await post(`${url}/channel`, saved.opening.body);
     } else if (!saved.channel || saved.channel !== session.channel) {
       throw new MeterError("foreign_session", "La sesión la abrió otro navegador");
     }

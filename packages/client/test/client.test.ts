@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileStore } from "../../server/src/index.ts";
 import { depositFor, formatUnits, parseUnits, price, validateTerms } from "../../protocol/src/index.ts";
-import { createClient } from "../src/index.ts";
+import { createClient, type PendingDeposit } from "../src/index.ts";
 import { assertDeployAuth } from "../src/auth.ts";
 import { fakeAuth, setup } from "./harness.ts";
 
@@ -250,4 +250,46 @@ test("nadie reanuda la pausa del otro", async () => {
   await s.run.resume();
   await s.context.meter.pause(s.id);
   await assert.rejects(s.run.resume(), /pausó el cobrador/);
+});
+
+test("el depósito sale y el cobrador no lo confirma: se conoce el canal y no se deposita dos veces", async () => {
+  const t = setup();
+  const { url } = await t.create();
+  const deploy = t.fake.chain.deploy;
+  let deploys = 0;
+  t.fake.chain.deploy = async (func, auth) => {
+    deploys++;
+    await deploy(func, auth); // el dinero ya salió
+    throw new Error("se cortó antes de confirmar");
+  };
+  let pending: PendingDeposit | null = null;
+  await assert.rejects(t.client.join(url, { onPending: (p) => (pending = p) }));
+  assert.equal(t.chainOf(pending!.channel).balance, depositFor(terms));
+
+  // Otra pestaña (sin sessionStorage) no puede abrir un segundo canal, ni vencida la firma.
+  t.ledger.now = 1000;
+  const otra = createClient({ ...t.clientOptions, storage: undefined });
+  await assert.rejects(otra.join(url, { pending }), { code: "pending_deposit" });
+
+  // La misma pestaña, recargada, reenvía el mismo mensaje.
+  const run = await createClient(t.clientOptions).join(url, { pending });
+  assert.equal(run.channel, pending!.channel);
+  assert.equal(run.session.state, "funded");
+  assert.equal(deploys, 1);
+});
+
+test("si el depósito nunca salió, al vencer la firma se puede intentar de nuevo", async () => {
+  const t = setup();
+  const { url } = await t.create();
+  const deploy = t.fake.chain.deploy;
+  t.fake.chain.deploy = async () => {
+    throw new Error("la red rechazó el envío");
+  };
+  let first: PendingDeposit | null = null;
+  await assert.rejects(t.client.join(url, { onPending: (p) => (first = p) }));
+  t.fake.chain.deploy = deploy;
+  t.ledger.now = 1000;
+  const run = await t.client.join(url, { pending: first });
+  assert.notEqual(run.channel, first!.channel);
+  assert.equal(run.session.state, "funded");
 });

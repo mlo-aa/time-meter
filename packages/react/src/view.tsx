@@ -17,6 +17,8 @@ export interface ViewProps {
   busy: boolean;
   message: string | null;
   refund: RefundPhase;
+  /** Se envió un depósito y el cobrador no lo confirmó. */
+  pending?: boolean;
   now: number;
   onDeposit(): void;
   onStart(): void;
@@ -81,8 +83,9 @@ export function TimeMeterView(p: ViewProps) {
   const deposit = BigInt(s.deposit);
   const charged = BigInt(s.signedAmount);
   // Sin depósito en juego no hay nada que recuperar.
-  const recoverable = !!s.channel && !final &&
-    (s.state === "funded" || s.state === "paused" || p.unreachable || p.refund.step !== "idle");
+  const unconfirmed = s.state === "created" && !!p.pending;
+  const recoverable = !final && (unconfirmed || (!!s.channel &&
+    (s.state === "funded" || s.state === "paused" || p.unreachable || p.refund.step !== "idle")));
   const interval = price(terms, 1);
   // Todo menos la recuperación necesita al servidor.
   const offline = p.busy || p.unreachable;
@@ -100,10 +103,13 @@ export function TimeMeterView(p: ViewProps) {
         <dt>{final ? "Devuelto" : "Depósito"}</dt><dd>{money(final ? deposit - charged : deposit)} USDC</dd>
       </dl>
 
-      {s.state === "created" && (
+      {unconfirmed && (
+        <p className="tm-note">Tu depósito pudo haber salido, pero el cobrador no lo confirmó.</p>
+      )}
+      {s.state === "created" && p.refund.step === "idle" && (
         <>
           <button type="button" className="tm-main" disabled={offline} onClick={p.onDeposit}>
-            Depositar {money(deposit)} USDC
+            {unconfirmed ? "Reintentar la confirmación" : `Depositar ${money(deposit)} USDC`}
           </button>
           <p className="tm-note">
             Se cobra cada {s.granularitySec} s completos ({money(interval)} USDC). Lo que no usés vuelve a tu wallet.

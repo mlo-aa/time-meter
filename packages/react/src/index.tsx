@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Client, Run, Submit } from "@time-meter/client";
+import type { Client, PendingDeposit, Run, Submit } from "@time-meter/client";
 import { isFinal, type Descriptor } from "@time-meter/protocol";
 import { type RefundPhase, TimeMeterView } from "./view.tsx";
 
@@ -22,6 +22,8 @@ interface Cache {
   session: Descriptor;
   /** Cuándo se puede reclamar (ms desde 1970); 0 = no se ha pedido. */
   refundAt: number;
+  /** Depósito enviado que el cobrador no ha confirmado. */
+  pending?: PendingDeposit | null;
 }
 
 const read = (key: string): Cache | null => {
@@ -43,6 +45,7 @@ export function TimeMeter({ client, url, refundSubmit, onEnd, className }: TimeM
   const [message, setMessage] = useState<string | null>(null);
   const [refundAt, setRefundAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
+  const [pending, setPending] = useState<PendingDeposit | null>(null);
 
   const attach = (next: Run) => {
     run.current = next;
@@ -59,6 +62,7 @@ export function TimeMeter({ client, url, refundSubmit, onEnd, className }: TimeM
     setSession(cached?.session ?? null);
     setRefundAt(cached?.refundAt ?? 0);
     setMessage(null);
+    setPending(cached?.pending ?? null);
 
     const get = async (): Promise<Descriptor> => {
       const response = await fetch(url);
@@ -107,12 +111,15 @@ export function TimeMeter({ client, url, refundSubmit, onEnd, className }: TimeM
 
   useEffect(() => {
     if (!session) return;
-    if (session.channel) localStorage.setItem(key, JSON.stringify({ session, refundAt }));
+    const unconfirmed = session.channel ? null : pending;
+    if (session.channel || unconfirmed) {
+      localStorage.setItem(key, JSON.stringify({ session, refundAt, pending: unconfirmed }));
+    }
     if (isFinal(session.state) && !ended.current) {
       ended.current = true;
       onEnd?.(session);
     }
-  }, [session, refundAt]);
+  }, [session, refundAt, pending]);
 
   const act = async (task: () => Promise<unknown>) => {
     setBusy(true);
@@ -126,7 +133,7 @@ export function TimeMeter({ client, url, refundSubmit, onEnd, className }: TimeM
       setBusy(false);
     }
   };
-  const channel = run.current?.channel ?? session?.channel ?? "";
+  const channel = run.current?.channel ?? session?.channel ?? pending?.channel ?? "";
   const running = run.current;
 
   const refund: RefundPhase = refundAt === 0 ? { step: "idle" } : { step: "waiting", readyAt: refundAt };
@@ -143,7 +150,15 @@ export function TimeMeter({ client, url, refundSubmit, onEnd, className }: TimeM
       message={message}
       refund={refund}
       now={now}
-      onDeposit={() => act(async () => attach(await client.join(url)))}
+      pending={!!pending && !session?.channel}
+      onDeposit={() => act(async () => attach(await client.join(url, {
+        pending,
+        // Se escribe ya, por si se recarga antes del siguiente render.
+        onPending: (next) => {
+          localStorage.setItem(key, JSON.stringify({ session, refundAt: 0, pending: next }));
+          setPending(next);
+        },
+      })))}
       onStart={() => act(() => run.current!.start())}
       onPause={() => act(() => run.current!.pause())}
       onResume={() => act(() => run.current!.resume())}
@@ -162,6 +177,7 @@ export function TimeMeter({ client, url, refundSubmit, onEnd, className }: TimeM
         run.current?.detach();
         run.current = null;
         setRefundAt(0);
+        setPending(null);
         setSession({ ...session!, state: "refunded", pauseReason: null, signedAmount: "0" });
         setMessage("Depósito devuelto a tu wallet.");
       })}

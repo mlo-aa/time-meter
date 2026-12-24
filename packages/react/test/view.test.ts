@@ -55,3 +55,9 @@ test("sin servidor se bloquea todo menos recuperar; al terminar no dice que no r
   assert.match(html, /<button type="button">Recuperar mi depósito/);
   assert.ok(!render({ session: session("refunded"), unreachable: true }).includes("no responde"));
 });
+
+test("depósito sin confirmar: aparece recuperar y no se ofrece depositar otra vez", () => {
+  const html = render({ session: session("created"), controllable: false, pending: true });
+  assert.ok(html.includes(RECOVER) && html.includes("Reintentar la confirmación"));
+  assert.ok(!html.includes("Depositar 20.00"));
+});

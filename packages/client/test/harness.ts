@@ -123,6 +123,7 @@ export function setup(overrides: Partial<MeterOptions> = {}) {
   };
   const context = { meter: createMeter(options) };
   const sent: string[] = [];
+  const ledger = { now: 1 };
   const http: typeof fetch = async (input, init) => {
     const request = new Request(input as string, init);
     const authorization = request.headers.get("authorization");
@@ -131,10 +132,15 @@ export function setup(overrides: Partial<MeterOptions> = {}) {
   };
   const clientChain: ClientChain = {
     async simulate(op) {
+      const func = op.body.type === "invokeHostFunction" ? op.body.invokeHostFunctionOp.hostFunction : null;
+      if (func?.type === "hostFunctionTypeInvokeContract") {
+        const channel = String(scValToNative(func.invokeContract.args[0]));
+        return { result: channels.get(channel)?.balance ?? 0n, auth: [] };
+      }
       const { channel, entry } = fakeAuth(op);
       return { result: channel, auth: [entry] };
     },
-    latestLedger: async () => 1,
+    latestLedger: async () => ledger.now,
   };
   const storage = new Map<string, string>();
   const clientOptions: ClientOptions = {
@@ -146,7 +152,7 @@ export function setup(overrides: Partial<MeterOptions> = {}) {
     payee: payee.publicKey(), ratePerHour: "20.00", granularitySec: 60, maxDurationSec,
   });
   return {
-    clock, payee, funder, fake, errors, sent, http, context, create, clientOptions,
+    clock, ledger, payee, funder, fake, errors, sent, http, context, create, clientOptions,
     client: createClient(clientOptions),
     restart: async () => {
       context.meter = createMeter(options);
