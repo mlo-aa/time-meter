@@ -1,0 +1,143 @@
+# Time Meter
+
+Protocolo y SDK para **cobrar por tiempo** en USDC sobre Stellar Testnet: clases, asesorías,
+coworking, alquiler de equipo, soporte. Se cotiza por hora y se cobran los intervalos usados;
+lo que no se usa vuelve al pagador.
+
+> Solo Testnet. El contrato de canal
+> [one-way-channel](https://github.com/stellar-experimental/one-way-channel) **no está auditado**.
+> No lo usés con dinero real.
+
+**Demo en vivo:** https://time-meter-prueba.vercel.app — página mínima con passkey real (360
+USDC/h, cada 10 s, máximo 1 min). Guarda las sesiones en memoria: si el servidor se reinicia,
+se pierden.
+
+## Qué hace
+
+El pago por canal no es nuevo: usamos `MPP channel` y el contrato one-way-channel sin
+modificarlos. Lo que agregamos es la **capa de tiempo entre personas**:
+
+- reloj, pausa y reanudación, y corte desde el lado del cobrador;
+- un latido firmado por intervalo: si falta, la sesión se pausa;
+- cierre y devolución de lo no usado, y recuperación del depósito si el cobrador no responde;
+- un componente listo para insertar, `<TimeMeter />`.
+
+**Riesgo máximo:** el cobrador pierde un intervalo sin pagar (más 10 s de gracia) y el pagador
+no paga más de lo que firmó. Los mensajes, estados y redondeo están en [SPEC.md](SPEC.md).
+
+## Proyectos cercanos
+
+| | Para quién | Diferencia |
+|---|---|---|
+| [routedock](https://github.com/winsznx/routedock) (MIT) | agentes que pagan APIs, con x402 y MPP | cobra por consumo de datos; no tiene reloj, pausa ni interfaz para servicios entre personas |
+| [usagepay](https://github.com/skopolabs/usagepay) (MIT) | máquinas (demo de carga de autos, en Wh) | cobra lecturas de un medidor firmadas; no tiene reloj, pausa ni componente insertable |
+
+No copiamos código de ninguno de los dos.
+
+## Integrarlo
+
+```js
+// servidor
+const meter = createMeter({ baseUrl, payee, store: fileStore("time-meter.json") });
+await meter.start();
+app.use("/time", toNodeHandler(meter.handle));
+const { url } = await meter.createSession({
+  payee: payee.publicKey(), ratePerHour: "20.00", granularitySec: 60, maxDurationSec: 3600,
+});
+```
+
+```jsx
+// navegador
+const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionStorage });
+<TimeMeter client={client} url={url} refundSubmit={testnetSubmit()} />
+```
+
+- **[Guía paso a paso](docs/integracion.md)**, desde un proyecto vacío.
+- **[Dos ejemplos](examples/README.md)** con el mismo SDK: mentoría y alquiler de un proyector.
+- Los paquetes no están en npm: `npm run pack` los deja en `release/`.
+
+| Paquete | Qué es |
+|---|---|
+| [`packages/protocol`](packages/protocol) | montos, redondeo y mensajes |
+| [`packages/server`](packages/server) | SDK de Node: sesiones, verificación, almacenamiento y liquidación |
+| [`packages/client`](packages/client) | SDK de navegador: abre el canal, lleva el reloj y firma |
+| [`packages/react`](packages/react) | `<TimeMeter />` |
+
+## Desarrollo
+
+Node 22.23.4 o más nuevo.
+
+```bash
+npm install --ignore-scripts
+```
+
+| Comando | Qué hace |
+|---|---|
+| `npm test` | pruebas locales (cadena simulada) |
+| `npm run e2e` | punta a punta en Testnet |
+| `npm run example:mentoria` / `example:equipo` | ejemplos en los puertos 3001 y 3002 |
+| `npm start` | la página de demo; `PUBLIC_URL` y `DATA_DIR` para un hosting |
+
+Las pruebas cubren: 0 minutos, depósito agotado, firma repetida o menor, doble "terminar",
+pestaña cerrada, servidor reiniciado, cobrador que no cierra y depósito sin confirmar.
+
+## Comisiones: Friendbot es solo para Testnet
+
+Las comisiones las paga una cuenta temporal fondeada por **Friendbot**, que **no existe en
+mainnet**: esto vale para la demo, los ejemplos y `testnetSubmit()`, que se usa al recuperar
+un depósito. En producción haría falta otro pagador de comisiones (una cuenta propia del
+cobrador o un relayer que admita `close_start` y `refund`; el relayer público de la SDF solo
+admite desplegar smart wallets).
+
+## Qué es real y qué está simulado
+
+| Real, en Testnet | Simulado |
+|---|---|
+| smart wallet, canal, depósito, firmas, liquidación y reembolso | el valor del dinero: es USDC de prueba, comprado en el DEX de Testnet con XLM de Friendbot |
+| passkey con huella o rostro en la demo (probada en computadora y celular) | las pruebas automáticas usan una passkey por software |
+| | en los ejemplos, "abrir la llamada" y "encender el proyector" solo cambian un estado y escriben un registro |
+
+No hay conversión a colones.
+
+## Transacciones de ejemplo
+
+| Caso | Transacción |
+|---|---|
+| Crear smart wallet | [`a55de4087fe74d442497131044668b463d07dcd2abfe5ee8efd5d3d46b35ad1d`](https://stellar.expert/explorer/testnet/tx/a55de4087fe74d442497131044668b463d07dcd2abfe5ee8efd5d3d46b35ad1d) |
+| Desplegar y financiar canal | [`157c5be9019042a3855606162d1ea41598847977961fa4ab4c41cd40be732836`](https://stellar.expert/explorer/testnet/tx/157c5be9019042a3855606162d1ea41598847977961fa4ab4c41cd40be732836) |
+| Cerrar con 3 compromisos | [`a85e7c969f2e139a8d0223e54f35e8a9363065e3e52b3d25a011e3b27da88269`](https://stellar.expert/explorer/testnet/tx/a85e7c969f2e139a8d0223e54f35e8a9363065e3e52b3d25a011e3b27da88269) |
+| Demo publicada: 2 latidos | [`de627a0e41f943a0d4dd8c0c8215cd66b83e8d1bcc2a6b2099e324f710bbce54`](https://stellar.expert/explorer/testnet/tx/de627a0e41f943a0d4dd8c0c8215cd66b83e8d1bcc2a6b2099e324f710bbce54) |
+| Ejemplo mentoría | [`c3c6118969aa3d1875bc699f05efdd341271081f23a1e86a4b7a7a0bff54740d`](https://stellar.expert/explorer/testnet/tx/c3c6118969aa3d1875bc699f05efdd341271081f23a1e86a4b7a7a0bff54740d) |
+| Ejemplo equipo | [`481dc85440b2a2e02165375f4a859a0f80da013a03cda5d449f37e2466021df6`](https://stellar.expert/explorer/testnet/tx/481dc85440b2a2e02165375f4a859a0f80da013a03cda5d449f37e2466021df6) |
+| Cierre normal | [`24885aa7eff5bb5cf0ee3a01749d70d97a4a021bf4145640fed655827dd3d29e`](https://stellar.expert/explorer/testnet/tx/24885aa7eff5bb5cf0ee3a01749d70d97a4a021bf4145640fed655827dd3d29e) |
+| Cero minutos | [`580301e1b19b41aefded2dc39e30a82376eb46711e13a767683e41dbadc4eb87`](https://stellar.expert/explorer/testnet/tx/580301e1b19b41aefded2dc39e30a82376eb46711e13a767683e41dbadc4eb87) |
+| Pestaña cerrada y servidor reiniciado | [`caf66021e8ec629ad125fb3e74592f8fdb68d4d06d8efa9a8db4ce54d6a78d60`](https://stellar.expert/explorer/testnet/tx/caf66021e8ec629ad125fb3e74592f8fdb68d4d06d8efa9a8db4ce54d6a78d60) |
+| Cobrador no cierra: close_start | [`c5d65edc8f6eada88a75711d18a5e723ccf795027d82281046d18cc20a469e1a`](https://stellar.expert/explorer/testnet/tx/c5d65edc8f6eada88a75711d18a5e723ccf795027d82281046d18cc20a469e1a) |
+| Cobrador no cierra: refund | [`d12cf19f62af20253c85bbc086f975f09de555170a1facc8155cef9ef7f3c1e7`](https://stellar.expert/explorer/testnet/tx/d12cf19f62af20253c85bbc086f975f09de555170a1facc8155cef9ef7f3c1e7) |
+
+## Límites conocidos
+
+- El servidor es **un solo proceso encendido**: el reloj y los candados viven en él.
+  `fileStore` no sirve para varias instancias.
+- La llave de sesión vive en `sessionStorage`: al cerrar la pestaña no se puede seguir la
+  sesión, pero sí recuperar el depósito con la passkey.
+- El plazo de reembolso por defecto es de 720 ledgers, cerca de una hora.
+- No se ha medido con otro desarrollador que la integración tome menos de 30 minutos.
+
+## Seguridad de dependencias
+
+`axios` 1.20.0, que `@stellar/stellar-sdk` 17.5.0 fija, tiene alertas en `npm audit`. Este
+repositorio lo sube a 1.23.0 con `overrides`. Ese código no entra en la demo ni en los
+ejemplos (se comprobó en los bundles). El `overrides` **no se hereda**: quien instale los
+paquetes verá la alerta hasta que el SDK actualice o agregue el mismo bloque.
+
+## Código de terceros
+
+| Componente | Licencia |
+|---|---|
+| `@stellar/stellar-sdk`, `smart-account-kit` | Apache-2.0 |
+| `@stellar/mpp`, `mppx`, `viem`, `react`, `axios` | MIT |
+
+`vendor/` incluye `@stellar/mpp` compilado sin cambios desde su repositorio oficial
+([detalle](vendor/README.md)). El contrato de canal no está en este repositorio: se usa su
+WASM ya publicado en Testnet.

@@ -1,6 +1,6 @@
 # time-meter/1: cobro por tiempo sobre canales de pago de Stellar
 
-Estado: **borrador para aprobación**. Alcance: Testnet.
+Estado: **versión 1**. Alcance: Testnet.
 
 Es una capa de tiempo (reloj, pausa, corte, devolución) sobre MPP `channel` y el contrato
 [one-way-channel](https://github.com/stellar-experimental/one-way-channel) (sin auditar).
