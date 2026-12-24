@@ -1,12 +1,15 @@
-// Servidor local: `npm run web`. Con SOFT_PASSKEY=1 carga una passkey simulada.
+// Servidor de la página: `npm run web` en local, `npm start` en un hosting.
+// PUBLIC_URL: dirección pública (https). SOFT_PASSKEY=1: passkey simulada, solo en local.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { toNodeHandler } from "../packages/server/src/index.ts";
 import { handle } from "./server.ts";
 
 const port = Number(process.env.PORT ?? 8787);
-const origin = `http://localhost:${port}`;
+const origin = process.env.PUBLIC_URL ?? `http://localhost:${port}`;
 const api = toNodeHandler((request) => handle(request, origin));
+// Nunca en una dirección pública.
+const soft = !!process.env.SOFT_PASSKEY && !process.env.PUBLIC_URL;
 const file = (name: string) => readFileSync(new URL(`./public/${name}`, import.meta.url));
 
 createServer((req, res) => {
@@ -17,11 +20,11 @@ createServer((req, res) => {
       res.writeHead(200, { "content-type": "text/javascript" }).end(file("app.js"));
     } else if (path === "/") {
       let html = file("index.html").toString();
-      if (process.env.SOFT_PASSKEY) {
+      if (soft) {
         html = html.replace("<script", '<script src="/test-passkey.js"></script><script');
       }
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html);
-    } else if (path === "/test-passkey.js" && process.env.SOFT_PASSKEY) {
+    } else if (path === "/test-passkey.js" && soft) {
       res.writeHead(200, { "content-type": "text/javascript" }).end(file("test-passkey.js"));
     } else {
       res.writeHead(404).end();

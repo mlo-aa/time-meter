@@ -18,3 +18,5 @@ time-meter*.json.tmp
 *.log
 .DS_Store
 .claude/
+data/
+payee.key
