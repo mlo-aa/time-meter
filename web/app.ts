@@ -37,7 +37,7 @@ create.onclick = async () => {
   create.disabled = true;
   try {
     log("Creating the passkey and smart wallet…");
-    const made = await kit.createWallet("Time Meter demo", `demo ${new Date().toLocaleTimeString()}`, { autoSubmit: true });
+    const made = await kit.createWallet("Maria demo", `demo ${new Date().toLocaleTimeString()}`, { autoSubmit: true });
     if (!made.submitResult?.success) throw new Error(String(made.submitResult?.error ?? "The wallet was not deployed"));
     log(`Wallet created: ${link("contract", made.contractId)}`, "ok");
     log("Adding 10 test USDC (about 30 s)…");

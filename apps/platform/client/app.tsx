@@ -35,7 +35,7 @@ function Login() {
   return (
     <div className="angosto">
       <h1>Sign in to charge</h1>
-      <p>Your account is a wallet you open with your fingerprint or face. The money arrives there; Time Meter does not hold it.</p>
+      <p>Your account is a wallet you open with your fingerprint or face. The money arrives there; Maria does not hold it.</p>
       <div className="pila">
         <button type="button" className="boton" disabled={!!busy} onClick={() => enter(true)}>Create my account</button>
         <button type="button" className="boton claro" disabled={!!busy} onClick={() => enter(false)}>I have an account</button>

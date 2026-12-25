@@ -1,10 +1,14 @@
-# Time Meter
+# <img src="apps/platform/brand/maria-isotype-32.svg" alt="" width="28"> Maria Protocol
 
 [English](README.md) · **Español**
 
-Protocolo y SDK para **cobrar por tiempo** en USDC sobre Stellar Testnet: clases, asesorías,
-coworking, alquiler de equipo, soporte. Se cotiza por hora y se cobran los intervalos usados;
-lo que no se usa vuelve al pagador.
+**Protocolo de pagos por tiempo sobre Stellar.** Se llama así por *la maría*, como se le dice en
+Costa Rica al taxímetro. Cobrá en USDC sobre Stellar Testnet clases, asesorías, coworking, alquiler
+de equipo o soporte: se cotiza por hora y se cobran los intervalos usados; lo que no se usa vuelve
+al pagador.
+
+> El producto se llama **Maria**. El código conserva el primer nombre del proyecto, Time Meter: los
+> paquetes `@time-meter/*`, `<TimeMeter />`, el encabezado `Time-Meter-Signature` y el repositorio.
 
 > Solo Testnet. El contrato de canal
 > [one-way-channel](https://github.com/stellar-experimental/one-way-channel) **no está auditado**.

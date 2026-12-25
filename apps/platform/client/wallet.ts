@@ -61,7 +61,7 @@ export const kit = () => (instance ??= new SmartAccountKit({
 
 export async function createWallet(role: Role, label: string) {
   // Descubrible: en otro dispositivo, el navegador puede ofrecerla sin saber cuál es.
-  const made = await kit().createWallet("Time Meter", label,
+  const made = await kit().createWallet("Maria", label,
     { autoSubmit: true, authenticatorSelection: { residentKey: "required" } });
   if (!made.submitResult?.success) {
     throw new Error("The account could not be created on the network. Try again in a moment.");
@@ -82,7 +82,7 @@ export async function connectWallet(role: Role): Promise<Saved> {
     if (error.name === "NotAllowedError") throw new Error("No passkey was chosen.");
     if (error.name?.startsWith("Wallet")) {
       console.warn(error.message);
-      throw new Error("We could not verify that this passkey belongs to a Time Meter account.");
+      throw new Error("We could not verify that this passkey belongs to a Maria account.");
     }
     throw error;
   });

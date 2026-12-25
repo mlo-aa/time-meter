@@ -31,7 +31,7 @@ export function createAuth(db: Db, config: Config, passkeys: WalletPasskeys) {
     const expires = new Date(Date.now() + CHALLENGE_SEC * 1000);
     // Passkey: 32 bytes al azar. Wallet: un texto que la persona puede leer antes de firmar.
     const value = passkey ? token() : [
-      "Time Meter", `Sign in to ${config.origin}`, `Account: ${address}`,
+      "Maria", `Sign in to ${config.origin}`, `Account: ${address}`,
       `Nonce: ${token()}`, `Vence: ${expires.toISOString()}`,
     ].join("\n");
     await db.query("delete from auth_challenges where expires_at < now()");

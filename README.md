@@ -1,12 +1,15 @@
-# Time Meter
+# <img src="apps/platform/brand/maria-isotype-32.svg" alt="" width="28"> Maria Protocol
 
 **English** · [Español](README.es.md)
 
 > 🎬 **Demo video:** _link coming soon_
 
-**A taximeter for services, on Stellar.** Charge by the hour in USDC for tutoring, consulting,
-coworking or equipment rental. The payer sets aside a maximum, the meter runs in intervals, and
-whatever is not used goes back.
+**The metered-time payment protocol on Stellar.** Named after *la maría*, what Costa Ricans call a
+taxi meter. Charge by the hour in USDC for tutoring, consulting, coworking or equipment rental: the
+payer sets aside a maximum, the meter runs in intervals, and whatever is not used goes back.
+
+> The product is **Maria**. Code identifiers keep the project's first name, Time Meter: the
+> `@time-meter/*` packages, `<TimeMeter />`, the `Time-Meter-Signature` header and the repository.
 
 **Try it now (Stellar Testnet, test money only):**
 

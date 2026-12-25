@@ -1,5 +1,6 @@
 // Lo que se ve. Sin estado propio: todo llega por props.
 import { formatUnits, isFinal, price, type Descriptor, type State } from "@time-meter/protocol";
+import { MARK_32 } from "./mark.ts";
 
 export type RefundPhase =
   | { step: "idle" }
@@ -53,20 +54,54 @@ const PAUSE = {
 } as const;
 
 const CSS = `
-.tm{box-sizing:border-box;max-width:22rem;padding:1.25rem;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:14px;font:inherit;line-height:1.4}
+.tm{box-sizing:border-box;max-width:24rem;background:#fff;color:#000;border:2px solid #000;font:15px/1.4 Inter,-apple-system,BlinkMacSystemFont,sans-serif;text-align:left}
 .tm *{box-sizing:border-box}
-.tm-state{margin:0;font-size:.85rem;opacity:.7}
-.tm-amount{margin:.25rem 0 0;font-size:3.25rem;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
-.tm-amount small{font-size:1rem}
-.tm-time{margin:0 0 .75rem;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}
-.tm dl{display:grid;grid-template-columns:1fr auto;gap:.25rem 1rem;margin:0 0 1rem}
-.tm dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
-.tm button{width:100%;margin-top:.5rem;padding:.75rem;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer}
-.tm button.tm-main{background:#1a1a1a;border-color:#1a1a1a;color:#fff}
+.tm-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.9rem 1.25rem;border-bottom:1px solid #0002}
+.tm-brand{display:flex;align-items:center;gap:.55rem;font-weight:700;font-size:1.1rem;letter-spacing:-.02em}
+.tm-state{margin:0;padding:.25rem .65rem;border:1px solid #0004;font:600 .75rem "IBM Plex Mono",ui-monospace,SFMono-Regular,monospace}
+.tm-state[data-state=running]{background:#ffc400;border-color:#ffc400}
+.tm-body{padding:1.25rem}
+.tm-label{margin:0;font:500 .75rem "IBM Plex Mono",ui-monospace,monospace;color:#0009}
+.tm-time,.tm-amount,.tm-boxes dd,.tm-rate,.tm-tx{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace;font-variant-numeric:tabular-nums}
+.tm-time{margin:.2rem 0 .8rem;font-size:3.1rem;line-height:1.1;font-weight:600;letter-spacing:-.05em}
+.tm-bar{display:flex;gap:4px;margin-bottom:1.1rem}
+.tm-bar i{flex:1;height:9px;background:#e6e6e6}
+.tm-bar i[data-on]{background:#d61f26}
+.tm[data-state=paused] .tm-bar i[data-on]{background:#000}
+.tm-boxes{display:grid;grid-template-columns:1fr 1fr;margin:0 0 1rem;border:1px solid #0002}
+.tm-boxes div{padding:.7rem .9rem;min-width:0}
+.tm-boxes div+div{border-left:1px solid #0002}
+.tm-boxes dt{font:500 .72rem "IBM Plex Mono",ui-monospace,monospace;color:#0009}
+.tm-boxes dd{margin:.15rem 0 0;font-size:1.25rem;font-weight:600;overflow-wrap:anywhere}
+.tm-boxes p{margin:0}
+.tm-amount{color:#d61f26}
+.tm-amount small{font-size:.75rem}
+.tm-rate,.tm-tx{margin:0 0 .5rem;font-size:.78rem;color:#0009}
+.tm-tx a{color:#d61f26;font-weight:600}
+.tm-actions{display:flex;flex-wrap:wrap;gap:.7rem}
+.tm-actions button{flex:1 1 8rem}
+.tm button{min-height:2.75rem;padding:.6rem .9rem;border:2px solid #000;border-radius:0;background:#fff;color:#000;font:500 .95rem Inter,-apple-system,sans-serif;cursor:pointer}
+.tm button.tm-main{background:#000;color:#fff}
+.tm button.tm-settle{background:#d61f26;border-color:#d61f26;color:#fff}
 .tm button:disabled{opacity:.45;cursor:default}
-.tm-note{margin:.75rem 0 0;font-size:.85rem;opacity:.8;overflow-wrap:anywhere}
-.tm-recover{margin-top:1rem;padding-top:.75rem;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.tm-note{margin:.75rem 0 0;font-size:.82rem;color:#000a;overflow-wrap:anywhere}
+.tm-recover{margin-top:1rem;padding-top:.75rem;border-top:1px solid #0002}
+.tm-recover button{width:100%}
 `;
+
+const SEGMENTS = 20;
+
+function Head({ state, label }: { state?: State; label?: string }) {
+  return (
+    <header className="tm-head">
+      <span className="tm-brand">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" dangerouslySetInnerHTML={{ __html: MARK_32 }} />
+        maria
+      </span>
+      {label && <p className="tm-state" role="status" data-state={state}>{label}</p>}
+    </header>
+  );
+}
 
 export function TimeMeterView(p: ViewProps) {
   const s = p.session;
@@ -74,7 +109,7 @@ export function TimeMeterView(p: ViewProps) {
     return (
       <section className={`tm ${p.className ?? ""}`}>
         <style>{CSS}</style>
-        <p className="tm-state" role="status">{p.message ?? "Loading…"}</p>
+        <Head label={p.message ?? "Loading…"} />
       </section>
     );
   }
@@ -92,19 +127,38 @@ export function TimeMeterView(p: ViewProps) {
   // Todo menos la recuperación necesita al servidor.
   const offline = p.busy || p.unreachable;
 
+  const ms = final ? s.runningMs : p.runningMs;
+  const filled = Math.min(SEGMENTS, Math.round((ms / (s.maxDurationSec * 1000)) * SEGMENTS));
+  const lost = p.unreachable && !final;
+
   return (
-    <section className={`tm ${p.className ?? ""}`}>
+    <section className={`tm ${p.className ?? ""}`} data-state={s.state}>
       <style>{CSS}</style>
-      <p className="tm-state" role="status">
-        {p.unreachable && !final ? "The payee is not responding" : LABEL[s.state]}
-      </p>
-      <p className="tm-amount">{money(final ? charged : p.total)} <small>USDC</small></p>
-      <p className="tm-time">{clock(final ? s.runningMs : p.runningMs)}</p>
-      <dl>
-        <dt>Rate</dt><dd>{money(terms.ratePerHour)} USDC/h</dd>
-        {final && <><dt>Charged</dt><dd>{money(charged)} USDC</dd></>}
-        <dt>{final ? "Returned" : "Deposit"}</dt><dd>{money(final ? deposit - charged : deposit)} USDC</dd>
+      <Head state={lost ? undefined : s.state} label={lost ? "The payee is not responding" : LABEL[s.state]} />
+      <div className="tm-body">
+      <p className="tm-label">{s.state === "settled" ? "settled on Stellar" : "elapsed time"}</p>
+      <p className="tm-time">{clock(ms)}</p>
+      <div className="tm-bar" aria-hidden="true">
+        {Array.from({ length: SEGMENTS }, (_, i) => <i key={i} data-on={i < filled ? "" : undefined} />)}
+      </div>
+      <dl className="tm-boxes">
+        <div>
+          <dt>{final ? "Charged" : "accrued"}</dt>
+          <dd><p className="tm-amount">{money(final ? charged : p.total)} <small>USDC</small></p></dd>
+        </div>
+        <div>
+          <dt>{final ? "Returned" : "deposit"}</dt>
+          <dd>{money(final ? deposit - charged : deposit)} USDC</dd>
+        </div>
       </dl>
+      <p className="tm-rate">rate: {money(terms.ratePerHour)} USDC/h · every {s.granularitySec} s</p>
+      {s.settlementTx && (
+        <p className="tm-tx">
+          <a href={`https://stellar.expert/explorer/testnet/tx/${s.settlementTx}`} target="_blank" rel="noopener noreferrer">
+            tx: {s.settlementTx.slice(0, 4)}…{s.settlementTx.slice(-4)} · stellar.expert ↗
+          </a>
+        </p>
+      )}
 
       {unconfirmed && (
         <p className="tm-note">Your deposit may have been sent, but the payee did not confirm it.</p>
@@ -119,19 +173,19 @@ export function TimeMeterView(p: ViewProps) {
           </p>
         </>
       )}
-      {p.controllable && s.state === "funded" && (
-        <button type="button" className="tm-main" disabled={offline} onClick={p.onStart}>Start</button>
-      )}
-      {p.controllable && s.state === "running" && (
-        <button type="button" disabled={offline} onClick={p.onPause}>Pause</button>
-      )}
-      {p.controllable && s.state === "paused" && s.pauseReason !== "payee" && (
-        <button type="button" disabled={offline} onClick={p.onResume}>Resume</button>
-      )}
       {p.controllable && (s.state === "funded" || s.state === "running" || s.state === "paused") && (
-        <button type="button" className={s.state === "funded" ? undefined : "tm-main"} disabled={offline} onClick={p.onStop}>
-          Stop
-        </button>
+        <div className="tm-actions">
+          {s.state === "funded" && (
+            <button type="button" className="tm-main" disabled={offline} onClick={p.onStart}>Start</button>
+          )}
+          {s.state === "running" && <button type="button" disabled={offline} onClick={p.onPause}>Pause</button>}
+          {s.state === "paused" && s.pauseReason !== "payee" && (
+            <button type="button" className="tm-main" disabled={offline} onClick={p.onResume}>Resume</button>
+          )}
+          <button type="button" className={s.state === "funded" ? undefined : "tm-settle"} disabled={offline} onClick={p.onStop}>
+            End &amp; settle
+          </button>
+        </div>
       )}
       {s.pauseReason && PAUSE[s.pauseReason] && <p className="tm-note">{PAUSE[s.pauseReason]}</p>}
 
@@ -144,7 +198,7 @@ export function TimeMeterView(p: ViewProps) {
                 Use this if the payee does not respond. It takes two passkey confirmations, about
                 {" "}{waitMinutes(s.refundWaitingPeriod)} min apart.
                 {p.controllable && !p.unreachable &&
-                  " If the payee responds, “Stop” returns the unused amount right away."}
+                  " If the payee responds, “End & settle” returns the unused amount right away."}
                 {" "}What you already signed can still be paid to the payee.
               </p>
             </>
@@ -162,14 +216,8 @@ export function TimeMeterView(p: ViewProps) {
         </div>
       )}
 
-      {s.settlementTx && (
-        <p className="tm-note">
-          <a href={`https://stellar.expert/explorer/testnet/tx/${s.settlementTx}`} target="_blank" rel="noopener noreferrer">
-            View the transaction
-          </a>
-        </p>
-      )}
       {p.message && <p className="tm-note" role="alert">{p.message}</p>}
+      </div>
     </section>
   );
 }

@@ -36,11 +36,11 @@ test("recuperar: solo con depósito sin iniciar, en pausa o sin servidor", () =>
 
 test("muestra tarifa, tiempo y total; al final, cobrado y devuelto", () => {
   const live = render({ session: session("running"), runningMs: 125_000, total: 6666666n });
-  for (const text of ["20.00 USDC/h", "02:05", "0.6666666 <small>USDC</small>", "Pause", "Stop"]) {
+  for (const text of ["20.00 USDC/h", "02:05", "0.6666666 <small>USDC</small>", "Pause", "End &amp; settle"]) {
     assert.ok(live.includes(text), text);
   }
   const end = render({ session: session("settled", { signedAmount: "10000000" }) });
-  assert.ok(end.includes("Charged") && end.includes("19.00 USDC") && !end.includes(">Stop<"));
+  assert.ok(end.includes("Charged") && end.includes("19.00 USDC") && !end.includes("End &amp; settle"));
 });
 
 test("la espera del reembolso bloquea el botón; una pausa del cobrador no se reanuda", () => {
@@ -52,7 +52,7 @@ test("la espera del reembolso bloquea el botón; una pausa del cobrador no se re
 test("sin servidor se bloquea todo menos recuperar; al terminar no dice que no responde", () => {
   const html = render({ unreachable: true });
   assert.match(html, /disabled="">Start/);
-  assert.match(html, /disabled="">Stop/);
+  assert.match(html, /disabled="">End &amp; settle/);
   assert.match(html, /<button type="button">Recover my deposit/);
   assert.ok(!render({ session: session("refunded"), unreachable: true }).includes("not responding"));
 });

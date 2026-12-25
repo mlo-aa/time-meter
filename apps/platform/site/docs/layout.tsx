@@ -5,7 +5,7 @@ export const href = (slug: string) => (slug ? `/docs/${slug}/` : "/docs/");
 
 export function DocPage({ doc }: { doc: Doc }) {
   return (
-    <Page title={`${doc.title} · Time Meter docs`} description={doc.summary} script="/docs.js">
+    <Page title={`${doc.title} · Maria docs`} description={doc.summary} script="/docs.js">
       <div className="ancho docs">
         <nav className="lateral" aria-label="Documentation">
           <label htmlFor="buscar">Search the docs</label>

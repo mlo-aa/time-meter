@@ -10,7 +10,7 @@ stellar.expert. Grabar la pantalla; la huella se ve en el diálogo del sistema.
 | 0:22–0:40 | Rent, Deposit, huella, "Ready to start" | "Alquilo un proyector. Con mi huella deposito el máximo en un canal de pago. Ese dinero todavía es mío." |
 | 0:40–1:05 | Start; reloj y total subiendo; "Projector: on" | "Cada intervalo, mi navegador firma cuánto debo. Sin firma, no hay servicio." |
 | 1:05–1:15 | Cut off, "off", Resume | "El mostrador puede cortar y reactivar, y el reloj se detiene de verdad." |
-| 1:15–1:28 | Stop; "Charged / Returned"; abrir la transacción | "Al terminar, se paga lo usado y el resto vuelve solo. Esta es la transacción en Testnet." |
+| 1:15–1:28 | End & settle; "Charged / Returned"; abrir la transacción | "Al terminar, se paga lo usado y el resto vuelve solo. Esta es la transacción en Testnet." |
 | 1:28–1:40 | Botón "Recover my deposit" en otra sesión | "Y si el cobrador desaparece, recupero mi depósito con mi huella, sin pedirle permiso. Solo Testnet; el contrato aún no está auditado." |
 
 Los intervalos del ejemplo de equipo son de 30 s: para que el total suba dos veces hay que

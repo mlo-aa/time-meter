@@ -23,7 +23,7 @@ export const DOCS: Doc[] = [
   {
     slug: "", title: "Documentation", summary: "Where to start.",
     body: <>
-      <p>Time Meter charges by time in USDC on Stellar. The payer sets aside a maximum, the amount runs in intervals and what is not used goes back.</p>
+      <p>Maria charges by time in USDC on Stellar. The payer sets aside a maximum, the amount runs in intervals and what is not used goes back.</p>
       <p>There are two ways to integrate it:</p>
       <ul>
         <li><a href="/docs/api/">Hosted REST API</a>: an API key and webhooks, with no Stellar code.</li>
@@ -90,7 +90,7 @@ await run.stop(); // charges what was used and returns the rest`}</Code>
     slug: "conceptos", title: "Concepts", summary: "Session, deposit, interval, pause and return.",
     body: <>
       <h2>Session</h2><p>One charge by time, with its hourly rate, interval and maximum duration. Each has a link.</p>
-      <h2>Deposit</h2><p>The most it can cost: rate times maximum duration. It is set aside before starting and sits in a contract on the network, not with Time Meter.</p>
+      <h2>Deposit</h2><p>The most it can cost: rate times maximum duration. It is set aside before starting and sits in a contract on the network, not with Maria.</p>
       <h2>Interval</h2><p>Time is charged in full blocks. With 60-second intervals, 2 minutes 50 seconds cost 2 minutes.</p>
       <h2>Authorization</h2><p>At the end of each interval, the payer's browser signs the running total. It never signs more than its own clock shows.</p>
       <h2>Pause</h2><p>Either side can pause, and only the side that paused can resume. If an authorization is missing, the session pauses itself.</p>

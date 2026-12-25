@@ -3,17 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Time Meter: Testnet demo</title>
+<title>Maria Protocol: Testnet demo</title>
+<link rel="icon" href="/maria-isotype-16.svg" type="image/svg+xml">
 <style>
-  body { font: 16px/1.4 system-ui, sans-serif; margin: 0 auto; max-width: 40rem; padding: 1rem; }
-  button { font: inherit; display: block; width: 100%; padding: .9rem; margin: .5rem 0; }
-  li { overflow-wrap: anywhere; margin: .4rem 0; }
-  .ok { color: #0a7a35; } .error { color: #b00020; }
+  body { font: 16px/1.5 Inter, -apple-system, BlinkMacSystemFont, sans-serif; margin: 0 auto; max-width: 34rem; padding: 1.5rem 1.25rem; background: #fff; color: #000; }
+  .marca { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.35rem; letter-spacing: -.03em; }
+  h1 { font-weight: 600; letter-spacing: -.025em; line-height: 1.1; margin: 2rem 0 .5rem; }
+  button { font: 500 1rem Inter, -apple-system, sans-serif; display: block; width: 100%; padding: .9rem; margin: .7rem 0; border: 1px solid #000; border-radius: 99px; background: #000; color: #fff; cursor: pointer; }
+  button:disabled { background: #fff; color: #0006; border-color: #0003; cursor: default; }
+  .nota { color: #0009; }
+  a { color: #000; }
+  li { overflow-wrap: anywhere; margin: .4rem 0; font: 500 .85rem "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .ok { color: #000; } .error { color: #d61f26; }
 </style>
 </head>
 <body>
-<h1>Testnet demo</h1>
-<p>Test money, with no real value.</p>
+<div class="marca"><img src="/maria-isotype-32.svg" alt="" width="32" height="32">maria</div>
+<h1>Live meter on Stellar Testnet</h1>
+<p class="nota">A passkey wallet, an MPP payment channel and a running clock. Test money, with no real value; the contract is not audited.</p>
 <button id="create">1. Create a wallet with a passkey</button>
 <button id="open" disabled>2. Open a channel and run the clock</button>
 <ol id="log"></ol>

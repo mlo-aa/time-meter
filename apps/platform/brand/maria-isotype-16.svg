@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
+  <circle cx="1.600" cy="1.600" r="1.312" fill="#000000"/>
+  <circle cx="4.800" cy="1.600" r="1.312" fill="#000000"/>
+  <circle cx="8.000" cy="1.600" r="1.312" fill="#000000"/>
+  <circle cx="11.200" cy="1.600" r="1.312" fill="#000000"/>
+  <circle cx="14.400" cy="1.600" r="1.312" fill="#000000"/>
+  <circle cx="4.800" cy="4.800" r="1.152" fill="#000000"/>
+  <circle cx="8.000" cy="4.800" r="1.152" fill="#000000"/>
+  <circle cx="11.200" cy="4.800" r="1.152" fill="#000000"/>
+  <circle cx="8.000" cy="8.000" r="0.960" fill="#D61F26"/>
+  <circle cx="4.800" cy="11.200" r="1.152" fill="#D61F26"/>
+  <circle cx="8.000" cy="11.200" r="1.152" fill="#D61F26"/>
+  <circle cx="11.200" cy="11.200" r="1.152" fill="#D61F26"/>
+  <circle cx="1.600" cy="14.400" r="1.312" fill="#D61F26"/>
+  <circle cx="4.800" cy="14.400" r="1.312" fill="#D61F26"/>
+  <circle cx="8.000" cy="14.400" r="1.312" fill="#D61F26"/>
+  <circle cx="11.200" cy="14.400" r="1.312" fill="#D61F26"/>
+  <circle cx="14.400" cy="14.400" r="1.312" fill="#D61F26"/>
+</svg>

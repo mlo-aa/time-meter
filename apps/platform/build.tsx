@@ -26,10 +26,10 @@ const shell = (title: string, script: string) => (
     <div id="app" className="ancho"><noscript>This screen needs JavaScript.</noscript></div>
   </Page>
 );
-page("/app/", shell("Charge with Time Meter", "/app.js"));
-page("/s/", shell("Pay with Time Meter", "/pay.js"));
-page("/r/", shell("Time Meter receipt", "/pay.js"));
-page("/dashboard/", shell("Time Meter dashboard for integrators", "/dashboard.js"));
+page("/app/", shell("Charge with Maria", "/app.js"));
+page("/s/", shell("Pay with Maria", "/pay.js"));
+page("/r/", shell("Maria receipt", "/pay.js"));
+page("/dashboard/", shell("Maria dashboard for integrators", "/dashboard.js"));
 for (const doc of DOCS) page(href(doc.slug), <DocPage doc={doc} />);
 
 const decode: Record<string, string> = { "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#x27;": "'", "&amp;": "&" };
@@ -42,10 +42,12 @@ writeFileSync(`${out}/search.json`, JSON.stringify(DOCS.map((d) => ({
 }))));
 
 cpSync(`${root}brand/site.css`, `${out}/site.css`);
-cpSync(`${root}brand/logo.svg`, `${out}/logo.svg`);
+for (const file of ["maria-isotype-16.svg", "maria-isotype-32.svg", "maria-isotype.svg", "v5-hero-dome-red.png", "og.png"]) {
+  cpSync(`${root}brand/${file}`, `${out}/${file}`);
+}
 // Tipografías con licencia OFL, servidas desde nuestro dominio junto con su licencia.
 mkdirSync(`${out}/fonts`);
-for (const [family, weights] of [["bricolage-grotesque", [400, 500, 700, 800]], ["ibm-plex-mono", [500, 600]]] as const) {
+for (const [family, weights] of [["inter", [400, 500, 600, 700]], ["ibm-plex-mono", [500, 600]]] as const) {
   const from = `${root}../../node_modules/@fontsource/${family}`;
   for (const weight of weights) {
     const file = `${family}-latin-${weight}-normal.woff2`;

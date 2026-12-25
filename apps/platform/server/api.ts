@@ -140,7 +140,7 @@ export function createApi(options: {
     // Los cobros de /app: los de la cuenta, sin proyecto.
     const mine = { accountId: account.id, projectId: null };
     if (method === "GET" && pathname === "/api/admin/summary") {
-      if (!auth.isAdmin(account)) throw new HttpError(403, "solo_admin", "This view is only for the Time Meter team");
+      if (!auth.isAdmin(account)) throw new HttpError(403, "solo_admin", "This view is only for the Maria team");
       return Response.json(await adminSummary(db));
     }
     if (method === "GET" && pathname === "/api/sessions.csv") {

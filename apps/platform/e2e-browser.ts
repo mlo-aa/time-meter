@@ -232,7 +232,7 @@ try {
   await payee.click("Resume");
   await payer.sees("Running", 20);
   step("el cobrador pausó y reanudó; el pagador lo vio");
-  await payer.click("Stop");
+  await payer.click("End & settle");
   await payer.sees("Settled", 90);
   await payer.shot("pagar-terminado");
   await payer.click("View the receipt");
@@ -341,7 +341,7 @@ try {
   step("pagador en un perfil limpio: reconecta y firma el depósito");
   await payerNew.click("Start");
   await payerNew.sees("Running");
-  await payerNew.click("Stop");
+  await payerNew.click("End & settle");
   await payerNew.sees("Refunded", 90);
 
   // Un servidor mentiroso: entrega el registro de la cuenta del cobrador para la passkey del pagador.
@@ -471,7 +471,7 @@ try {
   await dev.sees("API");
   await dev.shot("panel-admin");
   await payee.go("/dashboard/admin");
-  await payee.sees("only for the Time Meter team", 20);
+  await payee.sees("only for the Maria team", 20);
   await payee.shot("panel-admin-sin-permiso");
   await dev.go("/dashboard/");
   await dev.sees("Paid to", 20);
