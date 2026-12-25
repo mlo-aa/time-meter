@@ -6,8 +6,8 @@ export const PROOF = "https://stellar.expert/explorer/testnet/tx/e54d8739f9e5134
 // Las etiquetas sociales necesitan direcciones completas.
 const SITE = process.env.PUBLIC_URL ?? "https://time-meter-production.up.railway.app";
 
-export const Brand = () => (
-  <a className="marca" href="/"><img src="/maria-isotype-32.svg" alt="" width="32" height="32" />maria</a>
+export const Brand = ({ name = "maria" }) => (
+  <a className="marca" href="/"><img src="/maria-isotype-32.svg" alt="" width="32" height="32" />{name}</a>
 );
 
 export function Page(p: { title: string; description: string; script?: string; landing?: boolean; children: ReactNode }) {
@@ -32,7 +32,7 @@ export function Page(p: { title: string; description: string; script?: string; l
         {!p.landing && <div className="testnet">Test version: it uses Stellar Testnet test money. Not real money.</div>}
         <header className="sitio">
           <div className="ancho">
-            <Brand />
+            <Brand name="maria protocol" />
             <nav aria-label="Main">
               {p.landing ? (
                 <>
@@ -56,7 +56,6 @@ export function Page(p: { title: string; description: string; script?: string; l
         <footer>
           <div className="ancho">
             <Brand />
-            <p>Live on Stellar Testnet with MPP payment channels &amp; passkeys. Test money only: the payment contract is not audited.</p>
             <nav aria-label="Footer">
               <a className="rojo" href={PROOF}>Stellar Expert Testnet ↗</a>
               <a href={REPO}>github.com/mlo-aa/time-meter ↗</a>

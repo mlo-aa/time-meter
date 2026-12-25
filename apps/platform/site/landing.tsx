@@ -40,29 +40,33 @@ const Icon = ({ rows }: { rows: readonly string[] }) => (
   </svg>
 );
 
-/** Perilla del paso 1. */
+/** Perilla del paso 1: la duración máxima de la sesión. */
 const Dial = () => (
-  <svg viewBox="0 0 220 180" className="dibujo" aria-hidden="true">
+  <svg viewBox="0 0 220 180" className="dibujo control" id="perilla" role="slider" tabIndex={0}
+    aria-label="Maximum duration in minutes" aria-valuemin={5} aria-valuemax={60} aria-valuenow={60}>
     {Array.from({ length: 29 }, (_, i) => (
       <line key={i} x1="110" y1="8" x2="110" y2={i % 4 ? 15 : 20} stroke="#0006" strokeWidth={i % 4 ? 1 : 2}
         transform={`rotate(${-130 + i * (260 / 28)} 110 100)`} />
     ))}
     <circle cx="110" cy="100" r="66" fill="#d61f26" />
     <circle cx="110" cy="100" r="53" fill="none" stroke="#fff6" />
-    <line x1="80" y1="64" x2="92" y2="78" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+    <line id="aguja" x1="110" y1="42" x2="110" y2="62" stroke="#fff" strokeWidth="4" strokeLinecap="round" transform="rotate(130 110 100)" />
   </svg>
 );
 
-/** Deslizador del paso 2. */
+/** Deslizador del paso 2: el tiempo que corre. */
 const Fader = () => (
-  <svg viewBox="0 0 220 180" className="dibujo" aria-hidden="true">
+  <svg viewBox="0 0 220 180" className="dibujo control" id="deslizador" role="slider" tabIndex={0}
+    aria-label="Elapsed time" aria-valuemin={0} aria-valuemax={3600} aria-valuenow={0}>
     {Array.from({ length: 17 }, (_, i) => [66, 140].map((x) => (
       <line key={`${x}.${i}`} x1={x} x2={x + (i % 4 ? 8 : 14)} y1={12 + i * 10} y2={12 + i * 10} stroke="#0006" />
     )))}
     <rect x="105" y="8" width="10" height="168" rx="5" fill="#fff" stroke="#0004" />
-    <rect x="105" y="70" width="10" height="106" rx="5" fill="#d61f2633" />
-    <rect x="90" y="52" width="40" height="52" rx="5" fill="#d61f26" />
-    <line x1="94" x2="126" y1="78" y2="78" stroke="#fff" strokeWidth="3" />
+    <rect id="relleno" x="105" y="176" width="10" height="0" rx="5" fill="#d61f2655" />
+    <g id="tirador" transform="translate(0 124)">
+      <rect x="84" y="8" width="52" height="36" rx="6" fill="#d61f26" />
+      <line x1="90" x2="130" y1="26" y2="26" stroke="#fff" strokeWidth="3" />
+    </g>
   </svg>
 );
 
@@ -72,13 +76,16 @@ export function Landing() {
     <Page landing title="Maria Protocol: metered-time payments on Stellar" script="/landing.js"
       description="Pay by the minute in USDC, pause anytime, keep the change. Open-source Stellar MPP payment channels. Testnet.">
       <div className="heroe">
-        <p className="capsula"><i />Live on Stellar Testnet<span className="largo"> · Passkeys + MPP channels</span></p>
         <h1>The metered-time payment protocol on Stellar.</h1>
         <p className="bajada">Pay by the minute in USDC, pause anytime, keep the change.<span className="largo"> Open-source Stellar MPP payment channels, passkeys, React SDK, and hosted REST API.</span></p>
         <div className="botones">
           <a className="pildora blanca" href={DEMO}>Try live meter →</a>
           <a className="pildora vidrio largo" href="/docs/api/">Read API docs</a>
         </div>
+      </div>
+
+      <section className="contador" aria-label="Meter preview">
+        <div className="ancho">
         <div className="taxi" id="taxi" data-start={START}>
           <div className="fila">
             <span className="mono"><img src="/maria-isotype-32.svg" alt="" width="24" height="24" className="largo" /><span className="largo">maria · </span>live session · $60/hr</span>
@@ -88,7 +95,8 @@ export function Landing() {
             <span className="cifra" id="reloj">00:24:18</span>
             <span className="monto"><b><span id="monto">$24.00</span><span className="largo"> USDC</span></b><small className="largo">cap $60.00 · $1.00/min</small></span>
           </div>
-          <div className="puntos" id="puntos" aria-hidden="true">
+          <div className="puntos control" id="puntos" role="slider" tabIndex={0}
+            aria-label="Preview session time" aria-valuemin={0} aria-valuemax={3600} aria-valuenow={START}>
             {Array.from({ length: DOTS }, (_, i) => <i key={i} data-on={i < filled ? "" : undefined} />)}
           </div>
           <div className="fila largo">
@@ -100,7 +108,8 @@ export function Landing() {
             </span>
           </div>
         </div>
-      </div>
+        </div>
+      </section>
 
       <section className="metodo" id="how">
         <div className="ancho">
@@ -108,33 +117,50 @@ export function Landing() {
             <p className="seccion">01 · METHOD</p>
             <p className="lema"><b>Maria</b> turns internet time into a precision meter.<span className="largo"> Open a channel with a passkey, pay only for the time that runs, and settle the receipt on Stellar.</span></p>
           </div>
-          <ol className="tres">
-            <li>
-              <span className="rotulo largo">01 · OPEN &amp; CAP</span>
-              <Dial />
-              <span className="leyenda largo">$60/HR · CAP $60 USDC · 60 MIN</span>
-              <h3>Open &amp; Cap</h3>
-              <p>See the rate and the most it can cost before accepting. Authorize the deposit with a passkey.</p>
-            </li>
-            <li>
-              <span className="rotulo largo">02 · LIVE METER</span>
-              <Fader />
-              <span className="leyenda rojo largo">$1.00/MIN · 00:24:18 ELAPSED</span>
-              <h3>Live Meter</h3>
-              <p>Pay in USDC for each full interval, 10 s or 60 s. Pause anytime with zero friction.</p>
-            </li>
-            <li>
-              <span className="rotulo largo">03 · INSTANT SETTLE</span>
-              <div className="recibito">
-                <div className="fila"><span className="mono tenue">RECEIPT · EXAMPLE</span><span className="bandera">settled</span></div>
-                <b className="cifra">00:32:00</b>
-                <div className="fila"><span className="mono tenue">charged</span><b className="mono">$32.00 USDC</b></div>
-                <div className="fila"><span className="mono tenue">returned to wallet</span><b className="mono rojo">$28.00 USDC</b></div>
+          <div className="historia" id="historia">
+            <div className="escena">
+              <div className="panel" data-panel="0">
+                <span className="rotulo">01 · OPEN &amp; CAP</span>
+                <Dial />
+                <span className="leyenda">$60/HR · CAP $<span data-tope>60</span> USDC · <span data-tope>60</span> MIN</span>
+                <span className="pista">Drag the dial</span>
               </div>
-              <h3>Instant Settle</h3>
-              <p>Close the session. The unused USDC goes back to your wallet.</p>
-            </li>
-          </ol>
+              <div className="panel" data-panel="1">
+                <span className="rotulo">02 · LIVE METER</span>
+                <b className="cifra" data-reloj>00:00:00</b>
+                <Fader />
+                <span className="leyenda rojo">$<span data-cobrado>0</span>.00 OF $<span data-tope>60</span>.00 · $1.00/MIN</span>
+                <button type="button" className="boton liquidar" id="cerrar">End &amp; settle</button>
+              </div>
+              <div className="panel" data-panel="2">
+                <span className="rotulo">03 · INSTANT SETTLE</span>
+                <div className="recibito">
+                  <div className="fila"><span className="mono tenue">RECEIPT · EXAMPLE</span><span className="bandera">settled</span></div>
+                  <b className="cifra" data-reloj>00:00:00</b>
+                  <div className="reparto" aria-hidden="true"><i id="parte" /></div>
+                  <div className="fila"><span className="mono tenue">charged</span><b className="mono">$<span data-cobrado>0</span>.00 USDC</b></div>
+                  <div className="fila"><span className="mono tenue">returned to wallet</span><b className="mono rojo">$<span data-devuelto>60</span>.00 USDC</b></div>
+                </div>
+              </div>
+            </div>
+            <ol className="pasos">
+              <li data-paso="0">
+                <h3>Open &amp; Cap</h3>
+                <p>See the rate and the most it can cost before accepting. Authorize the deposit with a passkey.</p>
+                <p className="tenue">The payee sets the rate and the maximum duration. Turn the dial to see the cap change.</p>
+              </li>
+              <li data-paso="1">
+                <h3>Live Meter</h3>
+                <p>Pay in USDC for each full interval, 10 s or 60 s. Pause anytime with zero friction.</p>
+                <p className="tenue">Keep scrolling to run the clock, or drag the slider yourself.</p>
+              </li>
+              <li data-paso="2">
+                <h3>Instant Settle</h3>
+                <p>Close the session. The unused USDC goes back to your wallet.</p>
+                <p className="tenue">What you see is an example. The live demo does it on Testnet.</p>
+              </li>
+            </ol>
+          </div>
         </div>
       </section>
 
@@ -147,10 +173,12 @@ export function Landing() {
             <div className="codigo">
               <div className="fila"><h3>Hosted REST API</h3><a className="ficha" href="/docs/api/">POST /api/v1/sessions</a></div>
               <pre>{CURL}</pre>
+              <button type="button" className="copiar">Copy</button>
             </div>
             <div className="codigo oscuro">
               <div className="fila"><h3>Self-hosted React SDK</h3><a className="ficha" href="/docs/react/">&lt;TimeMeter /&gt;</a></div>
               <pre>{REACT}</pre>
+              <button type="button" className="copiar">Copy</button>
             </div>
           </div>
           <div className="corto">
@@ -171,15 +199,6 @@ export function Landing() {
         </div>
       </section>
 
-      <div className="ancho">
-        <div className="origen">
-          <img src="/maria-isotype-32.svg" alt="" width="56" height="56" />
-          <div>
-            <h3>Named after 'la maría' — what Costa Ricans call a taxi meter.</h3>
-            <p>A transparent counter you can watch in real time, rebuilt as open-source metered payment infrastructure on Stellar.</p>
-          </div>
-        </div>
-      </div>
     </Page>
   );
 }
