@@ -87,6 +87,7 @@ const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionS
 ```
 
 - **[Guía paso a paso](docs/integracion.md)**, desde un proyecto vacío.
+- **[Qué falta para mainnet](docs/mainnet.md)**: hoy solo funciona en Testnet.
 - **[Dos ejemplos](examples/README.md)** con el mismo SDK: mentoría y alquiler de un proyector.
 - Los paquetes no están en npm: `npm run pack` los deja en `release/`.
 
