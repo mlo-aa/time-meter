@@ -43,8 +43,14 @@ Variables: `PUBLIC_URL`, `DATABASE_URL` y `MASTER_KEY` (32 bytes en base64) fuer
 `FEE_BPS` y `FEE_RECIPIENT` para cobrar comisión. La prueba de punta a punta en navegador es
 `npx tsx apps/platform/e2e-browser.ts` (después de `npm run site:build`).
 
-Límites: la cuenta solo se abre en el dispositivo donde se creó (haría falta un indexador de
-wallets); no hay botón para Freighter u otras wallets; probado con passkey virtual, no con huella.
+**Entrar desde otro dispositivo** funciona si la passkey está sincronizada (iCloud, Google) o se usa
+desde el teléfono con el QR del navegador. El servidor guarda de cada wallet los datos públicos de
+su creación; el navegador los comprueba en la red y pide una firma nueva. No hace falta indexador.
+
+Límites: sin la passkey no hay forma de recuperar la cuenta; una cuenta creada antes de este
+registro tiene que entrar una vez desde su dispositivo original; una sesión en curso no se continúa
+desde otro dispositivo (su llave vive en la pestaña); las passkeys quedan atadas al dominio; no hay
+botón para Freighter; probado con passkey virtual, no con huella.
 
 ## Proyectos cercanos
 

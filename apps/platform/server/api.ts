@@ -7,11 +7,12 @@ import { HttpError } from "./errors.ts";
 import { createProjects } from "./projects.ts";
 import { rateLimit } from "./ratelimit.ts";
 import type { Sessions } from "./sessions.ts";
+import type { Wallets } from "./wallets.ts";
 
 const COOKIE = "tm_session";
 
 export function createApi(options: {
-  db: Db; config: Config; passkeys: WalletPasskeys; sessions: Sessions; relay?: typeof fetch; onError?: (error: unknown) => void;
+  db: Db; config: Config; passkeys: WalletPasskeys; sessions: Sessions; wallets: Wallets; relay?: typeof fetch; onError?: (error: unknown) => void;
 }) {
   const { db, config, sessions, relay = fetch } = options;
   const auth = createAuth(db, config, options.passkeys);
@@ -60,6 +61,14 @@ export function createApi(options: {
         if (error instanceof HttpError) await audit(ip, null, "acceso_rechazado");
         throw error;
       }
+    }
+
+    // Reconectar desde otro dispositivo pasa antes de tener sesión. Son datos públicos de la red.
+    if (method === "POST" && (pathname === "/api/wallets" || pathname === "/api/wallets/lookup")) {
+      if (!allow(`wallets:${ip}`, 30)) throw new HttpError(429, "demasiados_pedidos", "Demasiados pedidos; esperá un minuto");
+      if (pathname.endsWith("lookup")) return Response.json(await options.wallets.lookup(await body()));
+      await options.wallets.register(await body());
+      return new Response(null, { status: 204 });
     }
 
     // Quien paga no tiene cuenta: el link y el recibo son públicos (id imposible de adivinar).

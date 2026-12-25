@@ -6,13 +6,14 @@ import { fileURLToPath } from "node:url";
 import { rpc } from "@stellar/stellar-sdk";
 import { createMeter } from "@time-meter/server";
 import { createApi } from "./api.ts";
-import { stellarPasskeys } from "./chain.ts";
+import { stellarPasskeys, stellarTransactions } from "./chain.ts";
 import { loadConfig } from "./config.ts";
 import { migrate, openDb } from "./db.ts";
 import { rateLimit } from "./ratelimit.ts";
 import { masterKey, operatorKey } from "./secrets.ts";
 import { createSessions } from "./sessions.ts";
 import { dbStore } from "./store.ts";
+import { createWallets } from "./wallets.ts";
 
 const config = loadConfig();
 const db = await openDb(config);
@@ -32,6 +33,7 @@ const meter = createMeter({
 await meter.start();
 const api = createApi({
   db, config, passkeys: stellarPasskeys(config), sessions: createSessions(db, meter, config.origin),
+  wallets: createWallets(db, config, stellarTransactions(config)),
   onError: (error) => console.error("api:", error),
 });
 const allowMeter = rateLimit();
@@ -43,7 +45,7 @@ const TYPES: Record<string, string> = {
 };
 const HEADERS = {
   "content-security-policy":
-    "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://soroban-testnet.stellar.org https://friendbot.stellar.org; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://soroban-testnet.stellar.org https://friendbot.stellar.org https://horizon-testnet.stellar.org; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
 };

@@ -6,6 +6,7 @@ export interface Config {
   network: "testnet";
   passphrase: string;
   rpcUrl: string;
+  horizonUrl: string;
   /** Origen público, p. ej. https://ejemplo.com. */
   origin: string;
   rpId: string;
@@ -54,6 +55,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     network,
     passphrase: PASSPHRASE,
     rpcUrl: RPC_URL,
+    horizonUrl: "https://horizon-testnet.stellar.org",
     origin: origin.origin,
     rpId: origin.hostname,
     accountWasmHash: "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",

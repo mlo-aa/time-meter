@@ -24,12 +24,8 @@ const server = spawn(process.execPath, ["--import", "tsx", "apps/platform/server
 let serverLog = "";
 server.stdout.on("data", (d) => (serverLog += d));
 server.stderr.on("data", (d) => (serverLog += d));
-const browser = spawn(BROWSER, [
-  "--headless=new", "--remote-debugging-port=9334", `--user-data-dir=${join(temp, "perfil")}`,
-  "--no-first-run", "--disable-background-networking", "--disable-sync",
-  // Dos pestañas a la vez: ninguna debe frenar sus temporizadores por estar detrás.
-  "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "about:blank",
-], { stdio: "ignore" });
+const browsers: ReturnType<typeof spawn>[] = [];
+const sockets: WebSocket[] = [];
 
 async function until<T>(label: string, check: () => Promise<T | false | undefined>, seconds = 120): Promise<T> {
   for (let i = 0; i < seconds * 4; i++) {
@@ -43,28 +39,40 @@ async function until<T>(label: string, check: () => Promise<T | false | undefine
 const errors: string[] = [];
 try {
   await until("servidor", async () => (await fetch(BASE)).ok, 60);
-  const version = await until("navegador", async () => (await fetch("http://127.0.0.1:9334/json/version")).json(), 30);
-  const socket = new WebSocket((version as { webSocketDebuggerUrl: string }).webSocketDebuggerUrl);
-  await new Promise((resolve) => socket.addEventListener("open", resolve));
-  let id = 0;
-  const waiting = new Map<number, (message: any) => void>();
   const names = new Map<string, string>();
-  socket.addEventListener("message", (event) => {
-    const m = JSON.parse(String(event.data));
-    if (m.id) return waiting.get(m.id)?.(m);
-    const who = names.get(m.sessionId);
-    if (m.method === "Runtime.exceptionThrown") errors.push(`${who}: ${m.params.exceptionDetails.exception?.description}`);
-    if (m.method === "Log.entryAdded" && m.params.entry.level === "error") {
-      errors.push(`${who}: ${m.params.entry.text} ${m.params.entry.url ?? ""}`);
-    }
-  });
-  const send = (method: string, params: object = {}, sessionId?: string) => new Promise<any>((resolve, reject) => {
-    waiting.set(++id, (m) => (m.error ? reject(new Error(m.error.message)) : resolve(m.result)));
-    socket.send(JSON.stringify({ id, method, params, sessionId }));
-  });
+  /** Levanta un navegador con un perfil nuevo y devuelve cómo hablarle. */
+  async function device(port: number, profile: string) {
+    browsers.push(spawn(BROWSER, [
+      "--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${join(temp, profile)}`,
+      "--no-first-run", "--disable-background-networking", "--disable-sync",
+      // Dos pestañas a la vez: ninguna debe frenar sus temporizadores por estar detrás.
+      "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "about:blank",
+    ], { stdio: "ignore" }));
+    const version = await until("navegador",
+      async () => (await fetch(`http://127.0.0.1:${port}/json/version`)).json(), 30);
+    const socket = new WebSocket((version as { webSocketDebuggerUrl: string }).webSocketDebuggerUrl);
+    sockets.push(socket);
+    await new Promise((resolve) => socket.addEventListener("open", resolve));
+    let id = 0;
+    const waiting = new Map<number, (message: any) => void>();
+    socket.addEventListener("message", (event) => {
+      const m = JSON.parse(String(event.data));
+      if (m.id) return waiting.get(m.id)?.(m);
+      const who = names.get(m.sessionId);
+      if (m.method === "Runtime.exceptionThrown") errors.push(`${who}: ${m.params.exceptionDetails.exception?.description}`);
+      if (m.method === "Log.entryAdded" && m.params.entry.level === "error") {
+        errors.push(`${who}: ${m.params.entry.text} ${m.params.entry.url ?? ""}`);
+      }
+    });
+    return (method: string, params: object = {}, sessionId?: string) => new Promise<any>((resolve, reject) => {
+      waiting.set(++id, (m) => (m.error ? reject(new Error(m.error.message)) : resolve(m.result)));
+      socket.send(JSON.stringify({ id, method, params, sessionId }));
+    });
+  }
+  const main = await device(9334, "perfil");
 
   /** Una "persona": contexto propio (cookies y almacenamiento aparte) y su autenticador. */
-  async function person(name: string) {
+  async function person(name: string, send = main) {
     const { browserContextId } = await send("Target.createBrowserContext");
     const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId });
     const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
@@ -72,7 +80,7 @@ try {
     const cdp = (method: string, params: object = {}) => send(method, params, sessionId);
     for (const domain of ["Page", "Runtime", "Log"]) await cdp(`${domain}.enable`);
     await cdp("WebAuthn.enable");
-    await cdp("WebAuthn.addVirtualAuthenticator", { options: {
+    const { authenticatorId } = await cdp("WebAuthn.addVirtualAuthenticator", { options: {
       protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true,
       isUserVerified: true, automaticPresenceSimulation: true,
     } });
@@ -88,7 +96,10 @@ try {
           throw new Error(`${error.message}\n--- pantalla ---\n${(await text()).slice(0, 1500)}`);
         });
     return {
-      run, text, sees,
+      run, text, sees, cdp,
+      passkeys: async () => (await cdp("WebAuthn.getCredentials", { authenticatorId })).credentials as any[],
+      /** Como si la passkey hubiera llegado por sincronización (iCloud, Google). */
+      receive: (credential: object) => cdp("WebAuthn.addCredential", { authenticatorId, credential }),
       go: (path: string) => cdp("Page.navigate", { url: new URL(path, BASE).href }),
       click: (label: string) => until(`${name} toca "${label}"`, () => run(
         `(()=>{const b=[...document.querySelectorAll("button,a.boton")].find(e=>e.textContent.trim().startsWith(${JSON.stringify(label)})&&!e.disabled);
@@ -181,7 +192,8 @@ try {
   step(`terminó el pagador: cobrado ${receipt.total}, comisión ${receipt.fee}, cuadra en la red · tx ${receipt.tx}`);
 
   /** Con la cuenta ya creada: recarga si no alcanza y aparta. */
-  async function deposit(id: string) {
+  async function deposit(id: string, payer_ = payer) {
+    const payer = payer_;
     await payer.go(`/s/${id}`);
     await payer.click("Ya tengo cuenta");
     const offer = await until("saldo", async () => {
@@ -240,6 +252,57 @@ try {
   await payee.sees("Tutoría de cálculo", 60);
   step("historial, CSV, salir y volver a entrar");
 
+  // Otro dispositivo: otro navegador, perfil vacío, sin nada en localStorage ni IndexedDB.
+  const [mine] = await payee.passkeys();
+  const [theirs] = await payer.passkeys();
+  const url64 = (text: string) => Buffer.from(text, "base64").toString("base64url");
+  const other = await device(9335, "otro-perfil");
+
+  const bare = await person("sin-passkey", other);
+  await bare.go("/app/");
+  await bare.click("Ya tengo cuenta");
+  await bare.sees("No se eligió ninguna passkey", 60);
+  step("dispositivo nuevo sin la passkey: no entra");
+
+  const fresh = await person("cobrador-nuevo", other);
+  await fresh.receive(mine);
+  await fresh.go("/app/");
+  await fresh.sees("Entrá para cobrar");
+  assert.equal(await fresh.run("localStorage.length"), 0);
+  await fresh.click("Ya tengo cuenta");
+  await fresh.sees("Tutoría de cálculo", 90);
+  await fresh.shot("app-otro-dispositivo");
+  step("cobrador en un perfil limpio: entra y ve sus cobros");
+
+  // Quien paga, en otro perfil limpio, reconecta y además firma un depósito.
+  const fifth = await newSession("Asesoría");
+  const payerNew = await person("pagador-nuevo", other);
+  await payerNew.receive(theirs);
+  await payerNew.go(`/s/${fifth}`);
+  await deposit(fifth, payerNew);
+  step("pagador en un perfil limpio: reconecta y firma el depósito");
+  await payerNew.click("Empezar");
+  await payerNew.sees("Corriendo");
+  await payerNew.click("Terminar");
+  await payerNew.sees("Reembolsada", 90);
+
+  // Un servidor mentiroso: entrega el registro de la cuenta del cobrador para la passkey del pagador.
+  const record = await (await fetch(`${BASE}/api/wallets/lookup`, { method: "POST",
+    headers: { origin: BASE, "content-type": "application/json" },
+    body: JSON.stringify({ credentialId: url64(mine.credentialId) }) })).json();
+  assert.ok(record.contractId);
+  const thief = await person("impostor", other);
+  await thief.receive(theirs);
+  await thief.cdp("Page.addScriptToEvaluateOnNewDocument", { source: `{const real=window.fetch;window.fetch=(u,o)=>
+    String(u).endsWith("/api/wallets/lookup")?Promise.resolve(new Response(${JSON.stringify(JSON.stringify({
+      ...record, birthConstructorArgsHash: "00".repeat(32), isPrimary: true }))},{headers:{"content-type":"application/json"}}))
+    :real(u,o)}` });
+  await thief.go("/app/");
+  await thief.click("Ya tengo cuenta");
+  await thief.sees("No pudimos comprobar", 90);
+  assert.equal(await thief.run("localStorage.length"), 0);
+  step("con el registro de otra cuenta no entra, ni aunque el servidor lo marque como aprobado");
+
   // Esperados: el 401 al entrar sin sesión y el 404 del link inexistente,
   // También el 402 de cada latido: así pide MPP la firma.
   const unexpected = errors.filter((e) => !(e.includes("401") && e.includes("/api/me")) &&
@@ -247,14 +310,14 @@ try {
     !(e.includes("404") && e.includes("AAAAAAAAAAAAAAAAAAAAAA")));
   console.log(`errores de consola: ${unexpected.length}`);
   for (const error of unexpected) console.log(" -", error);
-  socket.close();
+  sockets.forEach((socket) => socket.close());
 } catch (error) {
   console.error("FALLÓ:", error);
   console.log("errores de consola:", errors);
   process.exitCode = 1;
 } finally {
   console.log("--- servidor ---\n" + serverLog.split("\n").filter((l) => !/Warning|trace-warnings/.test(l)).slice(-15).join("\n"));
-  browser.kill();
+  browsers.forEach((browser) => browser.kill());
   server.kill();
   await sleep(1000);
   rmSync(temp, { recursive: true, force: true });

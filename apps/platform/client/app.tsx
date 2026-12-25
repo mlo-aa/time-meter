@@ -19,7 +19,7 @@ function Login() {
   const { busy, error, run } = useAction();
   const enter = (create: boolean) => run(create ? "Creando tu cuenta… (hasta 30 segundos)" : "Entrando…", async () => {
     const w = await newWallet();
-    const wallet = create ? await w.createWallet("cobrar", `Cobros ${new Date().toLocaleDateString("es-CR")}`) : w.existing("cobrar");
+    const wallet = create ? await w.createWallet("cobrar", `Cobros ${new Date().toLocaleDateString("es-CR")}`) : w.saved("cobrar") ?? await w.connectWallet("cobrar");
     await w.signIn(wallet);
     location.assign("/app/");
   });

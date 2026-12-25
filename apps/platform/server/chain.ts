@@ -4,6 +4,7 @@ import {
   Account, Address, BASE_FEE, Contract, Keypair, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 import type { Config } from "./config.ts";
+import type { Transactions } from "./wallets.ts";
 
 export interface Passkey {
   credentialId: string;
@@ -40,5 +41,21 @@ export function stellarPasskeys(config: Config): WalletPasskeys {
       if (bytes.length <= 65 || bytes[0] !== 4) return [];
       return [{ publicKey: bytes.slice(0, 65), credentialId: Buffer.from(bytes.slice(65)).toString("base64url") }];
     });
+  };
+}
+
+/** Una transacción exitosa: del RPC o, pasada su retención, del historial de Horizon. */
+export function stellarTransactions(config: Config): Transactions {
+  const server = new rpc.Server(config.rpcUrl);
+  return async (txHash) => {
+    const found = await server.getTransaction(txHash);
+    if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) {
+      return { envelopeXdr: found.envelopeXdr.toXDR("base64"), ledger: found.ledger };
+    }
+    if (found.status === rpc.Api.GetTransactionStatus.FAILED) return null;
+    const response = await fetch(`${config.horizonUrl}/transactions/${txHash}`);
+    if (!response.ok) return null;
+    const old = await response.json() as { successful: boolean; envelope_xdr: string; ledger: number };
+    return old.successful ? { envelopeXdr: old.envelope_xdr, ledger: old.ledger } : null;
   };
 }
