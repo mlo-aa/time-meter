@@ -34,6 +34,16 @@ writeFileSync(`${out}/search.json`, JSON.stringify(DOCS.map((d) => ({
 
 cpSync(`${root}brand/site.css`, `${out}/site.css`);
 cpSync(`${root}brand/logo.svg`, `${out}/logo.svg`);
+// Tipografías con licencia OFL, servidas desde nuestro dominio junto con su licencia.
+mkdirSync(`${out}/fonts`);
+for (const [family, weights] of [["bricolage-grotesque", [400, 500, 700, 800]], ["ibm-plex-mono", [500, 600]]] as const) {
+  const from = `${root}../../node_modules/@fontsource/${family}`;
+  for (const weight of weights) {
+    const file = `${family}-latin-${weight}-normal.woff2`;
+    cpSync(`${from}/files/${file}`, `${out}/fonts/${file}`);
+  }
+  cpSync(`${from}/LICENSE`, `${out}/fonts/${family}-LICENSE.txt`);
+}
 await build({
   entryPoints: [`${root}client/landing.ts`, `${root}client/docs.ts`, `${root}client/preview.tsx`],
   outdir: out, bundle: true, format: "esm", platform: "browser", target: "es2022", minify: true,

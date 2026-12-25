@@ -6,7 +6,7 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "test": "node --import tsx --test packages/*/test/*.test.ts",
+    "test": "node --import tsx --test packages/*/test/*.test.ts apps/platform/test/*.test.ts",
     "typecheck": "tsc",
     "e2e": "tsx scripts/e2e.ts",
     "risk-test": "tsx scripts/risk-test.ts",
@@ -27,19 +27,24 @@
     "web:build:prod": "rm -f web/public/test-passkey.js && esbuild web/app.ts --bundle --format=esm --platform=browser --target=es2022 --minify --outdir=web/public",
     "prestart": "npm run build",
     "site:build": "npm run build && tsx apps/platform/build.tsx",
-    "site": "npm run site:build && tsx apps/platform/serve.ts"
+    "site": "npm run site:build && tsx apps/platform/server/main.ts"
   },
   "dependencies": {
     "@noble/ed25519": "^3.3.0",
     "@noble/hashes": "^2.5.1",
+    "@simplewebauthn/server": "^14.2.1",
     "@stellar/mpp": "file:vendor/stellar-mpp-0.7.1-main.59a6c8d.tgz",
     "@stellar/stellar-sdk": "17.5.0",
     "mppx": "^0.13.4",
+    "pg": "^8.23.1",
     "smart-account-kit": "0.11.1",
     "viem": "^2.58.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@fontsource/bricolage-grotesque": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@types/node": "26.0.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
