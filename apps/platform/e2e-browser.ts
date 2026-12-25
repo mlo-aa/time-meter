@@ -100,6 +100,8 @@ try {
     names.set(sessionId, name);
     const cdp = (method: string, params: object = {}) => send(method, params, sessionId);
     for (const domain of ["Page", "Runtime", "Log"]) await cdp(`${domain}.enable`);
+    // Cada persona mira su propia pantalla: ninguna pestaña cuenta como oculta.
+    await cdp("Emulation.setFocusEmulationEnabled", { enabled: true });
     await cdp("WebAuthn.enable");
     const { authenticatorId } = await cdp("WebAuthn.addVirtualAuthenticator", { options: {
       protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true,
@@ -170,6 +172,15 @@ try {
   await payee.sees("Creá tu primera sesión");
   await payee.shot("app-vacio");
   step("cuenta de cobro creada con passkey y sesión iniciada");
+  for (const [path, expected, screen] of [
+    ["/app/historial", "Todavía no hay sesiones terminadas", "app-historial-vacio"],
+    ["/app/s/AAAAAAAAAAAAAAAAAAAAAA", "No existe", "app-sesion-no-existe"],
+    ["/app/otra", "Esta página no existe", "app-pagina-no-existe"],
+  ]) {
+    await payee.go(path);
+    await payee.sees(expected);
+    await payee.shot(screen);
+  }
 
   async function newSession(name: string, payee_ = payee) {
     const payee = payee_;
@@ -191,6 +202,9 @@ try {
   await payee.sees("Pendientes");
   await payee.shot("app-pendiente");
 
+  await payer.go(`/r/${first}`);
+  await payer.sees("Todavía no hay recibo");
+  await payer.shot("recibo-pendiente");
   await payer.go(`/s/${first}`);
   await payer.sees("Máximo que apartás");
   await payer.sees("2,5 %");
@@ -213,11 +227,14 @@ try {
   await payee.shot("app-corriendo");
   await payee.click("Pausar");
   await payer.sees("Pausada por el cobrador", 20);
+  await payer.shot("pagar-en-pausa");
+  await payee.shot("app-en-pausa");
   await payee.click("Reanudar");
   await payer.sees("Corriendo", 20);
   step("el cobrador pausó y reanudó; el pagador lo vio");
   await payer.click("Terminar");
   await payer.sees("Liquidada", 90);
+  await payer.shot("pagar-terminado");
   await payer.click("Ver el recibo");
   await payer.sees("Recibió quien cobra");
   await payer.shot("recibo");
@@ -363,6 +380,7 @@ try {
     f.minutes.value="2";f.granularity.value="10"})()`);
   await untrusted.click("Crear link");
   await untrusted.sees("pueda recibir USDC", 30);
+  await untrusted.shot("app-nueva-error");
   step("Freighter: sin extensión avisa; una cuenta sin USDC activado no puede crear sesiones");
 
   const gPayee = await person("cobrador-freighter");
@@ -453,6 +471,10 @@ try {
   await dev.shot("panel-admin");
   await payee.go("/dashboard/admin");
   await payee.sees("solo para el equipo", 20);
+  await payee.shot("panel-admin-sin-permiso");
+  await dev.go("/dashboard/");
+  await dev.sees("Cobra en", 20);
+  await dev.shot("panel-proyectos");
   step("llave revocada deja de servir; administración solo para la cuenta configurada");
 
   // Esperados: el 401 al entrar sin sesión y el 404 del link inexistente,

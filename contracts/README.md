@@ -31,7 +31,7 @@ Con Rust 1.101.0 el WASM tiene SHA-256 `a3189d09941a506dc59d282fac987645f3fc96b1
 
 ## En Testnet
 
-Subido el 24 dic 2026 con ese mismo hash. Ningún SDK ni la demo lo usan todavía. Para repetir la prueba:
+Subido el 24 dic 2026 con ese mismo hash. Los SDK, la app y la demo de esta rama ya lo usan. Para repetir la prueba:
 
 ```bash
 npx tsx scripts/e2e-contrato.ts
@@ -49,5 +49,5 @@ npx tsx scripts/e2e-contrato.ts
 
 Una comisión de 1001 se rechaza al abrir; la red responde `InvalidAction`, sin el código `FeeTooHigh`.
 
-El WASM publicado en Testnet que usa hoy el protocolo (`53d78c2e…`) no se reprodujo desde este
+El WASM original publicado en Testnet (`53d78c2e…`), el que usa `main`, no se reprodujo desde este
 código fuente: compilar el original dio `489f98dd…`.

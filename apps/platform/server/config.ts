@@ -1,6 +1,9 @@
-// El único lugar donde se decide la red y la configuración de la plataforma.
+// Configuración de la plataforma. Los datos de la red están en ../network.ts.
 import { StrKey } from "@stellar/stellar-sdk";
-import { MAX_FEE_BPS, PASSPHRASE, RPC_URL } from "@time-meter/protocol";
+import { MAX_FEE_BPS } from "@time-meter/protocol";
+import {
+  ACCOUNT_WASM_HASH, HORIZON_URL, PASSPHRASE, RELAYER_URL, RPC_URL, WEBAUTHN_VERIFIER,
+} from "../network.ts";
 
 export interface Config {
   network: "testnet";
@@ -50,16 +53,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     feeRecipient: feeBps ? env.FEE_RECIPIENT : undefined,
     masterKey: env.MASTER_KEY,
     masterKeyFile: "data/master.key",
-    // El relayer público de Testnet no admite llamadas desde un navegador.
-    relayerUrl: "https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev",
+    relayerUrl: RELAYER_URL,
     network,
     passphrase: PASSPHRASE,
     rpcUrl: RPC_URL,
-    horizonUrl: "https://horizon-testnet.stellar.org",
+    horizonUrl: HORIZON_URL,
     origin: origin.origin,
     rpId: origin.hostname,
-    accountWasmHash: "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
-    webauthnVerifier: "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F",
+    accountWasmHash: ACCOUNT_WASM_HASH,
+    webauthnVerifier: WEBAUTHN_VERIFIER,
     adminAddresses: (env.ADMIN_ADDRESSES ?? "").split(",").map((a) => a.trim()).filter(Boolean),
     databaseUrl: env.DATABASE_URL,
     dataDir: env.DATA_DIR ?? "data/pglite",

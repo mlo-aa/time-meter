@@ -1,6 +1,6 @@
 // La wallet con huella o rostro (smart wallet con passkey). Solo Testnet.
 import { IndexedDBStorage, SmartAccountKit, type StoredCredential } from "smart-account-kit";
-import { PASSPHRASE, RPC_URL } from "@time-meter/protocol";
+import { ACCOUNT_WASM_HASH, PASSPHRASE, RPC_URL, WEBAUTHN_VERIFIER } from "../network.ts";
 import { api } from "./ui.tsx";
 
 /** Nada secreto: la dirección de la wallet y el id de la passkey de este dispositivo. */
@@ -53,8 +53,8 @@ async function register(credentialId: string) {
 let instance: SmartAccountKit | undefined;
 export const kit = () => (instance ??= new SmartAccountKit({
   rpcUrl: RPC_URL, networkPassphrase: PASSPHRASE,
-  accountWasmHash: "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
-  webauthnVerifierAddress: "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F",
+  accountWasmHash: ACCOUNT_WASM_HASH,
+  webauthnVerifierAddress: WEBAUTHN_VERIFIER,
   relayerUrl: `${location.origin}/api/relayer`, indexerUrl: false,
   storage, rpId: location.hostname, allowedOrigins: [location.origin],
 }));

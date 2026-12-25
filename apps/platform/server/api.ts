@@ -79,7 +79,9 @@ export function createApi(options: {
       throw new HttpError(403, "origen", "Pedido desde otro origen");
     }
     const signingIn = pathname.startsWith("/api/auth/");
-    if (!allow(`${signingIn ? "auth" : "api"}:${ip}`, signingIn ? 20 : 120)) {
+    // Las pantallas se refrescan solas y varias personas pueden compartir IP: leer tiene más margen.
+    const [bucket, max] = signingIn ? ["auth", 20] as const : method === "GET" ? ["read", 600] as const : ["api", 120] as const;
+    if (!allow(`${bucket}:${ip}`, max)) {
       throw new HttpError(429, "demasiados_pedidos", "Demasiados pedidos; esperá un minuto");
     }
     const session = new RegExp(`(?:^|;\\s*)${COOKIE}=([A-Za-z0-9_-]+)`).exec(request.headers.get("cookie") ?? "")?.[1];

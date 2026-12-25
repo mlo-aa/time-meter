@@ -48,8 +48,14 @@ export function useLoad<T>(load: () => Promise<T>, everyMs?: number) {
   useEffect(() => {
     void reload();
     if (!everyMs) return;
-    const timer = setInterval(() => void reload(), everyMs);
-    return () => clearInterval(timer);
+    // En una pestaña oculta no se consulta.
+    const refresh = () => document.hidden || void reload();
+    const timer = setInterval(refresh, everyMs);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [reload]);
   return { data, error, reload, setData };
 }

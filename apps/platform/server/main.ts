@@ -1,10 +1,11 @@
 // El proceso de la plataforma: sitio estático (dist/) y API.
 import { readFile } from "node:fs/promises";
-import { createServer, type IncomingMessage } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { rpc } from "@stellar/stellar-sdk";
 import { createMeter } from "@time-meter/server";
+import { FRIENDBOT_URL } from "../network.ts";
 import { createApi } from "./api.ts";
 import { stellarPasskeys, stellarTransactions } from "./chain.ts";
 import { loadConfig } from "./config.ts";
@@ -24,7 +25,7 @@ const master = masterKey(config);
 const operator = await operatorKey(db, master);
 // En Testnet la cuenta se funda sola (y vuelve a hacerlo tras un reinicio de la red).
 await new rpc.Server(config.rpcUrl).getAccount(operator.publicKey()).catch(async () => {
-  const funded = await fetch(`https://friendbot.stellar.org/?addr=${operator.publicKey()}`);
+  const funded = await fetch(`${FRIENDBOT_URL}/?addr=${operator.publicKey()}`);
   if (!funded.ok) throw new Error(`Friendbot respondió ${funded.status}`);
 });
 let events: Events | undefined;
@@ -56,7 +57,7 @@ const TYPES: Record<string, string> = {
 };
 const HEADERS = {
   "content-security-policy":
-    "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://soroban-testnet.stellar.org https://friendbot.stellar.org https://horizon-testnet.stellar.org; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    `default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ${config.rpcUrl} ${FRIENDBOT_URL} ${config.horizonUrl}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`,
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
 };
@@ -67,7 +68,7 @@ const clientIp = (req: IncomingMessage) => {
   return forwarded || req.socket.remoteAddress || "desconocida";
 };
 
-createServer(async (req, res) => {
+async function serve(req: IncomingMessage, res: ServerResponse) {
   for (const [name, value] of Object.entries(HEADERS)) res.setHeader(name, value);
   let url: URL;
   try {
@@ -113,4 +114,13 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("No existe");
   }
+}
+
+createServer((req, res) => {
+  // Un pedido raro (TRACE, cuerpo cortado) responde 400; no tumba el proceso.
+  serve(req, res).catch((error) => {
+    console.error("pedido:", (error as Error).message);
+    if (res.headersSent) res.destroy();
+    else res.writeHead(400).end();
+  });
 }).listen(config.port, config.host, () => console.log(config.origin));
