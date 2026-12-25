@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { Keypair, hash } from "@stellar/stellar-sdk";
 import { newAccount, usdcOf } from "../../web/testnet.ts";
 
 const BROWSER = process.env.BROWSER_PATH ?? "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
@@ -40,6 +41,7 @@ const errors: string[] = [];
 try {
   await until("servidor", async () => (await fetch(BASE)).ok, 60);
   const names = new Map<string, string>();
+  const bindings = new Map<string, (payload: string) => void>();
   /** Levanta un navegador con un perfil nuevo y devuelve cómo hablarle. */
   async function device(port: number, profile: string) {
     browsers.push(spawn(BROWSER, [
@@ -59,6 +61,7 @@ try {
       const m = JSON.parse(String(event.data));
       if (m.id) return waiting.get(m.id)?.(m);
       const who = names.get(m.sessionId);
+      if (m.method === "Runtime.bindingCalled") bindings.get(m.sessionId)?.(m.params.payload);
       if (m.method === "Runtime.exceptionThrown") errors.push(`${who}: ${m.params.exceptionDetails.exception?.description}`);
       if (m.method === "Log.entryAdded" && m.params.entry.level === "error") {
         errors.push(`${who}: ${m.params.entry.text} ${m.params.entry.url ?? ""}`);
@@ -95,8 +98,27 @@ try {
         .catch(async (error) => {
           throw new Error(`${error.message}\n--- pantalla ---\n${(await text()).slice(0, 1500)}`);
         });
+    /** Una extensión Freighter de mentira: el mismo protocolo de mensajes, firmando con una llave real. */
+    async function freighter(key: Keypair) {
+      bindings.set(sessionId, (payload) => {
+        const { id, blob } = JSON.parse(payload);
+        const signature = Buffer.from(key.sign(hash(Buffer.from(`Stellar Signed Message:\n${blob}`)))).toString("base64");
+        void run(`window.__firmado(${id}, ${JSON.stringify(signature)})`);
+      });
+      await cdp("Runtime.addBinding", { name: "__firmar" });
+      await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `{
+        const answer = (messagedId, data) => window.postMessage({ source: "FREIGHTER_EXTERNAL_MSG_RESPONSE", messagedId, ...data }, location.origin);
+        const address = ${JSON.stringify(key.publicKey())};
+        window.__firmado = (id, signedBlob) => answer(id, { signedBlob, signerAddress: address });
+        window.addEventListener("message", ({ data }) => {
+          if (data?.source !== "FREIGHTER_EXTERNAL_MSG_REQUEST") return;
+          if (data.type === "SUBMIT_BLOB") return window.__firmar(JSON.stringify({ id: data.messageId, blob: data.blob }));
+          answer(data.messageId, { isConnected: true, isAllowed: true, publicKey: address });
+        });
+      }` });
+    }
     return {
-      run, text, sees, cdp,
+      run, text, sees, cdp, freighter,
       passkeys: async () => (await cdp("WebAuthn.getCredentials", { authenticatorId })).credentials as any[],
       /** Como si la passkey hubiera llegado por sincronización (iCloud, Google). */
       receive: (credential: object) => cdp("WebAuthn.addCredential", { authenticatorId, credential }),
@@ -131,7 +153,8 @@ try {
   await payee.shot("app-vacio");
   step("cuenta de cobro creada con passkey y sesión iniciada");
 
-  async function newSession(name: string) {
+  async function newSession(name: string, payee_ = payee) {
+    const payee = payee_;
     await payee.go("/app/nueva");
     await payee.sees("Nueva sesión");
     await payee.run(`(()=>{const f=document.querySelector("form");f.name.value=${JSON.stringify(name)};
@@ -303,9 +326,51 @@ try {
   assert.equal(await thief.run("localStorage.length"), 0);
   step("con el registro de otra cuenta no entra, ni aunque el servidor lo marque como aprobado");
 
+  // Freighter: primero sin la extensión, después con una cuenta que no puede recibir USDC.
+  const none = await person("sin-freighter");
+  await none.go("/app/");
+  await none.click("Entrar con Freighter");
+  await none.sees("No encontramos Freighter", 20);
+
+  const bareKey = Keypair.random();
+  assert.ok((await fetch(`https://friendbot.stellar.org/?addr=${bareKey.publicKey()}`)).ok);
+  const untrusted = await person("freighter-sin-usdc");
+  await untrusted.freighter(bareKey);
+  await untrusted.go("/app/");
+  await untrusted.click("Entrar con Freighter");
+  await untrusted.sees("Creá tu primera sesión", 30);
+  await untrusted.go("/app/nueva");
+  await untrusted.sees("Nueva sesión");
+  await untrusted.run(`(()=>{const f=document.querySelector("form");f.name.value="Prueba";f.rate.value="360";
+    f.minutes.value="2";f.granularity.value="10"})()`);
+  await untrusted.click("Crear link");
+  await untrusted.sees("pueda recibir USDC", 30);
+  step("Freighter: sin extensión avisa; una cuenta sin USDC activado no puede crear sesiones");
+
+  const gKey = await newAccount();
+  const gPayee = await person("cobrador-freighter");
+  await gPayee.freighter(gKey);
+  await gPayee.go("/app/");
+  await gPayee.shot("app-entrar-freighter");
+  await gPayee.click("Entrar con Freighter");
+  await gPayee.sees("Creá tu primera sesión", 30);
+  const sixth = await newSession("Clase de inglés", gPayee);
+  await deposit(sixth);
+  await payer.click("Empezar");
+  await payer.sees("Corriendo");
+  await sleep(12_000);
+  await gPayee.go(`/app/s/${sixth}`);
+  await gPayee.click("Cortar y cobrar");
+  await gPayee.sees("Cobrada", 90);
+  const paid = await (await fetch(`${BASE}/api/public/sessions/${sixth}`)).json();
+  assert.equal(paid.payee, gKey.publicKey());
+  assert.equal(await units(gKey.publicKey()), BigInt(paid.net));
+  step(`cobrador con Freighter: cobró ${paid.net} en su cuenta G · tx ${paid.tx}`);
+
   // Esperados: el 401 al entrar sin sesión y el 404 del link inexistente,
   // También el 402 de cada latido: así pide MPP la firma.
   const unexpected = errors.filter((e) => !(e.includes("401") && e.includes("/api/me")) &&
+    !(e.startsWith("freighter-sin-usdc") && e.includes("409")) &&
     !(e.includes("402") && e.includes("/heartbeat")) &&
     !(e.includes("404") && e.includes("AAAAAAAAAAAAAAAAAAAAAA")));
   console.log(`errores de consola: ${unexpected.length}`);

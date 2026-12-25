@@ -23,6 +23,10 @@ function Login() {
     await w.signIn(wallet);
     location.assign("/app/");
   });
+  const freighter = () => run("Esperando a Freighter…", async () => {
+    await (await import("./freighter.ts")).signInWithFreighter();
+    location.assign("/app/");
+  });
   return (
     <div className="angosto">
       <h1>Entrá para cobrar</h1>
@@ -30,6 +34,7 @@ function Login() {
       <div className="pila">
         <button type="button" className="boton" disabled={!!busy} onClick={() => enter(true)}>Crear mi cuenta</button>
         <button type="button" className="boton claro" disabled={!!busy} onClick={() => enter(false)}>Ya tengo cuenta</button>
+        <button type="button" className="boton claro" disabled={!!busy} onClick={freighter}>Entrar con Freighter</button>
       </div>
       <p role="status">{busy}</p>
       {error && <p className="aviso" role="alert">{error}</p>}

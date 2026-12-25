@@ -34,7 +34,7 @@ no paga más de lo que firmó. Los mensajes, estados y redondeo están en [SPEC.
 
 `npm run site` levanta en `http://localhost:4173` la portada, los docs y:
 
-- `/app`: quien cobra entra con passkey, crea sesiones, comparte link y QR, pausa, corta, y ve el
+- `/app`: quien cobra entra con passkey o con Freighter, crea sesiones, comparte link y QR, pausa, corta, y ve el
   historial con CSV.
 - `/s/:id`: quien paga ve tarifa, máximo y comisión antes de aceptar; taxímetro y recuperación.
 - `/r/:id`: recibo compartible.
@@ -49,8 +49,12 @@ su creación; el navegador los comprueba en la red y pide una firma nueva. No ha
 
 Límites: sin la passkey no hay forma de recuperar la cuenta; una cuenta creada antes de este
 registro tiene que entrar una vez desde su dispositivo original; una sesión en curso no se continúa
-desde otro dispositivo (su llave vive en la pestaña); las passkeys quedan atadas al dominio; no hay
-botón para Freighter; probado con passkey virtual, no con huella.
+desde otro dispositivo (su llave vive en la pestaña); las passkeys quedan atadas al dominio; probado
+con passkey virtual, no con huella.
+
+**Con Freighter** (solo para cobrar; quien paga usa passkey) la cuenta `G…` tiene que tener USDC
+activado. Probado con una extensión simulada, no con la real. `@stellar/freighter-api` está marcada
+como obsoleta en npm, y `package.json` le fija `semver` 7.8.6 por la alerta GHSA-rfgr-cjwv-66j6.
 
 ## Proyectos cercanos
 
