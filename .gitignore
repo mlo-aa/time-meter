@@ -19,4 +19,6 @@ time-meter*.json.tmp
 .DS_Store
 .claude/
 data/
+# Se regeneran con apps/platform/capturas.ts
+docs/capturas/
 payee.key

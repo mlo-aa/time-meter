@@ -80,6 +80,7 @@ npm install --ignore-scripts
 | `npm test` | pruebas locales (cadena simulada) |
 | `npm run e2e` | punta a punta en Testnet |
 | `npm run example:mentoria` / `example:equipo` | ejemplos en los puertos 3001 y 3002 |
+| `npm run site` | el sitio nuevo (landing y docs) en el puerto 4173, rama `producto` |
 | `npm start` | la página de demo; `PUBLIC_URL` y `DATA_DIR` para un hosting |
 
 Las pruebas cubren: 0 minutos, depósito agotado, firma repetida o menor, doble "terminar",

@@ -20,6 +20,7 @@
     "packages/*/src",
     "packages/*/test",
     "web",
-    "examples"
+    "examples",
+    "apps"
   ]
 }
