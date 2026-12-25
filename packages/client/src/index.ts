@@ -108,18 +108,18 @@ export function createClient(options: ClientOptions) {
     const reject = (why: string) => {
       throw new MeterError("untrusted_session", why);
     };
-    if (d.v !== VERSION) reject("Versión de protocolo desconocida");
+    if (d.v !== VERSION) reject("Unknown protocol version");
     if (d.network !== NETWORK) reject("Red inesperada");
     if (d.token !== token) reject("Token inesperado");
     if (d.channelWasmHash !== CHANNEL_WASM_HASH) reject("Contrato de canal desconocido");
     if (!Number.isInteger(d.feeBps) || d.feeBps < 0 || d.feeBps > (options.maxFeeBps ?? MAX_FEE_BPS)) {
-      reject("Comisión mayor a la permitida");
+      reject("Fee higher than allowed");
     }
     if (options.expectedPayee && d.payee !== options.expectedPayee) reject("Cobrador inesperado");
     if (options.maxRatePerHour && BigInt(d.ratePerHour) > parseUnits(options.maxRatePerHour)) {
-      reject("Tarifa mayor a la permitida");
+      reject("Rate higher than allowed");
     }
-    if (BigInt(d.deposit) !== depositFor(termsOf(d))) reject("El depósito no es tarifa × duración");
+    if (BigInt(d.deposit) !== depositFor(termsOf(d))) reject("The deposit is not rate × duration");
   }
 
   /** true si todavía puede salir, o ya salió, dinero hacia ese canal. */
@@ -154,7 +154,7 @@ export function createClient(options: ClientOptions) {
       if (!saved.opening) {
         if (joining.pending && await atRisk(joining.pending)) {
           throw new MeterError("pending_deposit",
-            "Ya hay un depósito sin confirmar. Recuperalo antes de depositar de nuevo.");
+            "There is already an unconfirmed deposit. Recover it before depositing again.");
         }
         const salt = Keypair.random().rawPublicKey();
         const op = deployOperation({
@@ -187,7 +187,7 @@ export function createClient(options: ClientOptions) {
       joining.onPending?.({ channel: saved.channel!, expiration: saved.opening.expiration });
       session = await post(`${url}/channel`, saved.opening.body);
     } else if (!saved.channel || saved.channel !== session.channel) {
-      throw new MeterError("foreign_session", "La sesión la abrió otro navegador");
+      throw new MeterError("foreign_session", "Another browser opened this session");
     }
 
     const intervalMs = session.granularitySec * 1000;
@@ -244,7 +244,7 @@ export function createClient(options: ClientOptions) {
       if (first.status !== 402) return parse(first).then(() => false);
       const challenge = Challenge.fromResponse(first);
       if ((challenge.request as { channel?: string }).channel !== saved.channel) {
-        throw new MeterError("untrusted_session", "El reto es de otro canal");
+        throw new MeterError("untrusted_session", "The challenge belongs to another channel");
       }
       // El monto lo fija el cliente, no el servidor.
       const amount = price(terms, k);
@@ -262,7 +262,7 @@ export function createClient(options: ClientOptions) {
       const second = await http(`${url}/heartbeat`, {
         method: "POST", headers: { authorization: credential },
       });
-      if (second.status === 402) throw new MeterError("rejected", "El servidor rechazó la firma");
+      if (second.status === 402) throw new MeterError("rejected", "The server rejected the signature");
       const next = await parse(second);
       saved.signed = k;
       sync(next);

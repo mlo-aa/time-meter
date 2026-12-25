@@ -17,23 +17,23 @@ interface Income { charged: number; volume: string; fees: string; net: string }
 interface Totals { sessions: number; charged: number; volume: string; fees: string }
 
 const STATE: Record<State, string> = {
-  created: "Sin abrir", funded: "Apartada", running: "Corriendo", paused: "En pausa", closing: "Cobrando",
-  settled: "Cobrada", refunded: "Devuelta", expired: "Desactivada",
+  created: "Unopened", funded: "Funded", running: "Running", paused: "Paused", closing: "Charging",
+  settled: "Charged", refunded: "Refunded", expired: "Disabled",
 };
 const when = (iso: string) => date(Date.parse(iso));
 
 async function remove(path: string) {
   const response = await fetch(path, { method: "DELETE" });
-  if (!response.ok) throw new Error((await response.json().catch(() => null))?.message ?? "No se pudo");
+  if (!response.ok) throw new Error((await response.json().catch(() => null))?.message ?? "It did not work");
 }
 
 /** Algo secreto que el servidor entrega una sola vez. */
 function Once({ label, value }: { label: string; value: string }) {
   return (
     <div className="aviso" role="status">
-      <p><b>{label}</b> Copialo ahora: no se vuelve a mostrar.</p>
+      <p><b>{label}</b> Copy it now: it will not be shown again.</p>
       <p className="link secreto">{value}</p>
-      <CopyButton text={value} label="Copiar" />
+      <CopyButton text={value} label="Copy" />
     </div>
   );
 }
@@ -60,19 +60,19 @@ function Projects({ address }: { address: string }) {
   const create = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    void action.run("Creando…", async () => {
+    void action.run("Creating…", async () => {
       const made = await api<Project>("/api/projects", { name: form.get("name"), payee: form.get("payee") });
       location.assign(`/dashboard/p/${made.id}`);
     });
   };
   return (
     <>
-      <h1>Tus proyectos</h1>
+      <h1>Your projects</h1>
       {error && <Failed error={error} retry={reload} />}
       {!data && !error && <Loading />}
       {data?.length === 0 && (
-        <Empty title="Todavía no tenés proyectos">
-          <p>Un proyecto tiene sus llaves de API, su cuenta de cobro y su webhook.</p>
+        <Empty title="You have no projects yet">
+          <p>A project has its own API keys, payee address and webhook.</p>
         </Empty>
       )}
       {!!data?.length && (
@@ -80,18 +80,18 @@ function Projects({ address }: { address: string }) {
           {data.map((p) => (
             <li key={p.id}>
               <a className="tarjeta sesion" href={`/dashboard/p/${p.id}`}>
-                <strong>{p.name}</strong><span className="nota">Cobra en {short(p.payee)}</span>
+                <strong>{p.name}</strong><span className="nota">Paid to {short(p.payee)}</span>
               </a>
             </li>
           ))}
         </ul>
       )}
       <form className="angosto formulario bloque" onSubmit={create}>
-        <h2>Nuevo proyecto</h2>
-        <label>Nombre<input name="name" required maxLength={80} placeholder="Mi coworking" /></label>
-        <label>Dirección que cobra<input name="payee" required defaultValue={address} spellCheck={false} /></label>
-        <p className="nota">La plata de las sesiones de este proyecto llega a esta dirección. Una cuenta G… necesita USDC activado.</p>
-        <button className="boton" disabled={!!action.busy}>{action.busy ?? "Crear proyecto"}</button>
+        <h2>New project</h2>
+        <label>Name<input name="name" required maxLength={80} placeholder="My coworking" /></label>
+        <label>Payee address<input name="payee" required defaultValue={address} spellCheck={false} /></label>
+        <p className="nota">Money from this project's sessions arrives at this address. A G… account needs a USDC trustline.</p>
+        <button className="boton" disabled={!!action.busy}>{action.busy ?? "Create project"}</button>
         {action.error && <p className="aviso" role="alert">{action.error}</p>}
       </form>
     </>
@@ -103,28 +103,28 @@ function Keys({ base }: { base: string }) {
   const action = useAction();
   const [made, setMade] = useState<string | null>(null);
   return (
-    <section className="bloque" aria-label="Llaves de API">
+    <section className="bloque" aria-label="API keys">
       <div className="encabezado">
-        <h2>Llaves de API</h2>
-        <button type="button" className="boton" disabled={!!action.busy} onClick={() => action.run("Creando…", async () => {
+        <h2>API keys</h2>
+        <button type="button" className="boton" disabled={!!action.busy} onClick={() => action.run("Creating…", async () => {
           setMade((await api<{ key: string }>(`${base}/keys`, {})).key);
           await reload();
-        })}>Crear llave</button>
+        })}>Create key</button>
       </div>
-      {made && <Once label="Tu llave nueva." value={made} />}
+      {made && <Once label="Your new key." value={made} />}
       {action.error && <p className="aviso" role="alert">{action.error}</p>}
       {error && <Failed error={error} retry={reload} />}
-      {data && <Table empty="Sin llaves. Creá una para usar la API." head={["Llave", "Creada", "Último uso", "Estado"]}
+      {data && <Table empty="No keys. Create one to use the API." head={["Key", "Created", "Last used", "Status"]}
         rows={data.map((k) => [
-          <code>{k.prefix}…</code>, when(k.created_at), k.last_used_at ? when(k.last_used_at) : "nunca",
-          k.revoked_at ? "Revocada" : (
+          <code>{k.prefix}…</code>, when(k.created_at), k.last_used_at ? when(k.last_used_at) : "never",
+          k.revoked_at ? "Revoked" : (
             <button type="button" className="enlace" onClick={() => {
-              if (!confirm("Lo que use esta llave va a dejar de funcionar. ¿Revocarla?")) return;
-              void action.run("Revocando…", async () => {
+              if (!confirm("Anything using this key will stop working. Revoke it?")) return;
+              void action.run("Revoking…", async () => {
                 await remove(`${base}/keys/${k.id}`);
                 await reload();
               });
-            }}>Revocar</button>
+            }}>Revoke</button>
           ),
         ])} />}
     </section>
@@ -138,7 +138,7 @@ function Webhook({ base, url, onChange }: { base: string; url: string | null; on
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    void action.run("Guardando…", async () => {
+    void action.run("Saving…", async () => {
       setSecret((await api<{ secret: string }>(`${base}/webhook`, { url: form.get("url") })).secret);
       await onChange();
     });
@@ -146,29 +146,29 @@ function Webhook({ base, url, onChange }: { base: string; url: string | null; on
   return (
     <section className="bloque" aria-label="Webhook">
       <h2>Webhook</h2>
-      <p>Te avisamos cada cambio de sus sesiones, firmado. <a href="/docs/webhooks/">Cómo verificar la firma</a>.</p>
+      <p>We send you a signed event for every change in its sessions. <a href="/docs/webhooks/">How to verify the signature</a>.</p>
       <form className="formulario" onSubmit={save} key={url ?? ""}>
-        <label>URL<input name="url" type="url" required maxLength={500} defaultValue={url ?? ""} placeholder="https://tu-servidor.com/time-meter" /></label>
+        <label>URL<input name="url" type="url" required maxLength={500} defaultValue={url ?? ""} placeholder="https://your-server.com/time-meter" /></label>
         <div className="botones">
-          <button className="boton" disabled={!!action.busy}>Guardar y generar secreto</button>
+          <button className="boton" disabled={!!action.busy}>Save and generate secret</button>
           {url && <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => action.run("Quitando…", async () => {
             await remove(`${base}/webhook`);
             setSecret(null);
             await onChange();
-          })}>Quitar</button>}
+          })}>Remove</button>}
         </div>
       </form>
-      {secret && <Once label="Secreto de firma." value={secret} />}
+      {secret && <Once label="Signing secret." value={secret} />}
       {action.error && <p className="aviso" role="alert">{action.error}</p>}
-      <h3>Últimas entregas</h3>
+      <h3>Recent deliveries</h3>
       {deliveries.error && <Failed error={deliveries.error} retry={deliveries.reload} />}
-      {deliveries.data && <Table empty="Todavía no se envió ningún aviso." head={["Aviso", "Cuándo", "Intentos", "Resultado"]}
+      {deliveries.data && <Table empty="No events sent yet." head={["Event", "When", "Attempts", "Result"]}
         rows={deliveries.data.map((d) => [
           <code>{d.type}</code>, when(d.createdAt), d.attempts,
-          d.deliveredAt ? `Entregado (${d.status})`
-            : d.nextAttemptAt && d.attempts === 0 ? "En cola"
-            : d.nextAttemptAt ? `${d.error ? `${d.error}. ` : ""}Se reintenta ${when(d.nextAttemptAt)}`
-              : `Falló: ${d.error ?? "sin webhook"}`,
+          d.deliveredAt ? `Delivered (${d.status})`
+            : d.nextAttemptAt && d.attempts === 0 ? "Queued"
+            : d.nextAttemptAt ? `${d.error ? `${d.error}. ` : ""}Retrying ${when(d.nextAttemptAt)}`
+              : `Failed: ${d.error ?? "no webhook"}`,
         ])} />}
     </section>
   );
@@ -183,27 +183,27 @@ function ProjectScreen({ id }: { id: string }) {
   if (!p) return project.error ? <Failed error={project.error} retry={project.reload} /> : <Loading />;
   return (
     <>
-      <p><a href="/dashboard/">← Proyectos</a></p>
+      <p><a href="/dashboard/">← Projects</a></p>
       <h1>{p.name}</h1>
-      <p className="nota">Cobra en <span className="link">{p.payee}</span></p>
-      <section className="bloque" aria-label="Ingresos">
-        <h2>Ingresos</h2>
+      <p className="nota">Paid to <span className="link">{p.payee}</span></p>
+      <section className="bloque" aria-label="Income">
+        <h2>Income</h2>
         {income.error && <Failed error={income.error} retry={income.reload} />}
         {income.data && (
           <dl className="recibo angosto izquierda">
-            <div><dt>Sesiones cobradas</dt><dd>{income.data.charged}</dd></div>
-            <div><dt>Cobrado</dt><dd>{usdc(income.data.volume)}</dd></div>
-            <div><dt>Comisión</dt><dd>{usdc(income.data.fees)}</dd></div>
-            <div><dt>Recibido</dt><dd>{usdc(income.data.net)}</dd></div>
+            <div><dt>Sessions charged</dt><dd>{income.data.charged}</dd></div>
+            <div><dt>Charged</dt><dd>{usdc(income.data.volume)}</dd></div>
+            <div><dt>Fee</dt><dd>{usdc(income.data.fees)}</dd></div>
+            <div><dt>Received</dt><dd>{usdc(income.data.net)}</dd></div>
           </dl>
         )}
       </section>
       <Keys base={base} />
-      <section className="bloque" aria-label="Sesiones">
-        <h2>Sesiones</h2>
+      <section className="bloque" aria-label="Sessions">
+        <h2>Sessions</h2>
         {sessions.error && <Failed error={sessions.error} retry={sessions.reload} />}
-        {sessions.data && <Table empty="Todavía no hay sesiones. Creá la primera con la API."
-          head={["Sesión", "Estado", "Tiempo", "Total", "Transacción"]}
+        {sessions.data && <Table empty="No sessions yet. Create the first one with the API."
+          head={["Session", "Status", "Time", "Total", "Transaction"]}
           rows={sessions.data.map((s) => [
             <><a href={s.url}>{s.name}</a><br /><span className="nota">{date(s.createdAt)}</span></>,
             STATE[s.state], clock(s.runningMs), `${money(BigInt(s.total))} USDC`,
@@ -220,16 +220,16 @@ function Admin() {
     () => api<{ total: Totals; sources: (Totals & { source: string })[]; days: (Totals & { day: string })[] }>("/api/admin/summary"), 15_000);
   if (!data) return error ? <Failed error={error} retry={reload} /> : <Loading />;
   const row = (label: ReactNode, t: Totals) => [label, t.sessions, t.charged, usdc(t.volume), usdc(t.fees)];
-  const head = (first: string) => [first, "Sesiones", "Cobradas", "Volumen", "Comisiones"];
+  const head = (first: string) => [first, "Sessions", "Charged", "Volume", "Fees"];
   return (
     <>
-      <h1>Administración</h1>
-      <p className="nota">Toda la plataforma, solo en Testnet. La comisión es la calculada al cerrar.</p>
+      <h1>Admin</h1>
+      <p className="nota">The whole platform, Testnet only. The fee is the one computed at close.</p>
       <h2>Total</h2>
-      <Table head={head("Origen")} empty="" rows={[
+      <Table head={head("Source")} empty="" rows={[
         ...data.sources.map((s) => row(s.source === "api" ? "API" : "App", s)), row(<b>Total</b>, data.total)]} />
-      <h2>Últimos 30 días</h2>
-      <Table head={head("Día (UTC)")} empty="Sin cobros en los últimos 30 días." rows={data.days.map((d) => row(d.day, d))} />
+      <h2>Last 30 days</h2>
+      <Table head={head("Day (UTC)")} empty="No charges in the last 30 days." rows={data.days.map((d) => row(d.day, d))} />
     </>
   );
 }
@@ -242,20 +242,20 @@ function App() {
   const id = /^\/dashboard\/p\/([0-9a-f-]{36})$/.exec(path)?.[1];
   return (
     <>
-      <nav className="cuenta" aria-label="Tu cuenta">
-        <a href="/dashboard/">Proyectos</a>
-        {admin && <a href="/dashboard/admin">Administración</a>}
+      <nav className="cuenta" aria-label="Your account">
+        <a href="/dashboard/">Projects</a>
+        {admin && <a href="/dashboard/admin">Admin</a>}
         <a href="/docs/api/">API</a>
-        <span title={address}>Tu wallet: {short(address)}</span>
+        <span title={address}>Your wallet: {short(address)}</span>
         <button type="button" onClick={async () => {
           await fetch("/api/auth/logout", { method: "POST" }).catch((e) => console.warn(reason(e)));
           location.assign("/app/entrar/?volver=/dashboard/");
-        }}>Salir</button>
+        }}>Sign out</button>
       </nav>
       {id ? <ProjectScreen id={id} />
         : path === "/dashboard/admin" ? <Admin />
           : path === "/dashboard" ? <Projects address={address} />
-            : <Empty title="Esta página no existe"><a href="/dashboard/">Ir a tus proyectos</a></Empty>}
+            : <Empty title="This page does not exist"><a href="/dashboard/">Go to your projects</a></Empty>}
     </>
   );
 }

@@ -33,14 +33,14 @@ export function webhookUrl(value: unknown, local: boolean): string {
   try {
     url = new URL(String(value));
   } catch {
-    throw invalid("La URL no es válida");
+    throw invalid("The URL is not valid");
   }
   if (String(value).length > 500) throw invalid("La URL es demasiado larga");
   if (url.protocol !== "https:" && !(local && url.protocol === "http:")) throw invalid("La URL debe usar https");
   if (url.username || url.password) throw invalid("La URL no puede llevar usuario ni clave");
   const host = url.hostname.replace(/^\[|\]$/g, "");
   if (!local && (host === "localhost" || host.endsWith(".localhost") || (isIP(host) && !isPublic(host)))) {
-    throw invalid("La URL debe ser pública");
+    throw invalid("The URL must be public");
   }
   return url.href;
 }
@@ -56,7 +56,7 @@ export function webhookPost(local: boolean, timeoutMs = 10_000, resolve = lookup
     resolve(hostname, { ...options, all: true }, (error, found) => {
       const addresses = (found ?? []) as LookupAddress[];
       if (!error && (!addresses.length || (!local && !addresses.every((a) => isPublic(a.address))))) {
-        error = new Error("La URL apunta a una dirección interna");
+        error = new Error("The URL points to an internal address");
       }
       if (error) return callback(error, "", 4);
       if (options.all) return (callback as (e: null, a: LookupAddress[]) => void)(null, addresses);
@@ -73,7 +73,7 @@ export function webhookPost(local: boolean, timeoutMs = 10_000, resolve = lookup
       done(response.statusCode ?? 0);
       response.destroy(); // la respuesta no nos interesa
     });
-    req.on("error", (error) => fail(error.name === "AbortError" ? new Error("Sin respuesta a tiempo") : error));
+    req.on("error", (error) => fail(error.name === "AbortError" ? new Error("No response in time") : error));
     req.end(body);
   });
 }

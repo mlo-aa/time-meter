@@ -17,6 +17,8 @@ export interface Config {
   webauthnVerifier: string;
   adminAddresses: string[];
   databaseUrl?: string;
+  /** CA de Postgres, en PEM o como ruta. Si está, se verifica el servidor. */
+  databaseCaCert?: string;
   /** Sin DATABASE_URL: carpeta de la base embebida (solo desarrollo). */
   dataDir: string;
   port: number;
@@ -33,20 +35,20 @@ export interface Config {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const network = env.STELLAR_NETWORK ?? "testnet";
   // Mainnet está bloqueado: no hay contrato auditado ni pagador de comisiones (docs/mainnet.md).
-  if (network !== "testnet") throw new Error(`Red "${network}" bloqueada: solo testnet`);
+  if (network !== "testnet") throw new Error(`Network "${network}" is blocked: testnet only`);
   const port = Number(env.PORT ?? 4173);
   const origin = new URL(env.PUBLIC_URL ?? `http://localhost:${port}`);
   const local = ["localhost", "127.0.0.1"].includes(origin.hostname);
-  if (!local && origin.protocol !== "https:") throw new Error("PUBLIC_URL debe usar https");
-  if (!local && !env.DATABASE_URL) throw new Error("Falta DATABASE_URL: la base embebida es solo para desarrollo");
-  if (!local && !env.MASTER_KEY) throw new Error("Falta MASTER_KEY para cifrar las llaves del servidor");
+  if (!local && origin.protocol !== "https:") throw new Error("PUBLIC_URL must use https");
+  if (!local && !env.DATABASE_URL) throw new Error("DATABASE_URL is missing: the embedded database is for development only");
+  if (!local && !env.MASTER_KEY) throw new Error("MASTER_KEY is missing: it encrypts the server keys");
   const feeBps = Number(env.FEE_BPS ?? 0);
   if (!Number.isInteger(feeBps) || feeBps < 0 || feeBps > MAX_FEE_BPS) {
-    throw new Error(`FEE_BPS va de 0 a ${MAX_FEE_BPS}`);
+    throw new Error(`FEE_BPS must be 0 to ${MAX_FEE_BPS}`);
   }
   if (feeBps && !StrKey.isValidEd25519PublicKey(env.FEE_RECIPIENT ?? "") &&
       !StrKey.isValidContract(env.FEE_RECIPIENT ?? "")) {
-    throw new Error("Con comisión hace falta FEE_RECIPIENT, una dirección de Stellar");
+    throw new Error("A fee needs FEE_RECIPIENT, a Stellar address");
   }
   return {
     feeBps,
@@ -64,6 +66,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     webauthnVerifier: WEBAUTHN_VERIFIER,
     adminAddresses: (env.ADMIN_ADDRESSES ?? "").split(",").map((a) => a.trim()).filter(Boolean),
     databaseUrl: env.DATABASE_URL,
+    databaseCaCert: env.DATABASE_CA_CERT,
     dataDir: env.DATA_DIR ?? "data/pglite",
     port,
     host: env.HOST ?? "127.0.0.1",

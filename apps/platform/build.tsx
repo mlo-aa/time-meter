@@ -23,13 +23,13 @@ page("/", <Landing />);
 // Las pantallas con datos: un marco estático y React adentro.
 const shell = (title: string, script: string) => (
   <Page title={title} description={title} script={script}>
-    <div id="app" className="ancho"><noscript>Esta pantalla necesita JavaScript.</noscript></div>
+    <div id="app" className="ancho"><noscript>This screen needs JavaScript.</noscript></div>
   </Page>
 );
-page("/app/", shell("Cobrar con Time Meter", "/app.js"));
-page("/s/", shell("Pagar con Time Meter", "/pay.js"));
-page("/r/", shell("Recibo de Time Meter", "/pay.js"));
-page("/dashboard/", shell("Panel de Time Meter para integradores", "/dashboard.js"));
+page("/app/", shell("Charge with Time Meter", "/app.js"));
+page("/s/", shell("Pay with Time Meter", "/pay.js"));
+page("/r/", shell("Time Meter receipt", "/pay.js"));
+page("/dashboard/", shell("Time Meter dashboard for integrators", "/dashboard.js"));
 for (const doc of DOCS) page(href(doc.slug), <DocPage doc={doc} />);
 
 const decode: Record<string, string> = { "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#x27;": "'", "&amp;": "&" };

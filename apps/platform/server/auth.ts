@@ -13,7 +13,7 @@ const CHALLENGE_SEC = 300;
 export const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest();
 const hashed = (token: string) => sha256(token).toString("hex");
 const token = () => randomBytes(32).toString("base64url");
-const rejected = () => new HttpError(401, "acceso_rechazado", "No se pudo comprobar la firma");
+const rejected = () => new HttpError(401, "acceso_rechazado", "The signature could not be verified");
 
 export interface Account {
   id: string;
@@ -25,13 +25,13 @@ export function createAuth(db: Db, config: Config, passkeys: WalletPasskeys) {
   async function challenge(address: string) {
     const passkey = StrKey.isValidContract(address);
     if (!passkey && !StrKey.isValidEd25519PublicKey(address)) {
-      throw new HttpError(400, "direccion_invalida", "La dirección no es de Stellar");
+      throw new HttpError(400, "direccion_invalida", "Not a Stellar address");
     }
     const id = token();
     const expires = new Date(Date.now() + CHALLENGE_SEC * 1000);
     // Passkey: 32 bytes al azar. Wallet: un texto que la persona puede leer antes de firmar.
     const value = passkey ? token() : [
-      "Time Meter", `Iniciar sesión en ${config.origin}`, `Cuenta: ${address}`,
+      "Time Meter", `Sign in to ${config.origin}`, `Account: ${address}`,
       `Nonce: ${token()}`, `Vence: ${expires.toISOString()}`,
     ].join("\n");
     await db.query("delete from auth_challenges where expires_at < now()");

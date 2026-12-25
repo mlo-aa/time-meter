@@ -78,14 +78,14 @@ export function createEvents(options: {
       let status: number | null = null;
       let failure: string | null = null;
       try {
-        if (!project?.url || !project.secret) throw new Error("El proyecto ya no tiene webhook");
+        if (!project?.url || !project.secret) throw new Error("The project no longer has a webhook");
         const secret = unseal(master, `webhook:${event.project_id}`, project.secret);
         const timestamp = Math.floor(now() / 1000);
         status = await post(project.url, {
           "content-type": "application/json", "user-agent": "time-meter-webhooks",
           "time-meter-event": event.id, "time-meter-signature": signature(secret, timestamp, event.payload),
         }, event.payload);
-        if (status < 200 || status > 299) failure = `Respondió ${status}`;
+        if (status < 200 || status > 299) failure = `Answered ${status}`;
       } catch (error) {
         failure = (error as Error).message.slice(0, 200);
       }

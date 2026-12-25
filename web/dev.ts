@@ -14,6 +14,8 @@ const file = (name: string) => readFileSync(new URL(`./public/${name}`, import.m
 
 createServer((req, res) => {
   const path = req.url!.split("?")[0];
+  // Para el ping del hosting: no toca la red ni el disco.
+  if (path === "/health") return void res.writeHead(200, { "content-type": "application/json" }).end('{"ok":true}');
   if (path.startsWith("/time/")) return void api(req, res);
   try {
     if (path === "/app.js") {

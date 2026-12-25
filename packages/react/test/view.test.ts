@@ -20,13 +20,13 @@ const render = (props: Partial<ViewProps>) => renderToStaticMarkup(createElement
   onPause: nothing, onResume: nothing, onStop: nothing, onStartRefund: nothing, onRefund: nothing,
   ...props,
 }));
-const RECOVER = "Recuperar mi depósito";
+const RECOVER = "Recover my deposit";
 
 test("recuperar: solo con depósito sin iniciar, en pausa o sin servidor", () => {
   for (const state of ["funded", "paused"] as const) {
     const html = render({ session: session(state) });
     assert.ok(html.includes(RECOVER), state);
-    assert.ok(html.includes("60 min."), "explica la espera");
+    assert.ok(html.includes("60 min apart"), "explica la espera");
   }
   for (const state of ["created", "running", "closing", "settled", "refunded"] as const) {
     assert.ok(!render({ session: session(state) }).includes(RECOVER), state);
@@ -36,29 +36,29 @@ test("recuperar: solo con depósito sin iniciar, en pausa o sin servidor", () =>
 
 test("muestra tarifa, tiempo y total; al final, cobrado y devuelto", () => {
   const live = render({ session: session("running"), runningMs: 125_000, total: 6666666n });
-  for (const text of ["20.00 USDC/h", "02:05", "0.6666666 <small>USDC</small>", "Pausar", "Terminar"]) {
+  for (const text of ["20.00 USDC/h", "02:05", "0.6666666 <small>USDC</small>", "Pause", "Stop"]) {
     assert.ok(live.includes(text), text);
   }
   const end = render({ session: session("settled", { signedAmount: "10000000" }) });
-  assert.ok(end.includes("Cobrado") && end.includes("19.00 USDC") && !end.includes("Terminar"));
+  assert.ok(end.includes("Charged") && end.includes("19.00 USDC") && !end.includes(">Stop<"));
 });
 
 test("la espera del reembolso bloquea el botón; una pausa del cobrador no se reanuda", () => {
   const waiting = render({ refund: { step: "waiting", readyAt: 90_000 } });
-  assert.match(waiting, /disabled="">Disponible en 01:30/);
-  assert.ok(!render({ session: session("paused", { pauseReason: "payee" }) }).includes("Reanudar"));
+  assert.match(waiting, /disabled="">Available in 01:30/);
+  assert.ok(!render({ session: session("paused", { pauseReason: "payee" }) }).includes("Resume"));
 });
 
 test("sin servidor se bloquea todo menos recuperar; al terminar no dice que no responde", () => {
   const html = render({ unreachable: true });
-  assert.match(html, /disabled="">Empezar/);
-  assert.match(html, /disabled="">Terminar/);
-  assert.match(html, /<button type="button">Recuperar mi depósito/);
-  assert.ok(!render({ session: session("refunded"), unreachable: true }).includes("no responde"));
+  assert.match(html, /disabled="">Start/);
+  assert.match(html, /disabled="">Stop/);
+  assert.match(html, /<button type="button">Recover my deposit/);
+  assert.ok(!render({ session: session("refunded"), unreachable: true }).includes("not responding"));
 });
 
 test("depósito sin confirmar: aparece recuperar y no se ofrece depositar otra vez", () => {
   const html = render({ session: session("created"), controllable: false, pending: true });
-  assert.ok(html.includes(RECOVER) && html.includes("Reintentar la confirmación"));
-  assert.ok(!html.includes("Depositar 20.00"));
+  assert.ok(html.includes(RECOVER) && html.includes("Retry the confirmation"));
+  assert.ok(!html.includes("Deposit 20.00"));
 });

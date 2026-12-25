@@ -1,11 +1,9 @@
 // Lo que los dos ejemplos comparten y no es de Time Meter: archivos estáticos, el proxy
 // del relayer (el público no admite navegadores) y un cobrador temporal de Testnet.
 import { readFileSync } from "node:fs";
-import { createServer, type IncomingMessage } from "node:http";
-import { Store, createMeter, toNodeHandler, type Meter, type MeterOptions } from "@time-meter/server";
+import { createServer } from "node:http";
+import { Store, createMeter, createRelayerProxy, toNodeHandler, type Meter, type MeterOptions } from "@time-meter/server";
 import { newAccount } from "../../web/testnet.ts";
-
-const RELAYER = "https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev";
 
 type Route = (params: URLSearchParams) => Promise<unknown>;
 
@@ -28,14 +26,7 @@ export async function serve(options: {
   const time = toNodeHandler(meter.handle);
   const routes = options.routes(meter, payee.publicKey());
 
-  const body = async (req: IncomingMessage) => {
-    let text = "";
-    for await (const chunk of req) {
-      text += chunk;
-      if (text.length > 32_000) throw new Error("Cuerpo demasiado grande");
-    }
-    return text;
-  };
+  const relayer = toNodeHandler(createRelayerProxy());
 
   createServer(async (req, res) => {
     try {
@@ -43,10 +34,7 @@ export async function serve(options: {
       if (url.pathname.startsWith("/time/")) return await time(req, res);
       const json = { "content-type": "application/json" };
 
-      if (req.method === "POST" && url.pathname === "/relayer") {
-        const reply = await fetch(RELAYER, { method: "POST", headers: json, body: await body(req) });
-        return void res.writeHead(reply.status, json).end(await reply.text());
-      }
+      if (url.pathname === "/relayer") return await relayer(req, res);
       const route = routes[`${req.method} ${url.pathname}`];
       if (route) return void res.writeHead(200, json).end(JSON.stringify(await route(url.searchParams)));
 

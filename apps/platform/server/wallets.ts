@@ -46,12 +46,12 @@ export function createWallets(db: Db, config: Config, transactions: Transactions
       const credentialId = String(body.credentialId);
       const txHash = String(body.txHash);
       if (!CREDENTIAL.test(credentialId) || !/^[0-9a-f]{64}$/.test(txHash)) {
-        throw new HttpError(400, "registro_invalido", "Datos de la cuenta mal formados");
+        throw new HttpError(400, "registro_invalido", "Malformed account data");
       }
       const found = await transactions(txHash);
       const contractId = found && birthFrom(config, credentialId, found.envelopeXdr);
       if (!found || !contractId) {
-        throw new HttpError(400, "registro_invalido", "La red no muestra que esa transacción haya creado la cuenta");
+        throw new HttpError(400, "registro_invalido", "The network does not show that this transaction created the account");
       }
       // Una cuenta se crea una sola vez; solo cambia si la red de prueba se reinicia.
       await db.query(

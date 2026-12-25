@@ -63,7 +63,7 @@ export function createSessions(db: Db, meter: Meter, origin: string) {
   async function own(scope: Scope, id: string) {
     const [row] = await db.query<Row>(
       `select id, name from meter_sessions where ${WHERE} and id = $3`, [scope.accountId, scope.projectId, id]);
-    if (!row) throw new HttpError(404, "no_existe", "No existe");
+    if (!row) throw new HttpError(404, "no_existe", "Not found");
     return row;
   }
   const list = async (scope: Scope, limit = 200) => Promise.all((await db.query<Row>(
@@ -77,16 +77,16 @@ export function createSessions(db: Db, meter: Meter, origin: string) {
     async create(scope: Scope, payee: string,
       input: { name?: unknown; rate?: unknown; minutes?: unknown; granularitySec?: unknown }) {
       const name = typeof input.name === "string" ? input.name.trim() : "";
-      if (name.length < 1 || name.length > 60) throw invalid("El nombre va de 1 a 60 letras");
+      if (name.length < 1 || name.length > 60) throw invalid("The name must be 1 to 60 characters");
       const rate = String(input.rate).replace(",", ".");
       if (!/^\d{1,6}(\.\d{1,2})?$/.test(rate) || parseUnits(rate) === 0n) {
-        throw invalid("La tarifa debe ser un número mayor que 0, con hasta 2 decimales");
+        throw invalid("The rate must be a number greater than 0, with up to 2 decimals");
       }
       const { minutes, granularitySec } = input;
       if (typeof minutes !== "number" || !Number.isInteger(minutes) || minutes < 1 || minutes > 480) {
-        throw invalid("La duración máxima va de 1 a 480 minutos");
+        throw invalid("The maximum duration must be 1 to 480 minutes");
       }
-      if (granularitySec !== 10 && granularitySec !== 60) throw invalid("Intervalo no permitido");
+      if (granularitySec !== 10 && granularitySec !== 60) throw invalid("Interval not allowed");
       const terms = { ratePerHour: parseUnits(rate), granularitySec, maxDurationSec: minutes * 60 };
       try {
         validateTerms(terms);
@@ -98,7 +98,7 @@ export function createSessions(db: Db, meter: Meter, origin: string) {
         payee, ratePerHour: rate, granularitySec, maxDurationSec: terms.maxDurationSec,
       }).catch(() => {
         throw new HttpError(409, "wallet_sin_usdc",
-          "No pudimos comprobar que tu wallet pueda recibir USDC. Si usás una cuenta G…, agregá USDC en tu wallet y probá de nuevo.");
+          "We could not verify that your wallet can receive USDC. If you use a G… account, add a USDC trustline and try again.");
       });
       await db.query("insert into meter_sessions (id, account_id, project_id, name) values ($1, $2, $3, $4)",
         [id, scope.accountId, scope.projectId, name]);
@@ -108,7 +108,7 @@ export function createSessions(db: Db, meter: Meter, origin: string) {
     /** `close` corta y cobra; en una sesión sin abrir, desactiva el link. */
     async act(scope: Scope, id: string, action: string) {
       const row = await own(scope, id);
-      if (!ACTIONS.includes(action as never)) throw new HttpError(404, "no_existe", "Acción desconocida");
+      if (!ACTIONS.includes(action as never)) throw new HttpError(404, "no_existe", "Unknown action");
       try {
         await meter[action as (typeof ACTIONS)[number]](id);
       } catch (error) {
@@ -122,7 +122,7 @@ export function createSessions(db: Db, meter: Meter, origin: string) {
     /** Lo que ve quien tiene el link: el nombre. Lo demás lo da la API del medidor. */
     async info(id: string) {
       const [row] = await db.query<Row>("select id, name from meter_sessions where id = $1", [id]);
-      if (!row) throw new HttpError(404, "no_existe", "No existe");
+      if (!row) throw new HttpError(404, "no_existe", "Not found");
       return view(row);
     },
 
@@ -137,8 +137,8 @@ export function createSessions(db: Db, meter: Meter, origin: string) {
         s.name, new Date(s.createdAt).toISOString(), s.state, Math.floor(s.runningMs / 1000),
         usdc(s.total), usdc(s.fee), usdc(s.net), usdc(s.returned), s.tx,
       ]);
-      const header = ["nombre", "creada", "estado", "segundos", "total_usdc", "comision_usdc",
-        "cobrador_usdc", "devuelto_usdc", "transaccion"];
+      const header = ["name", "created", "status", "seconds", "total_usdc", "fee_usdc",
+        "payee_usdc", "returned_usdc", "transaction"];
       return [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
     },
   };

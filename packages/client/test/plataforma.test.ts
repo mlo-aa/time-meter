@@ -39,7 +39,7 @@ test("cada sesión paga a su cobrador, con la comisión fijada al crearla", asyn
 test("el pagador puede poner un tope a la comisión", async () => {
   const t = platform(500);
   const { url } = await session(t);
-  await assert.rejects(createClient({ ...t.clientOptions, maxFeeBps: 100 }).join(url), /Comisión mayor/);
+  await assert.rejects(createClient({ ...t.clientOptions, maxFeeBps: 100 }).join(url), /Fee higher/);
 });
 
 test("no se acepta un canal ya desplegado con otro operador o sin comisión", async () => {
@@ -53,12 +53,12 @@ test("no se acepta un canal ya desplegado con otro operador o sin comisión", as
       return tx;
     };
     const { url } = await session(t);
-    await assert.rejects(t.client.join(url), /no coincide/, JSON.stringify(change));
+    await assert.rejects(t.client.join(url), /does not match/, JSON.stringify(change));
   }
 });
 
 test("comisión sobre el tope y medidor sin llave: no arrancan", () => {
-  assert.throws(() => platform(1001), /comisión/);
+  assert.throws(() => platform(1001), /fee/);
   assert.throws(() => createMeter({ baseUrl: "http://x.test", store: {} as never }), /payee|operator/);
 });
 

@@ -5,11 +5,11 @@ import { clock, money } from "../../../packages/react/src/view.tsx";
 
 export { clock, money };
 export const usdc = (units: string) => `${money(BigInt(units))} USDC`;
-export const percent = (bps: number) => `${(bps / 100).toLocaleString("es-CR")} %`;
+export const percent = (bps: number) => `${(bps / 100).toLocaleString("en-US")}%`;
 export const short = (address: string) => `${address.slice(0, 6)}…${address.slice(-6)}`;
 export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 export const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
-export const date = (ms: number) => new Date(ms).toLocaleString("es-CR", { dateStyle: "medium", timeStyle: "short" });
+export const date = (ms: number) => new Date(ms).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
 export { parseUnits };
 
 export class ApiError extends Error {
@@ -21,7 +21,7 @@ export class ApiError extends Error {
 export async function api<T>(path: string, body?: object): Promise<T> {
   const response = await fetch(path, body && { method: "POST", body: JSON.stringify(body) })
     .catch(() => {
-      throw new ApiError(0, "Sin conexión. Revisá tu internet y probá de nuevo.");
+      throw new ApiError(0, "No connection. Check your internet and try again.");
     });
   const data = await response.json().catch(() => null);
   if (response.status === 401 && !path.startsWith("/api/auth")) {
@@ -29,7 +29,7 @@ export async function api<T>(path: string, body?: object): Promise<T> {
     location.assign(`/app/entrar/?volver=${encodeURIComponent(location.pathname)}`);
     return new Promise<T>(() => {});
   }
-  if (!response.ok) throw new ApiError(response.status, data?.message ?? `El servidor respondió ${response.status}`);
+  if (!response.ok) throw new ApiError(response.status, data?.message ?? `The server answered ${response.status}`);
   return data as T;
 }
 
@@ -60,7 +60,7 @@ export function useLoad<T>(load: () => Promise<T>, everyMs?: number) {
   return { data, error, reload, setData };
 }
 
-export const Loading = () => <p className="cargando" role="status">Cargando…</p>;
+export const Loading = () => <p className="cargando" role="status">Loading…</p>;
 
 export function Failed(p: { error: Error; retry?: () => void }) {
   // Sin permiso o no existe: repetir no cambia nada.
@@ -68,7 +68,7 @@ export function Failed(p: { error: Error; retry?: () => void }) {
   return (
     <div className="aviso" role="alert">
       <p>{p.error.message}</p>
-      {p.retry && !final && <button type="button" className="boton claro" onClick={p.retry}>Probar de nuevo</button>}
+      {p.retry && !final && <button type="button" className="boton claro" onClick={p.retry}>Try again</button>}
     </div>
   );
 }
@@ -88,7 +88,7 @@ export function useAction() {
       await task();
     } catch (e) {
       // Cancelar la huella no es un error que valga la pena asustar.
-      setError((e as Error).name === "NotAllowedError" ? "Se canceló la confirmación. Probá de nuevo." : reason(e));
+      setError((e as Error).name === "NotAllowedError" ? "Confirmation was cancelled. Try again." : reason(e));
     } finally {
       setBusy(null);
     }
@@ -103,6 +103,6 @@ export function CopyButton(p: { text: string; label: string }) {
       await navigator.clipboard.writeText(p.text);
       setDone(true);
       setTimeout(() => setDone(false), 1500);
-    }}>{done ? "Copiado" : p.label}</button>
+    }}>{done ? "Copied" : p.label}</button>
   );
 }

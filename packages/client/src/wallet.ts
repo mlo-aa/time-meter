@@ -20,7 +20,7 @@ export function smartAccountWallet(kit: {
     options: { contextRuleIds: number[]; expiration: number },
   ): Promise<xdr.SorobanAuthorizationEntry>;
 }): Wallet {
-  if (!kit.contractId) throw new Error("La wallet no está conectada");
+  if (!kit.contractId) throw new Error("The wallet is not connected");
   return {
     address: kit.contractId,
     // La regla por defecto (0) para cada contexto autorizado.

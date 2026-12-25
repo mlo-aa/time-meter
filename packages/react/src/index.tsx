@@ -66,7 +66,7 @@ export function TimeMeter({ client, url, refundSubmit, onEnd, className }: TimeM
 
     const get = async (): Promise<Descriptor> => {
       const response = await fetch(url);
-      if (!response.ok) throw new Error(`El servidor respondió ${response.status}`);
+      if (!response.ok) throw new Error(`The server answered ${response.status}`);
       return response.json();
     };
 
@@ -171,7 +171,7 @@ export function TimeMeter({ client, url, refundSubmit, onEnd, className }: TimeM
         try {
           await client.refund(channel, refundSubmit);
         } catch (error) {
-          throw new Error(`La cadena todavía no permite el reembolso; probá en unos minutos. (${reason(error).slice(0, 120)})`);
+          throw new Error(`The network does not allow the refund yet; try again in a few minutes. (${reason(error).slice(0, 120)})`);
         }
         // Volvió todo el depósito; no hay que esperar a que el servidor lo diga.
         run.current?.detach();
@@ -179,7 +179,7 @@ export function TimeMeter({ client, url, refundSubmit, onEnd, className }: TimeM
         setRefundAt(0);
         setPending(null);
         setSession({ ...session!, state: "refunded", pauseReason: null, signedAmount: "0" });
-        setMessage("Depósito devuelto a tu wallet.");
+        setMessage("Deposit returned to your wallet.");
       })}
     />
   );

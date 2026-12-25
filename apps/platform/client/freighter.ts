@@ -4,12 +4,12 @@ import { isConnected, requestAccess, signMessage } from "@stellar/freighter-api"
 import { PASSPHRASE } from "@time-meter/protocol";
 import { api } from "./ui.tsx";
 
-const failed = () => new Error("Freighter no dio permiso para entrar.");
+const failed = () => new Error("Freighter did not give permission to sign in.");
 
 export async function signInWithFreighter() {
   // Sin la extensión, pedir acceso no responde nunca: primero se pregunta si está.
   if (!(await isConnected()).isConnected) {
-    throw new Error("No encontramos Freighter. Instalalo o entrá con tu huella o rostro.");
+    throw new Error("Freighter not found. Install it or sign in with fingerprint or face.");
   }
   const access = await requestAccess();
   if (access.error || !access.address) throw failed();

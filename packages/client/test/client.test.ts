@@ -181,7 +181,7 @@ test("el cliente rechaza tarifas y autorizaciones que no esperaba", async () => 
   const s = setup();
   const { url } = await s.create();
   const strict = createClient({ ...s.clientOptions, maxRatePerHour: "10.00" });
-  await assert.rejects(strict.join(url), /Tarifa mayor/);
+  await assert.rejects(strict.join(url), /Rate higher/);
 
   const { deployOperation, CHANNEL_WASM_HASH, USDC_CONTRACT } = await import("../../protocol/src/index.ts");
   const op = deployOperation({
@@ -212,7 +212,7 @@ test("el servidor no patrocina un despliegue distinto ni acepta un seq repetido"
       return s.http(input, init);
     },
   });
-  await assert.rejects(s.client.join(url), /no coincide/);
+  await assert.rejects(s.client.join(url), /does not match/);
 
   const ok = await running();
   let control = "";
@@ -247,10 +247,10 @@ test("el cobrador corta y reactiva: el cliente vuelve a firmar", async () => {
 test("nadie reanuda la pausa del otro", async () => {
   const s = await running();
   await s.run.pause();
-  await assert.rejects(s.context.meter.resume(s.id), /pausó el pagador/);
+  await assert.rejects(s.context.meter.resume(s.id), /Paused by the payer/);
   await s.run.resume();
   await s.context.meter.pause(s.id);
-  await assert.rejects(s.run.resume(), /pausó el cobrador/);
+  await assert.rejects(s.run.resume(), /Paused by the payee/);
 });
 
 test("el depósito sale y el cobrador no lo confirma: se conoce el canal y no se deposita dos veces", async () => {

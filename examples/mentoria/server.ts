@@ -5,7 +5,7 @@ await serve({
   port: 3001,
   dir: new URL("./", import.meta.url),
   // Aquí abrirías o cerrarías la videollamada.
-  onStateChange: (s) => console.log(`llamada ${s.sessionId}: ${s.state === "running" ? "abierta" : "cerrada"}`),
+  onStateChange: (s) => console.log(`call ${s.sessionId}: ${s.state === "running" ? "open" : "closed"}`),
   routes: (meter, payee) => ({
     "GET /api/config": async () => ({ payee }),
     "POST /api/sesion": () => meter.createSession({

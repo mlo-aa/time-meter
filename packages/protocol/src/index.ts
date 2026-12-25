@@ -76,7 +76,7 @@ export const utf8 = (text: string) => new TextEncoder().encode(text);
 /** "20.00" -> 200000000n. Sin coma flotante. */
 export function parseUnits(value: string): bigint {
   const match = /^(\d{1,20})(?:\.(\d{1,7}))?$/.exec(value);
-  if (!match) throw new Error(`Monto inválido: "${value}"`);
+  if (!match) throw new Error(`Invalid amount: "${value}"`);
   return BigInt(match[1] + (match[2] ?? "").padEnd(DECIMALS, "0"));
 }
 
@@ -94,11 +94,11 @@ export const depositFor = (terms: Terms) => price(terms, intervalCount(terms));
 
 export function validateTerms(terms: Terms): void {
   const { granularitySec: g, maxDurationSec: d } = terms;
-  if (!Number.isSafeInteger(g) || g <= 0) throw new Error("granularitySec inválido");
+  if (!Number.isSafeInteger(g) || g <= 0) throw new Error("Invalid granularitySec");
   if (!Number.isSafeInteger(d) || d <= 0 || d % g !== 0) {
-    throw new Error("maxDurationSec debe ser un múltiplo positivo de granularitySec");
+    throw new Error("maxDurationSec must be a positive multiple of granularitySec");
   }
-  if (price(terms, 1) < 1n) throw new Error("La tarifa es demasiado baja para este intervalo");
+  if (price(terms, 1) < 1n) throw new Error("The rate is too low for this interval");
 }
 
 /** Bytes que firma la llave de sesión para autorizar un acumulado (formato del contrato). */

@@ -91,11 +91,11 @@ export function createMeter(options: MeterOptions) {
     now = () => performance.timeOrigin + performance.now(),
   } = options;
   const signer = options.operator ?? options.payee;
-  if (!signer) throw new Error("Falta `payee` (modo propio) u `operator` (modo plataforma)");
+  if (!signer) throw new Error("Pass `payee` (own mode) or `operator` (platform mode)");
   const operator: Keypair = signer;
   const feeBps = options.fee?.bps ?? 0;
   if (!Number.isInteger(feeBps) || feeBps < 0 || feeBps > MAX_FEE_BPS) {
-    throw new Error(`La comisión va de 0 a ${MAX_FEE_BPS} puntos básicos`);
+    throw new Error(`The fee must be 0 to ${MAX_FEE_BPS} basis points`);
   }
   const feeRecipient = options.fee?.recipient ?? operator.publicKey();
   const chain = options.chain ?? stellarChain({ operator, sponsor: options.sponsor, rpcUrl });
@@ -155,7 +155,7 @@ export function createMeter(options: MeterOptions) {
 
   async function load(id: string): Promise<Record_> {
     const record = (await store.get(keyOf(id))) as Record_ | null;
-    if (!record) throw new Failure("not_found", "La sesión no existe", 404);
+    if (!record) throw new Failure("not_found", "The session does not exist", 404);
     return record;
   }
 
@@ -243,7 +243,7 @@ export function createMeter(options: MeterOptions) {
   async function openChannel(r: Record_, body: Record<string, unknown>) {
     if (r.state !== "created") {
       if (r.commitmentKey === body.commitmentKey && !isFinal(r.state)) return;
-      throw new Failure("bad_state", `La sesión está en ${r.state}`);
+      throw new Failure("bad_state", `The session is ${r.state}`);
     }
     const { funder, commitmentKey, zeroSignature } = body as Record<string, string>;
     const t = terms(r);
@@ -256,12 +256,12 @@ export function createMeter(options: MeterOptions) {
       auth = (body.auth as string[]).map((a) => xdr.SorobanAuthorizationEntry.fromXdr(a, "base64"));
       if (func.type !== "hostFunctionTypeCreateContractV2" || auth.length !== 1) throw 0;
     } catch {
-      throw new Failure("bad_request", "Mensaje de apertura inválido", 400);
+      throw new Failure("bad_request", "Invalid open message", 400);
     }
     // El patrocinador firma la transacción: nunca credenciales de la cuenta fuente.
     for (const entry of auth) {
       if (entry.credentials.type === "sorobanCredentialsSourceAccount") {
-        throw new Failure("bad_channel", "La autorización debe ser del pagador");
+        throw new Failure("bad_channel", "The authorization must come from the payer");
       }
     }
     const preimage = func.createContractV2.contractIdPreimage;
@@ -276,14 +276,14 @@ export function createMeter(options: MeterOptions) {
     }).body;
     if (expected.type !== "invokeHostFunction" ||
         expected.invokeHostFunctionOp.hostFunction.toXdr("base64") !== func.toXdr("base64")) {
-      throw new Failure("bad_channel", "El despliegue no coincide con la sesión");
+      throw new Failure("bad_channel", "The deployment does not match the session");
     }
     const channel = await chain.channelAddress(func);
     const sessionKey = Keypair.fromPublicKey(
       StrKey.encodeEd25519PublicKey(Buffer.from(commitmentKey, "hex")),
     );
     if (!sessionKey.verify(commitmentBytes(channel, 0n), Buffer.from(zeroSignature, "hex"))) {
-      throw new Failure("bad_signature", "La firma de 0 no es válida");
+      throw new Failure("bad_signature", "The zero signature is not valid");
     }
     // Si un intento anterior ya lo desplegó, no se envía de nuevo.
     let info = await chain.readChannel(channel).catch(() => null);
@@ -298,7 +298,7 @@ export function createMeter(options: MeterOptions) {
         // El pagador podría haberlo desplegado antes con otro operador o sin comisión.
         info.operator !== operator.publicKey() || info.feeBps !== r.feeBps ||
         info.feeRecipient !== r.feeRecipient) {
-      throw new Failure("bad_channel", "El canal en la cadena no coincide con la sesión");
+      throw new Failure("bad_channel", "The channel on chain does not match the session");
     }
     Object.assign(r, { channel, funder, commitmentKey, zeroSignature });
     await move(r, "funded");
@@ -309,12 +309,12 @@ export function createMeter(options: MeterOptions) {
     const seq = body.seq as number;
     const signature = String(body.signature);
     if (!["start", "pause", "resume", "stop"].includes(action) || !Number.isSafeInteger(seq)) {
-      throw new Failure("bad_request", "Control inválido", 400);
+      throw new Failure("bad_request", "Invalid control", 400);
     }
     const valid = r.commitmentKey && /^[0-9a-f]{128}$/.test(signature) &&
       Keypair.fromPublicKey(StrKey.encodeEd25519PublicKey(Buffer.from(r.commitmentKey, "hex")))
         .verify(controlBytes(r.id, action, seq), Buffer.from(signature, "hex"));
-    if (!valid) throw new Failure("bad_signature", "Firma de control inválida", 401);
+    if (!valid) throw new Failure("bad_signature", "Invalid control signature", 401);
     if (action === "stop" && (r.state === "closing" || isFinal(r.state))) return;
     if (seq <= r.seq) throw new Failure("bad_seq", "seq repetido o menor");
     r.seq = seq;
@@ -325,15 +325,15 @@ export function createMeter(options: MeterOptions) {
     }
     if (action === "pause" && r.state === "running") return pauseAt(r, runningMs(r), "payer");
     if (action === "resume" && r.state === "paused") {
-      if (r.pauseReason === "payee") throw new Failure("bad_state", "La pausó el cobrador");
+      if (r.pauseReason === "payee") throw new Failure("bad_state", "Paused by the payee");
       return resume(r);
     }
-    throw new Failure("bad_state", `No se puede ${action} en ${r.state}`);
+    throw new Failure("bad_state", `Cannot ${action} while ${r.state}`);
   }
 
   async function resume(r: Record_) {
     if (Math.floor(r.accumulatedMs / (r.granularitySec * 1000)) > r.signedIntervals) {
-      throw new Failure("bad_state", "Falta la firma del último intervalo");
+      throw new Failure("bad_state", "The signature for the last interval is missing");
     }
     r.runningSince = now();
     r.pausedAt = null;
@@ -342,7 +342,7 @@ export function createMeter(options: MeterOptions) {
 
   async function heartbeat(r: Record_, request: Request): Promise<Response> {
     if (r.state !== "running" && r.state !== "paused") {
-      throw new Failure("bad_state", `La sesión está en ${r.state}`);
+      throw new Failure("bad_state", `The session is ${r.state}`);
     }
     const t = terms(r);
     const k = r.signedIntervals + 1;
@@ -447,12 +447,12 @@ export function createMeter(options: MeterOptions) {
     if (!match) throw new Failure("not_found", "Ruta desconocida", 404);
     const [, id, part] = match;
     if (request.method === "GET" && !part) return Response.json(describe(await load(id)));
-    if (request.method !== "POST" || !part) throw new Failure("bad_request", "Método no permitido", 405);
+    if (request.method !== "POST" || !part) throw new Failure("bad_request", "Method not allowed", 405);
     if (part === "heartbeat") {
       return locked(id, async () => heartbeat(await load(id), request));
     }
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-    if (body?.v !== VERSION) throw new Failure("bad_version", "Versión desconocida", 400);
+    if (body?.v !== VERSION) throw new Failure("bad_version", "Unknown version", 400);
     return locked(id, async () => {
       const r = await load(id);
       if (part === "channel") await openChannel(r, body);
@@ -511,7 +511,7 @@ export function createMeter(options: MeterOptions) {
       };
       validateTerms(t);
       if (!options.operator && input.payee !== operator.publicKey()) {
-        throw new Error("payee debe ser la cuenta cuya llave tiene el servidor");
+        throw new Error("payee must be the account whose key the server holds");
       }
       await chain.checkPayee(input.payee, token);
       const id = randomBytes(16).toString("base64url");
@@ -530,14 +530,14 @@ export function createMeter(options: MeterOptions) {
     get: async (id: string) => describe(await load(id)),
     pause: (id: string) => locked(id, async () => {
       const r = await load(id);
-      if (r.state !== "running") throw new Failure("bad_state", `La sesión está en ${r.state}`);
+      if (r.state !== "running") throw new Failure("bad_state", `The session is ${r.state}`);
       await pauseAt(r, runningMs(r), "payee");
       return describe(r);
     }),
     resume: (id: string) => locked(id, async () => {
       const r = await load(id);
-      if (r.state !== "paused") throw new Failure("bad_state", `La sesión está en ${r.state}`);
-      if (r.pauseReason !== "payee") throw new Failure("bad_state", "La pausó el pagador o le falta una firma");
+      if (r.state !== "paused") throw new Failure("bad_state", `The session is ${r.state}`);
+      if (r.pauseReason !== "payee") throw new Failure("bad_state", "Paused by the payer, or a signature is missing");
       await resume(r);
       return describe(r);
     }),

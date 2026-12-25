@@ -3,7 +3,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
-import { Store, createMeter, fileStore, type Meter } from "../packages/server/src/index.ts";
+import { Store, createMeter, createRelayerProxy, fileStore, type Meter } from "../packages/server/src/index.ts";
 import { newAccount, usdcOf } from "./testnet.ts";
 
 /** Cuenta temporal de Testnet; se conserva entre reinicios si hay DATA_DIR. */
@@ -41,18 +41,7 @@ function boot(origin: string) {
 }
 
 // El relayer público no admite llamadas desde un navegador (CORS): pasa por aquí.
-const RELAYER = "https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev";
-
-async function relay(request: Request) {
-  const body = await request.text();
-  if (body.length > 32_000) return new Response(null, { status: 413 });
-  const response = await fetch(RELAYER, {
-    method: "POST", headers: { "content-type": "application/json" }, body,
-  });
-  return new Response(await response.text(), {
-    status: response.status, headers: { "content-type": "application/json" },
-  });
-}
+const relay = createRelayerProxy();
 
 export async function handle(request: Request, origin: string): Promise<Response> {
   const { pathname } = new URL(request.url);

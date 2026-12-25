@@ -47,7 +47,7 @@ async function register(credentialId: string) {
   const known = await storage.get(credentialId).catch(() => null);
   if (!known?.creationTransactionHash) return;
   await api("/api/wallets", { credentialId, txHash: known.creationTransactionHash })
-    .catch((error) => console.warn("No se guardó el registro de la cuenta:", error.message));
+    .catch((error) => console.warn("The account record was not saved:", error.message));
 }
 
 let instance: SmartAccountKit | undefined;
@@ -64,7 +64,7 @@ export async function createWallet(role: Role, label: string) {
   const made = await kit().createWallet("Time Meter", label,
     { autoSubmit: true, authenticatorSelection: { residentKey: "required" } });
   if (!made.submitResult?.success) {
-    throw new Error("No se pudo crear la cuenta en la red. Probá de nuevo en un momento.");
+    throw new Error("The account could not be created on the network. Try again in a moment.");
   }
   const wallet = { contractId: made.contractId, credentialId: made.credentialId };
   remember(role, wallet);
@@ -79,14 +79,14 @@ export async function createWallet(role: Role, label: string) {
 export async function connectWallet(role: Role): Promise<Saved> {
   const known = saved(role);
   const done = await kit().connectWallet(known ? { ...known } : { fresh: true }).catch((error) => {
-    if (error.name === "NotAllowedError") throw new Error("No se eligió ninguna passkey.");
+    if (error.name === "NotAllowedError") throw new Error("No passkey was chosen.");
     if (error.name?.startsWith("Wallet")) {
       console.warn(error.message);
-      throw new Error("No pudimos comprobar que esa passkey sea de una cuenta de Time Meter.");
+      throw new Error("We could not verify that this passkey belongs to a Time Meter account.");
     }
     throw error;
   });
-  if (!done) throw new Error("No pudimos abrir tu cuenta. Probá de nuevo.");
+  if (!done) throw new Error("We could not open your account. Try again.");
   const wallet = { contractId: done.contractId, credentialId: done.credentialId };
   remember(role, wallet);
   await register(wallet.credentialId);

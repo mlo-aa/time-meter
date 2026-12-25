@@ -1,3 +1,3 @@
 import { mount } from "../comun/pagina.tsx";
 
-mount({ title: "Mentoría con Ana", action: "Reservar 30 minutos", maxRatePerHour: "20.00" });
+mount({ title: "Mentoring with Ana", action: "Book 30 minutes", maxRatePerHour: "20.00" });

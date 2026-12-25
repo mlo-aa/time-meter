@@ -166,16 +166,16 @@ try {
   const step = (message: string) => console.log("✔", message);
 
   await payee.go("/app/");
-  await payee.sees("Entrá para cobrar");
+  await payee.sees("Sign in to charge");
   await payee.shot("app-entrar");
-  await payee.click("Crear mi cuenta");
-  await payee.sees("Creá tu primera sesión");
+  await payee.click("Create my account");
+  await payee.sees("Create your first session");
   await payee.shot("app-vacio");
   step("cuenta de cobro creada con passkey y sesión iniciada");
   for (const [path, expected, screen] of [
-    ["/app/historial", "Todavía no hay sesiones terminadas", "app-historial-vacio"],
-    ["/app/s/AAAAAAAAAAAAAAAAAAAAAA", "No existe", "app-sesion-no-existe"],
-    ["/app/otra", "Esta página no existe", "app-pagina-no-existe"],
+    ["/app/historial", "No finished sessions yet", "app-historial-vacio"],
+    ["/app/s/AAAAAAAAAAAAAAAAAAAAAA", "Not found", "app-sesion-no-existe"],
+    ["/app/otra", "This page does not exist", "app-pagina-no-existe"],
   ]) {
     await payee.go(path);
     await payee.sees(expected);
@@ -185,60 +185,60 @@ try {
   async function newSession(name: string, payee_ = payee) {
     const payee = payee_;
     await payee.go("/app/nueva");
-    await payee.sees("Nueva sesión");
+    await payee.sees("New session");
     await payee.run(`(()=>{const f=document.querySelector("form");f.name.value=${JSON.stringify(name)};
       f.rate.value="360";f.minutes.value="2";f.granularity.value="10"})()`);
     if (name === "Tutoría de cálculo") await payee.shot("app-nueva");
-    await payee.click("Crear link");
-    await payee.sees("Esperando que la abran");
+    await payee.click("Create link");
+    await payee.sees("Waiting to be opened");
     return (await payee.run("location.pathname.split('/').pop()")) as string;
   }
 
   const first = await newSession("Tutoría de cálculo");
-  await payee.sees("Desactivar link");
+  await payee.sees("Disable link");
   await until("código QR", () => payee.run(`!!document.querySelector(".qr svg")`));
   await payee.shot("app-link");
   await payee.go("/app/");
-  await payee.sees("Pendientes");
+  await payee.sees("Pending");
   await payee.shot("app-pendiente");
 
   await payer.go(`/r/${first}`);
-  await payer.sees("Todavía no hay recibo");
+  await payer.sees("No receipt yet");
   await payer.shot("recibo-pendiente");
   await payer.go(`/s/${first}`);
-  await payer.sees("Máximo que apartás");
-  await payer.sees("2,5 %");
+  await payer.sees("Most you set aside");
+  await payer.sees("2.5%");
   await payer.shot("pagar-antes");
-  await payer.click("Pagar con huella o rostro");
-  await payer.sees("Conseguir dinero de prueba", 150);
+  await payer.click("Pay with fingerprint or face");
+  await payer.sees("Get test money", 150);
   await payer.shot("pagar-sin-saldo");
-  await payer.click("Conseguir dinero de prueba");
-  await payer.sees("Depositar 12.00 USDC", 180);
+  await payer.click("Get test money");
+  await payer.sees("Deposit 12.00 USDC", 180);
   await payer.shot("pagar-apartar");
-  await payer.click("Depositar");
-  await payer.sees("Empezar", 90);
-  await payer.click("Empezar");
-  await payer.sees("Corriendo");
+  await payer.click("Deposit");
+  await payer.sees("Start", 90);
+  await payer.click("Start");
+  await payer.sees("Running");
   step("el pagador aceptó, apartó 12 USDC y arrancó el reloj");
   await sleep(23_000);
   await payer.shot("pagar-corriendo");
   await payee.go(`/app/s/${first}`);
-  await payee.sees("Corriendo");
+  await payee.sees("Running");
   await payee.shot("app-corriendo");
-  await payee.click("Pausar");
-  await payer.sees("Pausada por el cobrador", 20);
+  await payee.click("Pause");
+  await payer.sees("Paused by the payee", 20);
   await payer.shot("pagar-en-pausa");
   await payee.shot("app-en-pausa");
-  await payee.click("Reanudar");
-  await payer.sees("Corriendo", 20);
+  await payee.click("Resume");
+  await payer.sees("Running", 20);
   step("el cobrador pausó y reanudó; el pagador lo vio");
-  await payer.click("Terminar");
-  await payer.sees("Liquidada", 90);
+  await payer.click("Stop");
+  await payer.sees("Settled", 90);
   await payer.shot("pagar-terminado");
-  await payer.click("Ver el recibo");
-  await payer.sees("Recibió quien cobra");
+  await payer.click("View the receipt");
+  await payer.sees("Payee received");
   await payer.shot("recibo");
-  await payee.sees("Cobrada", 20);
+  await payee.sees("Charged", 20);
   await payee.shot("app-cobrada");
   const receipt = await (await fetch(`${BASE}/api/public/sessions/${first}`)).json();
   assert.equal(receipt.state, "settled");
@@ -253,60 +253,60 @@ try {
   async function deposit(id: string, payer_ = payer) {
     const payer = payer_;
     await payer.go(`/s/${id}`);
-    await payer.click("Ya tengo cuenta");
+    await payer.click("I have an account");
     const offer = await until("saldo", async () => {
       const screen = await payer.text();
-      return screen.includes("hacen falta") ? "recargar" : screen.includes("Depositar 12.00") && "listo";
+      return screen.includes("are needed") ? "recargar" : screen.includes("Deposit 12.00") && "listo";
     }, 90).catch(async (error) => {
       throw new Error(`${error.message}\n--- pantalla ---\n${await payer.text()}`);
     });
-    if (offer === "recargar") await payer.click("Conseguir dinero de prueba");
-    await payer.sees("Depositar 12.00", 180);
-    await payer.click("Depositar");
-    await payer.sees("Empezar", 90);
+    if (offer === "recargar") await payer.click("Get test money");
+    await payer.sees("Deposit 12.00", 180);
+    await payer.click("Deposit");
+    await payer.sees("Start", 90);
   }
 
   const second = await newSession("Sala de coworking");
   await deposit(second);
-  await payer.click("Empezar");
-  await payer.sees("Corriendo");
+  await payer.click("Start");
+  await payer.sees("Running");
   await sleep(12_000);
   await payee.go(`/app/s/${second}`);
-  await payee.click("Cortar y cobrar");
-  await payee.sees("Cobrada", 90);
-  await payer.sees("Liquidada", 30);
+  await payee.click("Stop and charge");
+  await payee.sees("Charged", 90);
+  await payer.sees("Settled", 30);
   step("cortó el cobrador con la misma cuenta de pago; ambos vieron el final");
 
   const third = await newSession("Proyector");
   await deposit(third);
-  await payer.sees("Recuperar mi depósito");
-  await payer.click("Recuperar mi depósito");
+  await payer.sees("Recover my deposit");
+  await payer.click("Recover my deposit");
   // El cobrador detecta el pedido en la red y cierra: el depósito vuelve sin esperar la hora.
-  await payer.sees("Reembolsada", 90);
-  step("«Recuperar» firmó close_start y el depósito volvió completo");
+  await payer.sees("Refunded", 90);
+  step("“Recover” firmó close_start y el depósito volvió completo");
 
   const fourth = await newSession("Consulta");
-  await payee.click("Desactivar link");
-  await payee.sees("Desactivada", 20);
+  await payee.click("Disable link");
+  await payee.sees("Disabled", 20);
   await payer.go(`/s/${fourth}`);
-  await payer.sees("Este link ya no está activo");
+  await payer.sees("This link is no longer active");
   await payer.shot("pagar-desactivado");
   await payer.go("/s/AAAAAAAAAAAAAAAAAAAAAA");
-  await payer.sees("Este link no existe");
+  await payer.sees("This link does not exist");
   await payer.shot("pagar-no-existe");
   step("link desactivado y link inexistente");
 
   await payee.go("/app/historial");
-  await payee.sees("Descargar CSV");
+  await payee.sees("Download CSV");
   await payee.shot("app-historial");
   const csv = await payee.run(`fetch("/api/sessions.csv").then(r=>r.text())`) as string;
   assert.equal(csv.trim().split("\r\n").length, 5);
   await payee.go("/app/");
-  await payee.sees("Terminadas");
+  await payee.sees("Finished");
   await payee.shot("app-inicio");
-  await payee.click("Salir").catch(() => payee.run(`document.querySelector(".cuenta button").click()`));
-  await payee.sees("Entrá para cobrar", 20);
-  await payee.click("Ya tengo cuenta");
+  await payee.click("Sign out").catch(() => payee.run(`document.querySelector(".cuenta button").click()`));
+  await payee.sees("Sign in to charge", 20);
+  await payee.click("I have an account");
   await payee.sees("Tutoría de cálculo", 60);
   step("historial, CSV, salir y volver a entrar");
 
@@ -318,16 +318,16 @@ try {
 
   const bare = await person("sin-passkey", other);
   await bare.go("/app/");
-  await bare.click("Ya tengo cuenta");
-  await bare.sees("No se eligió ninguna passkey", 60);
+  await bare.click("I have an account");
+  await bare.sees("No passkey was chosen", 60);
   step("dispositivo nuevo sin la passkey: no entra");
 
   const fresh = await person("cobrador-nuevo", other);
   await fresh.receive(mine);
   await fresh.go("/app/");
-  await fresh.sees("Entrá para cobrar");
+  await fresh.sees("Sign in to charge");
   assert.equal(await fresh.run("localStorage.length"), 0);
-  await fresh.click("Ya tengo cuenta");
+  await fresh.click("I have an account");
   await fresh.sees("Tutoría de cálculo", 90);
   await fresh.shot("app-otro-dispositivo");
   step("cobrador en un perfil limpio: entra y ve sus cobros");
@@ -339,10 +339,10 @@ try {
   await payerNew.go(`/s/${fifth}`);
   await deposit(fifth, payerNew);
   step("pagador en un perfil limpio: reconecta y firma el depósito");
-  await payerNew.click("Empezar");
-  await payerNew.sees("Corriendo");
-  await payerNew.click("Terminar");
-  await payerNew.sees("Reembolsada", 90);
+  await payerNew.click("Start");
+  await payerNew.sees("Running");
+  await payerNew.click("Stop");
+  await payerNew.sees("Refunded", 90);
 
   // Un servidor mentiroso: entrega el registro de la cuenta del cobrador para la passkey del pagador.
   const record = await (await fetch(`${BASE}/api/wallets/lookup`, { method: "POST",
@@ -356,30 +356,30 @@ try {
       ...record, birthConstructorArgsHash: "00".repeat(32), isPrimary: true }))},{headers:{"content-type":"application/json"}}))
     :real(u,o)}` });
   await thief.go("/app/");
-  await thief.click("Ya tengo cuenta");
-  await thief.sees("No pudimos comprobar", 90);
+  await thief.click("I have an account");
+  await thief.sees("We could not verify", 90);
   assert.equal(await thief.run("localStorage.length"), 0);
   step("con el registro de otra cuenta no entra, ni aunque el servidor lo marque como aprobado");
 
   // Freighter: primero sin la extensión, después con una cuenta que no puede recibir USDC.
   const none = await person("sin-freighter");
   await none.go("/app/");
-  await none.click("Entrar con Freighter");
-  await none.sees("No encontramos Freighter", 20);
+  await none.click("Sign in with Freighter");
+  await none.sees("Freighter not found", 20);
 
   const bareKey = Keypair.random();
   assert.ok((await fetch(`https://friendbot.stellar.org/?addr=${bareKey.publicKey()}`)).ok);
   const untrusted = await person("freighter-sin-usdc");
   await untrusted.freighter(bareKey);
   await untrusted.go("/app/");
-  await untrusted.click("Entrar con Freighter");
-  await untrusted.sees("Creá tu primera sesión", 30);
+  await untrusted.click("Sign in with Freighter");
+  await untrusted.sees("Create your first session", 30);
   await untrusted.go("/app/nueva");
-  await untrusted.sees("Nueva sesión");
+  await untrusted.sees("New session");
   await untrusted.run(`(()=>{const f=document.querySelector("form");f.name.value="Prueba";f.rate.value="360";
     f.minutes.value="2";f.granularity.value="10"})()`);
-  await untrusted.click("Crear link");
-  await untrusted.sees("pueda recibir USDC", 30);
+  await untrusted.click("Create link");
+  await untrusted.sees("can receive USDC", 30);
   await untrusted.shot("app-nueva-error");
   step("Freighter: sin extensión avisa; una cuenta sin USDC activado no puede crear sesiones");
 
@@ -387,16 +387,16 @@ try {
   await gPayee.freighter(gKey);
   await gPayee.go("/app/");
   await gPayee.shot("app-entrar-freighter");
-  await gPayee.click("Entrar con Freighter");
-  await gPayee.sees("Creá tu primera sesión", 30);
+  await gPayee.click("Sign in with Freighter");
+  await gPayee.sees("Create your first session", 30);
   const sixth = await newSession("Clase de inglés", gPayee);
   await deposit(sixth);
-  await payer.click("Empezar");
-  await payer.sees("Corriendo");
+  await payer.click("Start");
+  await payer.sees("Running");
   await sleep(12_000);
   await gPayee.go(`/app/s/${sixth}`);
-  await gPayee.click("Cortar y cobrar");
-  await gPayee.sees("Cobrada", 90);
+  await gPayee.click("Stop and charge");
+  await gPayee.sees("Charged", 90);
   const paid = await (await fetch(`${BASE}/api/public/sessions/${sixth}`)).json();
   assert.equal(paid.payee, gKey.publicKey());
   assert.equal(await units(gKey.publicKey()), BigInt(paid.net));
@@ -406,21 +406,21 @@ try {
   const dev = await person("integrador");
   await dev.freighter(gKey);
   await dev.go("/dashboard/");
-  await dev.sees("Entrá para cobrar", 20);
-  await dev.click("Entrar con Freighter");
-  await dev.sees("Todavía no tenés proyectos", 30);
+  await dev.sees("Sign in to charge", 20);
+  await dev.click("Sign in with Freighter");
+  await dev.sees("You have no projects yet", 30);
   await dev.shot("panel-vacio");
   await dev.run(`(()=>{const f=document.querySelector("form");f.name.value="Coworking";f.requestSubmit()})()`);
-  await dev.sees("Llaves de API", 30);
-  await dev.sees("Sin llaves");
+  await dev.sees("API keys", 30);
+  await dev.sees("No keys");
   await dev.shot("panel-proyecto-vacio");
   await dev.run(`(()=>{const f=document.querySelector('[aria-label="Webhook"] form');
     f.url.value=${JSON.stringify(hookUrl)};f.requestSubmit()})()`);
-  await dev.sees("Secreto de firma");
+  await dev.sees("Signing secret");
   const secret = await dev.run(`document.querySelector('[aria-label="Webhook"] .secreto').textContent`) as string;
-  await dev.click("Crear llave");
-  await dev.sees("Tu llave nueva");
-  const key = await dev.run(`document.querySelector('[aria-label="Llaves de API"] .secreto').textContent`) as string;
+  await dev.click("Create key");
+  await dev.sees("Your new key");
+  const key = await dev.run(`document.querySelector('[aria-label="API keys"] .secreto').textContent`) as string;
   assert.match(secret, /^whsec_/);
   assert.match(key, /^tm_test_/);
   step("panel: entrada desde /dashboard, proyecto, webhook y llave");
@@ -434,11 +434,11 @@ try {
   const made = await v1("/sessions", { name: "Sala por API", rate: "360", minutes: 2, granularitySec: 10 });
   assert.equal(made.status, 201);
   await deposit(made.data.id);
-  await payer.click("Empezar");
-  await payer.sees("Corriendo");
+  await payer.click("Start");
+  await payer.sees("Running");
   await sleep(12_000);
   assert.equal((await v1(`/sessions/${made.data.id}/pause`, {})).data.state, "paused");
-  await payer.sees("Pausada por el cobrador", 20);
+  await payer.sees("Paused by the payee", 20);
   assert.equal((await v1(`/sessions/${made.data.id}/resume`, {})).data.state, "running");
   const closed = await v1(`/sessions/${made.data.id}/close`, {});
   assert.equal(closed.data.state, "settled");
@@ -457,24 +457,24 @@ try {
   step(`webhooks: ${hooks.length} envíos firmados, el que falló se reintentó · ${types.join(", ")}`);
 
   await dev.sees("Sala por API", 20);
-  await dev.sees("Entregado (200)", 20);
-  await dev.sees("Cobrada", 20);
+  await dev.sees("Delivered (200)", 20);
+  await dev.sees("Charged", 20);
   await dev.sees("0.975 USDC", 20);
   await dev.shot("panel-proyecto");
   await dev.run("window.confirm=()=>true");
-  await dev.click("Revocar");
-  await dev.sees("Revocada", 20);
+  await dev.click("Revoke");
+  await dev.sees("Revoked", 20);
   assert.equal((await v1("/sessions")).status, 401);
-  await dev.click("Administración").catch(() => dev.go("/dashboard/admin"));
+  await dev.click("Admin").catch(() => dev.go("/dashboard/admin"));
   await dev.go("/dashboard/admin");
-  await dev.sees("Últimos 30 días", 20);
+  await dev.sees("Last 30 days", 20);
   await dev.sees("API");
   await dev.shot("panel-admin");
   await payee.go("/dashboard/admin");
-  await payee.sees("solo para el equipo", 20);
+  await payee.sees("only for the Time Meter team", 20);
   await payee.shot("panel-admin-sin-permiso");
   await dev.go("/dashboard/");
-  await dev.sees("Cobra en", 20);
+  await dev.sees("Paid to", 20);
   await dev.shot("panel-proyectos");
   step("llave revocada deja de servir; administración solo para la cuenta configurada");
 

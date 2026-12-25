@@ -26,7 +26,7 @@ const operator = await operatorKey(db, master);
 // En Testnet la cuenta se funda sola (y vuelve a hacerlo tras un reinicio de la red).
 await new rpc.Server(config.rpcUrl).getAccount(operator.publicKey()).catch(async () => {
   const funded = await fetch(`${FRIENDBOT_URL}/?addr=${operator.publicKey()}`);
-  if (!funded.ok) throw new Error(`Friendbot respondió ${funded.status}`);
+  if (!funded.ok) throw new Error(`Friendbot answered ${funded.status}`);
 });
 let events: Events | undefined;
 const meter = createMeter({
@@ -77,6 +77,9 @@ async function serve(req: IncomingMessage, res: ServerResponse) {
     return res.writeHead(400).end();
   }
 
+  // Para el ping del hosting: no toca la red ni la base.
+  if (url.pathname === "/health") return res.writeHead(200, { "content-type": "application/json" }).end('{"ok":true}');
+
   const metering = url.pathname.startsWith("/time/");
   if (metering && !allowMeter(clientIp(req), 300)) return res.writeHead(429).end();
   if (metering || url.pathname.startsWith("/api/")) {
@@ -112,7 +115,7 @@ async function serve(req: IncomingMessage, res: ServerResponse) {
     const body = await readFile(path);
     res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream" }).end(body);
   } catch {
-    res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("No existe");
+    res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("Not found");
   }
 }
 

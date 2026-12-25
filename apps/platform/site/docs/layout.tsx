@@ -5,19 +5,19 @@ export const href = (slug: string) => (slug ? `/docs/${slug}/` : "/docs/");
 
 export function DocPage({ doc }: { doc: Doc }) {
   return (
-    <Page title={`${doc.title} · Docs de Time Meter`} description={doc.summary} script="/docs.js">
+    <Page title={`${doc.title} · Time Meter docs`} description={doc.summary} script="/docs.js">
       <div className="ancho docs">
-        <nav className="lateral" aria-label="Documentación">
-          <label htmlFor="buscar">Buscar en las docs</label>
-          <input id="buscar" type="search" autoComplete="off" placeholder="p. ej. reembolso" />
+        <nav className="lateral" aria-label="Documentation">
+          <label htmlFor="buscar">Search the docs</label>
+          <input id="buscar" type="search" autoComplete="off" placeholder="e.g. refund" />
           <ul id="resultados" aria-live="polite" />
-          <p id="sin-resultados" role="status" hidden>No encontramos nada con esas palabras.</p>
+          <p id="sin-resultados" role="status" hidden>Nothing matches those words.</p>
           <details className="menu">
-          <summary>Secciones: {doc.slug ? doc.title : "Inicio"}</summary>
+          <summary>Sections: {doc.slug ? doc.title : "Home"}</summary>
           <ul>
             {DOCS.map((d) => (
               <li key={d.slug}>
-                <a href={href(d.slug)} aria-current={d === doc ? "page" : undefined}>{d.slug ? d.title : "Inicio"}</a>
+                <a href={href(d.slug)} aria-current={d === doc ? "page" : undefined}>{d.slug ? d.title : "Home"}</a>
               </li>
             ))}
           </ul>

@@ -14,9 +14,9 @@ async function submit(source: Keypair, op: xdr.Operation, soroban = false) {
   if (soroban) tx = await server.prepareTransaction(tx);
   tx.sign(source);
   const sent = await server.sendTransaction(tx);
-  if (sent.status !== "PENDING") throw new Error(`Envío rechazado: ${sent.status}`);
+  if (sent.status !== "PENDING") throw new Error(`Submission rejected: ${sent.status}`);
   const done = await server.pollTransaction(sent.hash, { attempts: 30 });
-  if (done.status !== "SUCCESS") throw new Error(`Transacción ${done.status}: ${sent.hash}`);
+  if (done.status !== "SUCCESS") throw new Error(`Transaction ${done.status}: ${sent.hash}`);
   return sent.hash;
 }
 
@@ -24,7 +24,7 @@ async function submit(source: Keypair, op: xdr.Operation, soroban = false) {
 export async function newAccount() {
   const account = Keypair.random();
   const funded = await fetch(`https://friendbot.stellar.org/?addr=${account.publicKey()}`);
-  if (!funded.ok) throw new Error(`Friendbot respondió ${funded.status}`);
+  if (!funded.ok) throw new Error(`Friendbot answered ${funded.status}`);
   await submit(account, Operation.changeTrust({ asset: USDC }));
   return account;
 }

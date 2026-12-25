@@ -30,7 +30,7 @@ export function createProjects(db: Db, secrets: { master: Buffer; local: boolean
       const payee = String(input.payee);
       if (name.length < 1 || name.length > 80) throw new HttpError(400, "nombre_invalido", "El nombre va de 1 a 80 letras");
       if (!StrKey.isValidEd25519PublicKey(payee) && !StrKey.isValidContract(payee)) {
-        throw new HttpError(400, "direccion_invalida", "La dirección del cobrador no es de Stellar");
+        throw new HttpError(400, "direccion_invalida", "The payee address is not a Stellar address");
       }
       const [row] = await db.query<{ id: string; name: string; payee: string }>(
         "insert into projects (account_id, name, payee) values ($1, $2, $3) returning id, name, payee",

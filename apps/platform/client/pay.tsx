@@ -12,7 +12,7 @@ const path = location.pathname.replace(/\/+$/, "");
 const id = path.split("/")[2] ?? "";
 
 const Missing = () => (
-  <Empty title="Este link no existe"><p>Pedile uno nuevo a quien te va a cobrar.</p></Empty>
+  <Empty title="This link does not exist"><p>Ask whoever is charging you for a new one.</p></Empty>
 );
 
 /** La wallet, el saldo y el taxímetro. Se carga aparte porque pesa. */
@@ -58,7 +58,7 @@ function Pay() {
   const started = !!s && s.state !== "created" && !!sessionStorage.getItem(`time-meter:${id}`);
   useEffect(() => {
     if (!started || address) return;
-    void action.run("Retomando…", async () => {
+    void action.run("Resuming…", async () => {
       const t = await load();
       if (!t.wallet.saved("pagar")) return;
       await ready(t, (await t.wallet.connectWallet("pagar")).contractId);
@@ -69,9 +69,9 @@ function Pay() {
     if (error && (error as { status?: number }).status === 404) return <Missing />;
     return error ? <Failed error={error} retry={reload} /> : <Loading />;
   }
-  const open = (create: boolean) => action.run(create ? "Creando tu cuenta… (hasta 30 segundos)" : "Abriendo tu cuenta…", async () => {
+  const open = (create: boolean) => action.run(create ? "Creating your account… (up to 30 seconds)" : "Opening your account…", async () => {
     const t = await load();
-    const wallet = create ? await t.wallet.createWallet("pagar", `Pagos ${new Date().toLocaleDateString("es-CR")}`) : await t.wallet.connectWallet("pagar");
+    const wallet = create ? await t.wallet.createWallet("pagar", `Payments ${new Date().toLocaleDateString("en-US")}`) : await t.wallet.connectWallet("pagar");
     await ready(t, wallet.contractId);
   });
   const need = BigInt(s.deposit);
@@ -79,48 +79,48 @@ function Pay() {
 
   return (
     <div className="angosto">
-      <p className="nota">Te cobra</p>
+      <p className="nota">You are being charged by</p>
       <h1>{s.name}</h1>
-      <p className="nota">Wallet que recibe: <span title={s.payee}>{short(s.payee)}</span></p>
+      <p className="nota">Receiving wallet: <span title={s.payee}>{short(s.payee)}</span></p>
       <dl className="recibo">
-        <div><dt>Tarifa por hora</dt><dd>{usdc(s.ratePerHour)}</dd></div>
-        <div><dt>Máximo que apartás</dt><dd>{usdc(s.deposit)}</dd></div>
-        <div><dt>Duración máxima</dt><dd>{Math.round(s.maxDurationSec / 60)} min</dd></div>
-        <div><dt>Comisión</dt><dd>{percent(s.feeBps)}</dd></div>
+        <div><dt>Hourly rate</dt><dd>{usdc(s.ratePerHour)}</dd></div>
+        <div><dt>Most you set aside</dt><dd>{usdc(s.deposit)}</dd></div>
+        <div><dt>Maximum duration</dt><dd>{Math.round(s.maxDurationSec / 60)} min</dd></div>
+        <div><dt>Fee</dt><dd>{percent(s.feeBps)}</dd></div>
       </dl>
       <p className="nota">
-        La comisión sale de lo que recibe quien cobra: vos pagás solo el tiempo usado, por
-        {s.granularitySec === 60 ? " minutos completos" : ` bloques de ${s.granularitySec} segundos`}. El resto vuelve a tu wallet.
+        The fee comes out of what the payee receives: you pay only for the time used, in
+        {s.granularitySec === 60 ? " full minutes" : ` blocks of ${s.granularitySec} seconds`}. The rest goes back to your wallet.
       </p>
 
-      {s.state === "expired" && <Empty title="Este link ya no está activo"><p>Pedile uno nuevo a quien te va a cobrar.</p></Empty>}
-      {final && s.state !== "expired" && !address && <p><a className="boton" href={`/r/${id}`}>Ver el recibo</a></p>}
+      {s.state === "expired" && <Empty title="This link is no longer active"><p>Ask whoever is charging you for a new one.</p></Empty>}
+      {final && s.state !== "expired" && !address && <p><a className="boton" href={`/r/${id}`}>View the receipt</a></p>}
 
       {!final && !address && s.state === "created" && (
         <div className="pila">
-          <button type="button" className="boton" disabled={!!action.busy} onClick={() => open(true)}>Pagar con huella o rostro</button>
-          <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => open(false)}>Ya tengo cuenta</button>
+          <button type="button" className="boton" disabled={!!action.busy} onClick={() => open(true)}>Pay with fingerprint or face</button>
+          <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => open(false)}>I have an account</button>
         </div>
       )}
       {!final && !address && s.state !== "created" && !started && (
-        <p className="aviso">Esta sesión ya la abrió otra persona o se abrió en otra pestaña.</p>
+        <p className="aviso">Someone else already opened this session, or it was opened in another tab.</p>
       )}
 
       {address && tools && balance !== null && s.state === "created" && balance < need && (
         <div className="aviso">
-          <p>Tu wallet tiene {money(balance)} USDC y hacen falta {money(need)}.</p>
-          <button type="button" className="boton" disabled={!!action.busy} onClick={() => action.run("Consiguiendo dinero de prueba… (unos 30 segundos)", async () => {
+          <p>Your wallet has {money(balance)} USDC and {money(need)} are needed.</p>
+          <button type="button" className="boton" disabled={!!action.busy} onClick={() => action.run("Getting test money… (about 30 seconds)", async () => {
             const whole = Number((need + 9_999_999n) / 10_000_000n);
             await tools.testnet.fundWallet(address, whole);
             await ready(tools, address);
-          })}>Conseguir dinero de prueba</button>
+          })}>Get test money</button>
         </div>
       )}
       {address && tools && balance !== null && (s.state !== "created" || balance >= need) && (
         <>
-          <p className="nota">Tu wallet: {money(balance)} USDC al entrar.</p>
+          <p className="nota">Your wallet: {money(balance)} USDC when you came in.</p>
           <Meter s={s} tools={tools} address={address} onEnd={() => void reload()} />
-          {final && <p><a className="boton" href={`/r/${id}`}>Ver el recibo</a></p>}
+          {final && <p><a className="boton" href={`/r/${id}`}>View the receipt</a></p>}
         </>
       )}
       <p role="status">{action.busy}</p>
@@ -138,31 +138,31 @@ function Receipt() {
   }
   if (!isFinal(s.state) || s.returned === null) {
     return (
-      <Empty title="Todavía no hay recibo">
-        <p>{s.state === "expired" ? "Este link se desactivó sin usarse." : "El recibo aparece cuando la sesión termine."}</p>
+      <Empty title="No receipt yet">
+        <p>{s.state === "expired" ? "This link was disabled without being used." : "The receipt appears when the session ends."}</p>
       </Empty>
     );
   }
   return (
     <div className="angosto tarjeta">
-      <span className="bandera">Recibo</span>
+      <span className="bandera">Receipt</span>
       <h1>{s.name}</h1>
       <div className="cifra">{money(BigInt(s.total))}</div>
       <strong>USDC · {clock(s.runningMs)}</strong>
       <dl className="recibo">
-        <div><dt>Fecha</dt><dd>{date(s.endedAt ?? s.createdAt)}</dd></div>
-        <div><dt>Tarifa por hora</dt><dd>{usdc(s.ratePerHour)}</dd></div>
-        <div><dt>Cobrado</dt><dd>{usdc(s.total)}</dd></div>
-        <div><dt>Comisión ({percent(s.feeBps)})</dt><dd>{usdc(s.fee)}</dd></div>
-        <div><dt>Recibió quien cobra</dt><dd>{usdc(s.net)}</dd></div>
-        <div><dt>Devuelto a quien pagó</dt><dd>{usdc(s.returned)}</dd></div>
-        <div><dt>Wallet que cobró</dt><dd title={s.payee}>{short(s.payee)}</dd></div>
+        <div><dt>Date</dt><dd>{date(s.endedAt ?? s.createdAt)}</dd></div>
+        <div><dt>Hourly rate</dt><dd>{usdc(s.ratePerHour)}</dd></div>
+        <div><dt>Charged</dt><dd>{usdc(s.total)}</dd></div>
+        <div><dt>Fee ({percent(s.feeBps)})</dt><dd>{usdc(s.fee)}</dd></div>
+        <div><dt>Payee received</dt><dd>{usdc(s.net)}</dd></div>
+        <div><dt>Returned to payer</dt><dd>{usdc(s.returned)}</dd></div>
+        <div><dt>Payee wallet</dt><dd title={s.payee}>{short(s.payee)}</dd></div>
       </dl>
-      {s.tx && <p><a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer">Ver la transacción en la red de prueba</a></p>}
+      {s.tx && <p><a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer">View the transaction on the test network</a></p>}
       <div className="pila">
-        <CopyButton text={location.href} label="Copiar link del recibo" />
+        <CopyButton text={location.href} label="Copy receipt link" />
         {"share" in navigator && (
-          <button type="button" className="boton" onClick={() => void navigator.share({ title: `Recibo: ${s.name}`, url: location.href }).catch(() => {})}>Compartir</button>
+          <button type="button" className="boton" onClick={() => void navigator.share({ title: `Receipt: ${s.name}`, url: location.href }).catch(() => {})}>Share</button>
         )}
       </div>
     </div>

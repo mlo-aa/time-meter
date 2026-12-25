@@ -7,16 +7,16 @@ fit();
 
 for (const pre of document.querySelectorAll("pre")) {
   const button = Object.assign(document.createElement("button"), {
-    type: "button", className: "copiar", textContent: "Copiar",
+    type: "button", className: "copiar", textContent: "Copy",
   });
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(pre.querySelector("code")!.textContent!);
-      button.textContent = "Copiado";
+      button.textContent = "Copied";
     } catch {
-      button.textContent = "No se pudo";
+      button.textContent = "Failed";
     }
-    setTimeout(() => (button.textContent = "Copiar"), 1500);
+    setTimeout(() => (button.textContent = "Copy"), 1500);
   });
   pre.append(button);
 }
@@ -35,7 +35,7 @@ input.addEventListener("input", async () => {
     entries = await (index ??= fetch("/search.json").then((r) => (r.ok ? r.json() : Promise.reject())));
   } catch {
     index = undefined;
-    empty.textContent = "No se pudo cargar el buscador.";
+    empty.textContent = "Search could not load.";
     empty.hidden = false;
     return;
   }

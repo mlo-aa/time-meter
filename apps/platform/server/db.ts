@@ -11,10 +11,27 @@ export interface Db extends Sql {
   close(): Promise<void>;
 }
 
-export async function openDb(options: { databaseUrl?: string; dataDir?: string }): Promise<Db> {
+/** Parámetros de la URL que, en `pg`, pisan la opción `ssl`. */
+const SSL_PARAMS = ["sslmode", "sslrootcert", "sslcert", "sslkey", "ssl", "uselibpqcompat"];
+
+/**
+ * Sin certificado, la URL manda tal cual. Con `DATABASE_CA_CERT` (PEM o ruta a un archivo) se
+ * comprueban la cadena y el nombre del servidor, diga lo que diga el `sslmode` de la URL.
+ */
+export function poolOptions(databaseUrl: string, caCert?: string) {
+  if (!caCert?.trim()) return { connectionString: databaseUrl };
+  const ca = caCert.includes("-----BEGIN")
+    ? caCert.replaceAll("\\n", "\n")
+    : readFileSync(caCert.trim(), "utf8");
+  const url = new URL(databaseUrl);
+  for (const name of SSL_PARAMS) url.searchParams.delete(name);
+  return { connectionString: url.href, ssl: { ca, rejectUnauthorized: true } };
+}
+
+export async function openDb(options: { databaseUrl?: string; databaseCaCert?: string; dataDir?: string }): Promise<Db> {
   if (options.databaseUrl) {
     const { default: pg } = await import("pg");
-    const pool = new pg.Pool({ connectionString: options.databaseUrl });
+    const pool = new pg.Pool(poolOptions(options.databaseUrl, options.databaseCaCert));
     const wrap = (on: Pick<InstanceType<typeof pg.Pool>, "query">): Sql => ({
       query: async <T>(text: string, params?: unknown[]) => (await on.query(text, params)).rows as T[],
       exec: async (script) => void (await on.query(script)),

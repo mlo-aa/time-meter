@@ -10,7 +10,7 @@ export function testnetSubmit(rpcUrl = RPC_URL) {
     const server = new rpc.Server(rpcUrl);
     const source = Keypair.random();
     const funded = await fetch(`https://friendbot.stellar.org/?addr=${source.publicKey()}`);
-    if (!funded.ok) throw new Error(`Friendbot respondió ${funded.status}`);
+    if (!funded.ok) throw new Error(`Friendbot answered ${funded.status}`);
     const tx = new TransactionBuilder(await server.getAccount(source.publicKey()), {
       fee: BASE_FEE, networkPassphrase: PASSPHRASE,
     }).addOperation(Operation.invokeHostFunction({
@@ -18,13 +18,13 @@ export function testnetSubmit(rpcUrl = RPC_URL) {
       auth: auth.map((a) => xdr.SorobanAuthorizationEntry.fromXdr(a, "base64")),
     })).setTimeout(120).build();
     const sim = await server.simulateTransaction(tx);
-    if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(`Simulación fallida: ${sim.error}`);
+    if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(`Simulation failed: ${sim.error}`);
     const prepared = rpc.assembleTransaction(tx, sim).build();
     prepared.sign(source);
     const sent = await server.sendTransaction(prepared);
-    if (sent.status !== "PENDING") throw new Error(`Envío rechazado: ${sent.status}`);
+    if (sent.status !== "PENDING") throw new Error(`Submission rejected: ${sent.status}`);
     const done = await server.pollTransaction(sent.hash, { attempts: 30 });
-    if (done.status !== "SUCCESS") throw new Error(`Transacción ${done.status}: ${sent.hash}`);
+    if (done.status !== "SUCCESS") throw new Error(`Transaction ${done.status}: ${sent.hash}`);
     return sent.hash;
   };
 }

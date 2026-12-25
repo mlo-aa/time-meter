@@ -4,7 +4,7 @@ declare module "pg" {
     query(text: string, params?: unknown[]): Promise<{ rows: unknown[] }>;
   }
   class Pool implements Queryable {
-    constructor(options: { connectionString: string });
+    constructor(options: { connectionString: string; ssl?: { ca: string; rejectUnauthorized: boolean } });
     query(text: string, params?: unknown[]): Promise<{ rows: unknown[] }>;
     connect(): Promise<Queryable & { release(): void }>;
     end(): Promise<void>;

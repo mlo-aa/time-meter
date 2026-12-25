@@ -74,7 +74,7 @@ try {
   const search = (q: string) => evaluate(`(async()=>{const i=document.getElementById("buscar");i.value=${JSON.stringify(q)};
     i.dispatchEvent(new Event("input"));await new Promise(r=>setTimeout(r,400));
     return [[...document.querySelectorAll("#resultados a")].map(a=>a.textContent).join(", "),!document.getElementById("sin-resultados").hidden]})()`);
-  console.log("buscar 'reembolso':", await search("reembolso"));
+  console.log("buscar 'refund':", await search("refund"));
   console.log("buscar 'zzzz':", await search("zzzz"));
   current = "vista previa";
   await send("Page.navigate", { url: `${BASE}/docs/react/` });

@@ -14,9 +14,9 @@ function run(on: boolean) {
       [time.textContent, amount.textContent] = frames[index];
     }, 400);
   }
-  button.textContent = on ? "Pausar demostración" : "Reanudar demostración";
+  button.textContent = on ? "Pause demo" : "Resume demo";
   button.setAttribute("aria-pressed", String(!on));
-  taxi.querySelector(".bandera")!.textContent = on ? "Corriendo" : "En pausa";
+  taxi.querySelector(".bandera")!.textContent = on ? "Running" : "Paused";
 }
 button.addEventListener("click", () => run(button.getAttribute("aria-pressed") === "true"));
 // Quien pide menos movimiento ve el taxímetro quieto y decide si lo arranca.

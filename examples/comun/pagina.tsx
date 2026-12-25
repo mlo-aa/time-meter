@@ -62,13 +62,13 @@ function App({ title, action, maxRatePerHour, children }: Props) {
       setStatus(error instanceof Error ? error.message : String(error));
     }
   };
-  const createWallet = () => run("Creando tu wallet y poniéndole 30 USDC de prueba…", async () => {
-    const made = await kit.createWallet(title, "prueba", { autoSubmit: true });
-    if (!made.submitResult?.success) throw new Error("No se pudo crear la wallet");
+  const createWallet = () => run("Creating your wallet and adding 30 test USDC…", async () => {
+    const made = await kit.createWallet(title, "test", { autoSubmit: true });
+    if (!made.submitResult?.success) throw new Error("Could not create the wallet");
     await fundWallet(made.contractId, 30);
     setWallet(made.contractId);
   });
-  const newSession = () => run("Creando la sesión…", async () => {
+  const newSession = () => run("Creating the session…", async () => {
     const session = await api<{ url: string }>("/api/sesion", "POST");
     localStorage.setItem(storageKey, session.url);
     setUrl(session.url);
@@ -77,8 +77,8 @@ function App({ title, action, maxRatePerHour, children }: Props) {
   return (
     <main>
       <h1>{title}</h1>
-      <p>Dinero de prueba en Stellar Testnet, sin valor real.</p>
-      {!wallet && <button onClick={createWallet}>Crear wallet de prueba</button>}
+      <p>Test money on Stellar Testnet, with no real value.</p>
+      {!wallet && <button onClick={createWallet}>Create a test wallet</button>}
       {client && <button onClick={newSession}>{action}</button>}
       <p role="status">{status}</p>
       {client && url && (

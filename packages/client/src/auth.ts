@@ -10,7 +10,7 @@ export interface Expected {
 
 export function assertDeployAuth(entries: xdr.SorobanAuthorizationEntry[], expected: Expected): void {
   const fail = () => {
-    throw new Error("La autorización pedida no coincide con abrir este canal; no se firma");
+    throw new Error("The requested authorization does not match opening this channel; not signing");
   };
   if (entries.length !== 1) fail();
   const entry = entries[0];
@@ -53,7 +53,7 @@ export function assertReclaimAuth(
     if (fn.type !== "sorobanAuthorizedFunctionTypeContractFn" || rootInvocation.subInvocations.length ||
         Address.fromScAddress(fn.contractFn.contractAddress).toString() !== channel ||
         fn.contractFn.functionName.toString() !== step) {
-      throw new Error("Autorización inesperada; no se firma");
+      throw new Error("Unexpected authorization; not signing");
     }
   }
 }

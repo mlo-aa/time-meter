@@ -1,5 +1,7 @@
 # Guía de integración: cobrar por tiempo en tu proyecto
 
+[English](integration.md) · **Español**
+
 Al final tenés una página local que abre un canal con passkey, corre el reloj y liquida en
 **Stellar Testnet**. No uses esto en mainnet: el contrato de canal no está auditado.
 
@@ -66,7 +68,7 @@ Archivo `server.mjs`:
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { Keypair } from "@stellar/stellar-sdk";
-import { createMeter, fileStore, toNodeHandler } from "@time-meter/server";
+import { createMeter, createRelayerProxy, fileStore, toNodeHandler } from "@time-meter/server";
 
 const payee = Keypair.fromSecret(process.env.PAYEE_SECRET);
 const meter = createMeter({
@@ -79,8 +81,8 @@ const meter = createMeter({
 await meter.start();
 const time = toNodeHandler(meter.handle);
 
-// El relayer público de SDF no admite llamadas desde el navegador (CORS).
-const RELAYER = "https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev";
+// El relayer público de SDF no admite llamadas desde el navegador (CORS): pasa por acá.
+const relayer = toNodeHandler(createRelayerProxy());
 const files = { "/": ["index.html", "text/html; charset=utf-8"], "/app.js": ["app.js", "text/javascript"] };
 
 createServer(async (req, res) => {
@@ -97,15 +99,8 @@ createServer(async (req, res) => {
     return res.end(JSON.stringify({ ...session, payee: payee.publicKey() }));
   }
 
-  if (req.method === "POST" && req.url === "/relayer") {
-    let body = "";
-    for await (const chunk of req) {
-      body += chunk;
-      if (body.length > 32_000) return res.writeHead(413).end();
-    }
-    const reply = await fetch(RELAYER, { method: "POST", headers: { "content-type": "application/json" }, body });
-    return res.writeHead(reply.status, { "content-type": "application/json" }).end(await reply.text());
-  }
+  // En tu proyecto, poné autenticación y límite de uso delante.
+  if (req.url === "/relayer") return relayer(req, res);
 
   const file = files[req.url];
   if (!file) return res.writeHead(404).end();

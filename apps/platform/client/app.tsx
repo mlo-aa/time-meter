@@ -9,8 +9,8 @@ import {
 } from "./ui.tsx";
 
 const LABEL: Record<State, string> = {
-  created: "Esperando que la abran", funded: "Apartado, sin empezar", running: "Corriendo",
-  paused: "En pausa", closing: "Cobrando…", settled: "Cobrada", refunded: "Devuelta", expired: "Desactivada",
+  created: "Waiting to be opened", funded: "Funded, not started", running: "Running",
+  paused: "Paused", closing: "Charging…", settled: "Charged", refunded: "Refunded", expired: "Disabled",
 };
 
 const newWallet = () => import("./wallet.ts");
@@ -22,28 +22,28 @@ const after = () => {
 
 function Login() {
   const { busy, error, run } = useAction();
-  const enter = (create: boolean) => run(create ? "Creando tu cuenta… (hasta 30 segundos)" : "Entrando…", async () => {
+  const enter = (create: boolean) => run(create ? "Creating your account… (up to 30 seconds)" : "Signing in…", async () => {
     const w = await newWallet();
-    const wallet = create ? await w.createWallet("cobrar", `Cobros ${new Date().toLocaleDateString("es-CR")}`) : w.saved("cobrar") ?? await w.connectWallet("cobrar");
+    const wallet = create ? await w.createWallet("cobrar", `Charges ${new Date().toLocaleDateString("en-US")}`) : w.saved("cobrar") ?? await w.connectWallet("cobrar");
     await w.signIn(wallet);
     location.assign(after());
   });
-  const freighter = () => run("Esperando a Freighter…", async () => {
+  const freighter = () => run("Waiting for Freighter…", async () => {
     await (await import("./freighter.ts")).signInWithFreighter();
     location.assign(after());
   });
   return (
     <div className="angosto">
-      <h1>Entrá para cobrar</h1>
-      <p>Tu cuenta es una wallet que se abre con tu huella o tu rostro. La plata llega ahí; Time Meter no la guarda.</p>
+      <h1>Sign in to charge</h1>
+      <p>Your account is a wallet you open with your fingerprint or face. The money arrives there; Time Meter does not hold it.</p>
       <div className="pila">
-        <button type="button" className="boton" disabled={!!busy} onClick={() => enter(true)}>Crear mi cuenta</button>
-        <button type="button" className="boton claro" disabled={!!busy} onClick={() => enter(false)}>Ya tengo cuenta</button>
-        <button type="button" className="boton claro" disabled={!!busy} onClick={freighter}>Entrar con Freighter</button>
+        <button type="button" className="boton" disabled={!!busy} onClick={() => enter(true)}>Create my account</button>
+        <button type="button" className="boton claro" disabled={!!busy} onClick={() => enter(false)}>I have an account</button>
+        <button type="button" className="boton claro" disabled={!!busy} onClick={freighter}>Sign in with Freighter</button>
       </div>
       <p role="status">{busy}</p>
       {error && <p className="aviso" role="alert">{error}</p>}
-      {!window.PublicKeyCredential && <p className="aviso">Este navegador no admite passkeys. Probá con Chrome o Safari actualizados.</p>}
+      {!window.PublicKeyCredential && <p className="aviso">This browser does not support passkeys. Try an up-to-date Chrome or Safari.</p>}
     </div>
   );
 }
@@ -55,7 +55,7 @@ function Card({ s }: { s: SessionView }) {
         <span className="pronto">{LABEL[s.state]}</span>
         <strong>{s.name}</strong>
         <span className="monto">{money(BigInt(s.total))} <small>USDC</small></span>
-        <span className="nota">{money(BigInt(s.ratePerHour))} USDC por hora · {date(s.createdAt)}</span>
+        <span className="nota">{money(BigInt(s.ratePerHour))} USDC per hour · {date(s.createdAt)}</span>
       </a>
     </li>
   );
@@ -64,21 +64,21 @@ function Card({ s }: { s: SessionView }) {
 function Home() {
   const { data, error, reload } = useLoad(() => api<SessionView[]>("/api/sessions"), 5000);
   const groups: [string, State[]][] = [
-    ["Activas", ["running", "paused", "funded", "closing"]],
-    ["Pendientes", ["created"]],
-    ["Terminadas", ["settled", "refunded", "expired"]],
+    ["Active", ["running", "paused", "funded", "closing"]],
+    ["Pending", ["created"]],
+    ["Finished", ["settled", "refunded", "expired"]],
   ];
   return (
     <>
       <div className="encabezado">
-        <h1>Tus cobros</h1>
-        <a className="boton" href="/app/nueva">Nueva sesión</a>
+        <h1>Your charges</h1>
+        <a className="boton" href="/app/nueva">New session</a>
       </div>
       {error && <Failed error={error} retry={reload} />}
       {!data && !error && <Loading />}
       {data?.length === 0 && (
-        <Empty title="Creá tu primera sesión">
-          <p>Poné un nombre y tu tarifa. Vas a recibir un link y un código QR para compartir.</p>
+        <Empty title="Create your first session">
+          <p>Enter a name and your rate. You get a link and a QR code to share.</p>
         </Empty>
       )}
       {data && groups.map(([title, states]) => {
@@ -99,7 +99,7 @@ function New() {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    void run("Creando…", async () => {
+    void run("Creating…", async () => {
       const made = await api<SessionView>("/api/sessions", {
         name: form.get("name"), rate: form.get("rate"),
         minutes: Number(form.get("minutes")), granularitySec: Number(form.get("granularity")),
@@ -109,18 +109,18 @@ function New() {
   };
   return (
     <form className="angosto formulario" onSubmit={submit}>
-      <h1>Nueva sesión</h1>
-      <label>Nombre<input name="name" required maxLength={60} placeholder="Tutoría de cálculo" /></label>
-      <label>Tarifa por hora (USDC)<input name="rate" required inputMode="decimal" pattern="\d{1,6}([.,]\d{1,2})?" placeholder="20.00" /></label>
-      <label>Duración máxima (minutos)<input name="minutes" required type="number" min={1} max={480} defaultValue={60} /></label>
-      <label>Cobrar cada
+      <h1>New session</h1>
+      <label>Name<input name="name" required maxLength={60} placeholder="Calculus tutoring" /></label>
+      <label>Hourly rate (USDC)<input name="rate" required inputMode="decimal" pattern="\d{1,6}([.,]\d{1,2})?" placeholder="20.00" /></label>
+      <label>Maximum duration (minutes)<input name="minutes" required type="number" min={1} max={480} defaultValue={60} /></label>
+      <label>Charge every
         <select name="granularity" defaultValue="60">
-          <option value="60">minuto completo</option>
-          <option value="10">10 segundos (para probar)</option>
+          <option value="60">full minute</option>
+          <option value="10">10 seconds (for testing)</option>
         </select>
       </label>
-      <p className="nota">Quien paga aparta como máximo tarifa × duración. Lo que no se use le vuelve.</p>
-      <button className="boton" disabled={!!busy}>{busy ?? "Crear link"}</button>
+      <p className="nota">The payer sets aside at most rate × duration. What is not used goes back.</p>
+      <button className="boton" disabled={!!busy}>{busy ?? "Create link"}</button>
       {error && <p className="aviso" role="alert">{error}</p>}
     </form>
   );
@@ -132,7 +132,7 @@ function Qr({ text }: { text: string }) {
     void QRCode.toString(text, { type: "svg", margin: 1, color: { dark: "#17140f", light: "#fffdf7" } }).then(setSvg);
   }, [text]);
   // El SVG lo genera la librería a partir del link; no lleva texto de nadie más.
-  return <div className="qr" role="img" aria-label="Código QR del link de pago" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div className="qr" role="img" aria-label="QR code of the payment link" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 function One({ id }: { id: string }) {
@@ -144,16 +144,16 @@ function One({ id }: { id: string }) {
   const final = isFinal(s.state);
   return (
     <div className="dos">
-      <section className="taxi" aria-label="Cobro en curso">
+      <section className="taxi" aria-label="Current charge">
         <span className="bandera">{LABEL[s.state]}</span>
         <div className="cifra">{money(BigInt(s.total))}</div>
         <strong>USDC · {clock(s.runningMs)}</strong>
         <dl className="recibo">
-          <div><dt>Tarifa por hora</dt><dd>{money(BigInt(s.ratePerHour))}</dd></div>
-          <div><dt>Máximo</dt><dd>{money(BigInt(s.deposit))}</dd></div>
-          {s.feeBps > 0 && <div><dt>Comisión {percent(s.feeBps)}</dt><dd>{money(BigInt(s.fee))}</dd></div>}
-          {final && <div><dt>Recibís</dt><dd>{money(BigInt(s.net))}</dd></div>}
-          {s.returned && <div><dt>Devuelto a quien pagó</dt><dd>{money(BigInt(s.returned))}</dd></div>}
+          <div><dt>Hourly rate</dt><dd>{money(BigInt(s.ratePerHour))}</dd></div>
+          <div><dt>Maximum</dt><dd>{money(BigInt(s.deposit))}</dd></div>
+          {s.feeBps > 0 && <div><dt>Fee {percent(s.feeBps)}</dt><dd>{money(BigInt(s.fee))}</dd></div>}
+          {final && <div><dt>You receive</dt><dd>{money(BigInt(s.net))}</dd></div>}
+          {s.returned && <div><dt>Returned to payer</dt><dd>{money(BigInt(s.returned))}</dd></div>}
         </dl>
       </section>
       <section>
@@ -161,27 +161,27 @@ function One({ id }: { id: string }) {
         {error && <Failed error={error} retry={reload} />}
         {s.state === "created" && (
           <>
-            <p>Compartí este link o mostrá el código. Vale por 7 días.</p>
+            <p>Share this link or show the code. Valid for 7 days.</p>
             <Qr text={s.url} />
             <p className="link"><a href={s.url}>{s.url}</a></p>
           </>
         )}
-        {s.state === "closing" && <p className="aviso">El cobro se está enviando. Si falla, se reintenta solo.</p>}
+        {s.state === "closing" && <p className="aviso">The charge is being sent. If it fails, it retries on its own.</p>}
         <div className="pila">
-          {s.state === "created" && <CopyButton text={s.url} label="Copiar link" />}
-          {s.state === "running" && <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => act("Pausando…", "pause")}>Pausar</button>}
-          {s.state === "paused" && s.pauseReason === "payee" && <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => act("Reanudando…", "resume")}>Reanudar</button>}
+          {s.state === "created" && <CopyButton text={s.url} label="Copy link" />}
+          {s.state === "running" && <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => act("Pausing…", "pause")}>Pause</button>}
+          {s.state === "paused" && s.pauseReason === "payee" && <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => act("Resuming…", "resume")}>Resume</button>}
           {["funded", "running", "paused", "closing"].includes(s.state) && (
-            <button type="button" className="boton" disabled={!!action.busy} onClick={() => act("Cobrando… (unos segundos)", "close")}>
-              {s.state === "closing" ? "Reintentar el cobro" : "Cortar y cobrar"}
+            <button type="button" className="boton" disabled={!!action.busy} onClick={() => act("Charging… (a few seconds)", "close")}>
+              {s.state === "closing" ? "Retry the charge" : "Stop and charge"}
             </button>
           )}
-          {s.state === "created" && <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => act("Desactivando…", "close")}>Desactivar link</button>}
-          {final && s.state !== "expired" && <a className="boton" href={`/r/${s.id}`}>Ver recibo</a>}
+          {s.state === "created" && <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => act("Disabling…", "close")}>Disable link</button>}
+          {final && s.state !== "expired" && <a className="boton" href={`/r/${s.id}`}>View receipt</a>}
         </div>
         <p role="status">{action.busy}</p>
         {action.error && <p className="aviso" role="alert">{action.error}</p>}
-        <p><a href="/app/">← Volver a tus cobros</a></p>
+        <p><a href="/app/">← Back to your charges</a></p>
       </section>
     </div>
   );
@@ -193,24 +193,24 @@ function History() {
   return (
     <>
       <div className="encabezado">
-        <h1>Historial</h1>
-        {!!done?.length && <a className="boton claro" href="/api/sessions.csv">Descargar CSV</a>}
+        <h1>History</h1>
+        {!!done?.length && <a className="boton claro" href="/api/sessions.csv">Download CSV</a>}
       </div>
       {error && <Failed error={error} retry={reload} />}
       {!done && !error && <Loading />}
-      {done?.length === 0 && <Empty title="Todavía no hay sesiones terminadas"><p>Cuando cobrés una, va a aparecer acá.</p></Empty>}
+      {done?.length === 0 && <Empty title="No finished sessions yet"><p>Once you charge one, it shows up here.</p></Empty>}
       {!!done?.length && (
         <div className="tabla">
           <table className="historial">
-            <thead><tr><th>Sesión</th><th>Tiempo</th><th>Total</th><th>Comisión</th><th>Transacción</th></tr></thead>
+            <thead><tr><th>Session</th><th>Time</th><th>Total</th><th>Fee</th><th>Transaction</th></tr></thead>
             <tbody>
               {done.map((s) => (
                 <tr key={s.id}>
                   <td><a href={`/app/s/${s.id}`}>{s.name}</a><br /><span className="nota">{date(s.createdAt)} · {LABEL[s.state]}</span></td>
-                  <td data-label="Tiempo">{clock(s.runningMs)}</td>
+                  <td data-label="Time">{clock(s.runningMs)}</td>
                   <td data-label="Total">{usdc(s.total)}</td>
-                  <td data-label="Comisión">{usdc(s.fee)}</td>
-                  <td data-label="Transacción">{s.tx ? <a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer">{s.tx.slice(0, 8)}…</a> : "—"}</td>
+                  <td data-label="Fee">{usdc(s.fee)}</td>
+                  <td data-label="Transaction">{s.tx ? <a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer">{s.tx.slice(0, 8)}…</a> : "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -226,14 +226,14 @@ function Account({ children }: { children: React.ReactNode }) {
   if (!data) return error ? <Failed error={error} retry={reload} /> : <Loading />;
   return (
     <>
-      <nav className="cuenta" aria-label="Tu cuenta">
-        <a href="/app/">Cobros</a>
-        <a href="/app/historial">Historial</a>
-        <span title={data.address}>Tu wallet: {short(data.address)}</span>
+      <nav className="cuenta" aria-label="Your account">
+        <a href="/app/">Charges</a>
+        <a href="/app/historial">History</a>
+        <span title={data.address}>Your wallet: {short(data.address)}</span>
         <button type="button" onClick={async () => {
           await fetch("/api/auth/logout", { method: "POST" });
           location.assign("/app/entrar/");
-        }}>Salir</button>
+        }}>Sign out</button>
       </nav>
       {children}
     </>
@@ -248,7 +248,7 @@ function App() {
     : path === "/app/nueva" ? <New />
     : path === "/app/historial" ? <History />
     : path === "/app" ? <Home />
-    : <Empty title="Esta página no existe"><a href="/app/">Ir a tus cobros</a></Empty>;
+    : <Empty title="This page does not exist"><a href="/app/">Go to your charges</a></Empty>;
   return <Account>{screen}</Account>;
 }
 

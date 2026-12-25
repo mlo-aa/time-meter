@@ -12,61 +12,61 @@ const FRAMES = Array.from({ length: 61 }, (_, k) => [clock(k * 60_000), two(pric
 const START = 10;
 
 const CASES = [
-  ["Tutorías", "La clase duró 40 minutos en vez de una hora: se cobran 40."],
-  ["Coworking", "Quien llega por un rato paga ese rato, sin paquetes por día."],
-  ["Alquiler de equipo", "El proyector se cobra mientras está encendido y apartado para alguien."],
-  ["Consultorías", "La llamada corta no se redondea a una hora."],
+  ["Tutoring", "The class took 40 minutes instead of an hour: 40 are charged."],
+  ["Coworking", "Someone who drops in for a while pays for that while, with no day passes."],
+  ["Equipment rental", "The projector is charged while it is on and reserved for someone."],
+  ["Consulting", "A short call is not rounded up to an hour."],
 ];
 const FAQ = [
-  ["¿Qué pasa si no uso todo lo que aparté?", "Lo que no se usa vuelve a tu wallet cuando la sesión se cierra."],
-  ["¿Y si quien cobra desaparece?", "Podés recuperar lo apartado con tu passkey, después de un plazo de espera de alrededor de una hora. Lo que ya habías autorizado sí se le puede pagar."],
-  ["¿Time Meter guarda mi plata?", "No. Lo apartado queda en un contrato en la red Stellar, no en una cuenta nuestra."],
-  ["¿Puedo usarlo con dinero real?", "Todavía no. El contrato no está auditado y falta la revisión legal."],
-  ["¿Se cobran fracciones de intervalo?", "No. Solo los intervalos completos; el que está en curso no se cobra."],
+  ["What if I do not use everything I set aside?", "The unused amount goes back to your wallet when the session closes."],
+  ["What if the payee disappears?", "You can recover your deposit with your passkey, after a waiting period of about an hour. What you had already authorized can still be paid to them."],
+  ["Does Time Meter hold my money?", "No. The deposit sits in a contract on the Stellar network, not in an account of ours."],
+  ["Can I use it with real money?", "Not yet. The contract is not audited and the legal review is pending."],
+  ["Are partial intervals charged?", "No. Only full intervals; the one in progress is not charged."],
 ];
 
 export function Landing() {
   return (
-    <Page title="Time Meter: cobrá por el tiempo usado" script="/landing.js"
-      description="Un taxímetro para servicios: se cobra el tiempo usado y lo demás se devuelve. Versión de prueba sobre Stellar.">
+    <Page title="Time Meter: charge for the time used" script="/landing.js"
+      description="A taximeter for services: the time used is charged and the rest is returned. Test version on Stellar.">
       <section className="franja">
         <div className="ancho portada">
           <div>
-            <h1>Cobrá por el tiempo que se usa. Ni un minuto más.</h1>
-            <p>Time Meter es un taxímetro para tu servicio: quien paga aparta un máximo, el monto corre mientras dura y lo que sobra vuelve.</p>
+            <h1>Charge for the time that is used. Not a minute more.</h1>
+            <p>Time Meter is a taximeter for your service: the payer sets aside a maximum, the amount runs while it lasts and the rest goes back.</p>
             <div className="botones">
-              <a className="boton" href="/app/">Quiero cobrar</a>
-              <a className="boton claro" href="/docs/inicio/">Quiero integrarlo</a>
+              <a className="boton" href="/app/">I want to charge</a>
+              <a className="boton claro" href="/docs/inicio/">I want to integrate it</a>
             </div>
           </div>
           <div className="taxi" id="taxi" data-frames={JSON.stringify(FRAMES)} data-start={START}>
-            <span className="bandera">Corriendo</span>
+            <span className="bandera">Running</span>
             <div className="cifra" aria-hidden="true" id="monto">{FRAMES[START][1]}</div>
             <b>USDC · <span id="reloj">{FRAMES[START][0]}</span></b>
             <dl className="recibo">
-              <div><dt>Tarifa por hora</dt><dd>{money(TERMS.ratePerHour)}</dd></div>
-              <div><dt>Apartado máximo</dt><dd>{money(depositFor(TERMS))}</dd></div>
+              <div><dt>Hourly rate</dt><dd>{money(TERMS.ratePerHour)}</dd></div>
+              <div><dt>Maximum deposit</dt><dd>{money(depositFor(TERMS))}</dd></div>
             </dl>
-            <button type="button" id="pausa" aria-pressed="false">Pausar demostración</button>
-            <p className="nota">Demostración acelerada: un minuto pasa en menos de medio segundo.</p>
+            <button type="button" id="pausa" aria-pressed="false">Pause demo</button>
+            <p className="nota">Sped-up demo: one minute passes in under half a second.</p>
           </div>
         </div>
       </section>
 
       <section className="franja">
         <div className="ancho">
-          <h2>Cómo funciona</h2>
+          <h2>How it works</h2>
           <ol className="rejilla">
-            <li className="tarjeta"><span className="paso">1</span><h3>Se aparta un máximo</h3><p>Quien paga ve la tarifa y el tope antes de aceptar, y confirma con huella o rostro.</p></li>
-            <li className="tarjeta"><span className="paso">2</span><h3>Corre el taxímetro</h3><p>El monto sube por intervalos completos. Se puede pausar, y si el teléfono deja de responder, se pausa solo.</p></li>
-            <li className="tarjeta"><span className="paso">3</span><h3>Se cobra y se devuelve</h3><p>Al terminar, quien cobra recibe lo usado y el resto vuelve a quien pagó.</p></li>
+            <li className="tarjeta"><span className="paso">1</span><h3>A maximum is set aside</h3><p>The payer sees the rate and the cap before accepting, and confirms with fingerprint or face.</p></li>
+            <li className="tarjeta"><span className="paso">2</span><h3>The meter runs</h3><p>The amount goes up in full intervals. It can be paused, and if the phone stops responding, it pauses itself.</p></li>
+            <li className="tarjeta"><span className="paso">3</span><h3>Charge and return</h3><p>At the end, the payee gets what was used and the rest goes back to the payer.</p></li>
           </ol>
         </div>
       </section>
 
       <section className="franja">
         <div className="ancho">
-          <h2>Para qué sirve</h2>
+          <h2>What it is for</h2>
           <ul className="rejilla">
             {CASES.map(([name, text]) => <li className="tarjeta" key={name}><h3>{name}</h3><p>{text}</p></li>)}
           </ul>
@@ -75,19 +75,19 @@ export function Landing() {
 
       <section className="franja">
         <div className="ancho">
-          <h2>Elegí tu camino</h2>
+          <h2>Pick your path</h2>
           <div className="rejilla">
             <div className="tarjeta">
-              <h3>Quiero cobrar</h3>
-              <p>Entrá con tu huella o rostro, creá una sesión, compartí el link y mirá lo cobrado, sin programar. Con dinero de prueba.</p>
-              <a className="boton" href="/app/">Empezar a cobrar</a>
+              <h3>I want to charge</h3>
+              <p>Sign in with fingerprint or face, create a session, share the link and watch what you earn, no code needed. With test money.</p>
+              <a className="boton" href="/app/">Start charging</a>
             </div>
             <div className="tarjeta">
-              <h3>Quiero integrarlo</h3>
-              <p>API con llaves por proyecto y webhooks, o el SDK en tu propio servidor. Código abierto.</p>
+              <h3>I want to integrate it</h3>
+              <p>A REST API with per-project keys and webhooks, or the SDK on your own server. Open source.</p>
               <div className="botones">
-                <a className="boton" href="/docs/inicio/">Leer el inicio rápido</a>
-                <a className="boton claro" href="/dashboard/">Abrir el panel</a>
+                <a className="boton" href="/docs/inicio/">Read the quickstart</a>
+                <a className="boton claro" href="/dashboard/">Open the dashboard</a>
               </div>
             </div>
           </div>
@@ -96,15 +96,15 @@ export function Landing() {
 
       <section className="franja">
         <div className="ancho">
-          <h2>Precios</h2>
-          <p>En esta versión de prueba no se cobra nada.</p>
-          <p>La comisión de plataforma sale de lo que recibe quien cobra: por defecto 0 %, con un tope de 10 % fijado en el contrato, y visible antes de aceptar.</p>
+          <h2>Pricing</h2>
+          <p>Nothing real is charged in this test version.</p>
+          <p>The platform fee comes out of what the payee receives: 0% by default (2.5% on this site), capped at 10% by the contract, and shown before accepting.</p>
         </div>
       </section>
 
       <section className="franja">
         <div className="ancho">
-          <h2>Preguntas frecuentes</h2>
+          <h2>FAQ</h2>
           {FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
         </div>
       </section>

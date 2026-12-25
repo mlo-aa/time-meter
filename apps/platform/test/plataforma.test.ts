@@ -10,7 +10,7 @@ import { createApi } from "../server/api.ts";
 import { sha256 } from "../server/auth.ts";
 import type { Passkey } from "../server/chain.ts";
 import { loadConfig } from "../server/config.ts";
-import { migrate, openDb, type Db } from "../server/db.ts";
+import { migrate, openDb, type Db, poolOptions } from "../server/db.ts";
 import { rateLimit } from "../server/ratelimit.ts";
 
 const config = loadConfig({});
@@ -52,7 +52,7 @@ async function signIn(key = Keypair.random()) {
 }
 
 test("mainnet está bloqueado y la base embebida no sirve fuera de localhost", () => {
-  assert.throws(() => loadConfig({ STELLAR_NETWORK: "mainnet" }), /bloqueada/);
+  assert.throws(() => loadConfig({ STELLAR_NETWORK: "mainnet" }), /blocked/);
   assert.throws(() => loadConfig({ PUBLIC_URL: "http://ejemplo.com" }), /https/);
   assert.throws(() => loadConfig({ PUBLIC_URL: "https://ejemplo.com" }), /DATABASE_URL/);
 });
@@ -154,6 +154,17 @@ test("sin sesión, desde otro origen o tras salir no se puede", async () => {
   assert.equal((await call("/api/projects", { cookie, body, origin: "https://otro.example" })).status, 403);
   assert.equal((await call("/api/auth/logout", { cookie, method: "POST" })).status, 204);
   assert.equal((await call("/api/me", { cookie })).status, 401);
+});
+
+test("con certificado de Postgres se verifica el servidor; sin él, la URL queda igual", () => {
+  const url = "postgres://u:p@db.example:5432/app?sslmode=no-verify&application_name=tm";
+  assert.deepEqual(poolOptions(url), { connectionString: url });
+  assert.deepEqual(poolOptions(url, "  "), { connectionString: url });
+  const pem = "-----BEGIN CERTIFICATE-----\\nAAAA\\n-----END CERTIFICATE-----";
+  const checked = poolOptions(url, pem);
+  assert.equal(checked.connectionString, "postgres://u:p@db.example:5432/app?application_name=tm");
+  assert.deepEqual(checked.ssl, { ca: pem.replaceAll("\\n", "\n"), rejectUnauthorized: true });
+  assert.throws(() => poolOptions(url, "/no/existe.crt"), /ENOENT/);
 });
 
 test("límite de pedidos", async () => {

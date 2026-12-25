@@ -11,7 +11,7 @@ await serve({
   onStateChange: (s) => {
     if (s.state === "running") encendidos.add(s.sessionId);
     else encendidos.delete(s.sessionId);
-    console.log(`proyector ${s.sessionId}: ${encendidos.has(s.sessionId) ? "encendido" : "apagado"}`);
+    console.log(`projector ${s.sessionId}: ${encendidos.has(s.sessionId) ? "on" : "off"}`);
   },
   routes: (meter, payee) => ({
     "GET /api/config": async () => ({ payee }),

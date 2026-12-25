@@ -113,8 +113,11 @@ No hay ninguno: solo `console.error`. Mínimo, con alerta a una persona:
 5. La demo (`web/`) y `examples/` tienen la red escrita a mano: que sigan siendo solo Testnet.
 6. API: `Idempotency-Key` al crear sesiones y reenvío manual de webhooks.
 7. Topes por sesión, por cuenta y por día mientras el volumen sea bajo.
-8. Conexión a Postgres verificada con el certificado del proveedor: el despliegue de Testnet usa
-   `sslmode=no-verify` (cifrada, sin comprobar el servidor).
+8. Conexión a Postgres verificada con el certificado del proveedor. El soporte ya está: definir
+   `DATABASE_CA_CERT` (el PEM o la ruta a un archivo; en Supabase se descarga en
+   Database Settings → SSL Configuration). Con la variable, se comprueban la cadena y el nombre del
+   servidor y se ignoran los parámetros `ssl*` de `DATABASE_URL`. El despliegue de Testnet todavía
+   usa `sslmode=no-verify` (cifrada, sin comprobar el servidor) hasta que se cargue la variable.
 
 ## 8. Lo que no está probado ni en Testnet
 

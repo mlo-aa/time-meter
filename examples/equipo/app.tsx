@@ -21,19 +21,19 @@ function Mostrador({ sessionUrl }: { sessionUrl: string }) {
 
   return (
     <aside>
-      <p><strong>Proyector: {encendido ? "encendido" : "apagado"}</strong></p>
-      <p>Mostrador (lado del cobrador):</p>
-      <button onClick={order("cortar")}>Cortar</button>
-      <button onClick={order("reactivar")}>Reactivar</button>
-      <button onClick={order("recibir")}>Recibir equipo</button>
+      <p><strong>Projector: {encendido ? "on" : "off"}</strong></p>
+      <p>Front desk (payee side):</p>
+      <button onClick={order("cortar")}>Cut off</button>
+      <button onClick={order("reactivar")}>Resume</button>
+      <button onClick={order("recibir")}>Take equipment back</button>
       <p role="alert">{error}</p>
     </aside>
   );
 }
 
 mount({
-  title: "Alquiler de proyector",
-  action: "Alquilar (máximo 10 minutos)",
+  title: "Projector rental",
+  action: "Rent (10 minutes max)",
   maxRatePerHour: "12.00",
   children: (url) => <Mostrador sessionUrl={url} />,
 });

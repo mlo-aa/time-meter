@@ -16,7 +16,7 @@ export function rpcChain(rpcUrl = RPC_URL): ClientChain {
         fee: BASE_FEE, networkPassphrase: PASSPHRASE,
       }).addOperation(op).setTimeout(120).build();
       const sim = await server.simulateTransaction(tx);
-      if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(`Simulación fallida: ${sim.error}`);
+      if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(`Simulation failed: ${sim.error}`);
       return { result: scValToNative(sim.result!.retval), auth: sim.result!.auth };
     },
     latestLedger: async () => (await server.getLatestLedger()).sequence,
@@ -24,7 +24,7 @@ export function rpcChain(rpcUrl = RPC_URL): ClientChain {
 }
 
 export const hostFunctionOf = (op: xdr.Operation): xdr.HostFunction => {
-  if (op.body.type !== "invokeHostFunction") throw new Error("Operación inesperada");
+  if (op.body.type !== "invokeHostFunction") throw new Error("Unexpected operation");
   return op.body.invokeHostFunctionOp.hostFunction;
 };
 export { Operation };

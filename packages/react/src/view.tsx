@@ -43,13 +43,13 @@ export function clock(ms: number) {
 export const waitMinutes = (ledgers: number) => Math.max(1, Math.ceil((ledgers * 5) / 60));
 
 const LABEL: Record<State, string> = {
-  created: "Sin depósito", funded: "Lista para empezar", running: "Corriendo", paused: "En pausa",
-  closing: "Cerrando…", settled: "Liquidada", refunded: "Reembolsada", expired: "Vencida",
+  created: "No deposit", funded: "Ready to start", running: "Running", paused: "Paused",
+  closing: "Closing…", settled: "Settled", refunded: "Refunded", expired: "Expired",
 };
 const PAUSE = {
-  payer: "", payee: "Pausada por el cobrador.",
-  missed_heartbeat: "Se pausó porque faltó una firma.",
-  server_restart: "Se pausó porque el servidor se reinició.",
+  payer: "", payee: "Paused by the payee.",
+  missed_heartbeat: "Paused because a signature was missing.",
+  server_restart: "Paused because the server restarted.",
 } as const;
 
 const CSS = `
@@ -74,7 +74,7 @@ export function TimeMeterView(p: ViewProps) {
     return (
       <section className={`tm ${p.className ?? ""}`}>
         <style>{CSS}</style>
-        <p className="tm-state" role="status">{p.message ?? "Cargando…"}</p>
+        <p className="tm-state" role="status">{p.message ?? "Loading…"}</p>
       </section>
     );
   }
@@ -96,41 +96,41 @@ export function TimeMeterView(p: ViewProps) {
     <section className={`tm ${p.className ?? ""}`}>
       <style>{CSS}</style>
       <p className="tm-state" role="status">
-        {p.unreachable && !final ? "El cobrador no responde" : LABEL[s.state]}
+        {p.unreachable && !final ? "The payee is not responding" : LABEL[s.state]}
       </p>
       <p className="tm-amount">{money(final ? charged : p.total)} <small>USDC</small></p>
       <p className="tm-time">{clock(final ? s.runningMs : p.runningMs)}</p>
       <dl>
-        <dt>Tarifa</dt><dd>{money(terms.ratePerHour)} USDC/h</dd>
-        {final && <><dt>Cobrado</dt><dd>{money(charged)} USDC</dd></>}
-        <dt>{final ? "Devuelto" : "Depósito"}</dt><dd>{money(final ? deposit - charged : deposit)} USDC</dd>
+        <dt>Rate</dt><dd>{money(terms.ratePerHour)} USDC/h</dd>
+        {final && <><dt>Charged</dt><dd>{money(charged)} USDC</dd></>}
+        <dt>{final ? "Returned" : "Deposit"}</dt><dd>{money(final ? deposit - charged : deposit)} USDC</dd>
       </dl>
 
       {unconfirmed && (
-        <p className="tm-note">Tu depósito pudo haber salido, pero el cobrador no lo confirmó.</p>
+        <p className="tm-note">Your deposit may have been sent, but the payee did not confirm it.</p>
       )}
       {s.state === "created" && p.refund.step === "idle" && (
         <>
           <button type="button" className="tm-main" disabled={offline} onClick={p.onDeposit}>
-            {unconfirmed ? "Reintentar la confirmación" : `Depositar ${money(deposit)} USDC`}
+            {unconfirmed ? "Retry the confirmation" : `Deposit ${money(deposit)} USDC`}
           </button>
           <p className="tm-note">
-            Se cobra cada {s.granularitySec} s completos ({money(interval)} USDC). Lo que no usés vuelve a tu wallet.
+            Charged every full {s.granularitySec} s ({money(interval)} USDC). What you do not use goes back to your wallet.
           </p>
         </>
       )}
       {p.controllable && s.state === "funded" && (
-        <button type="button" className="tm-main" disabled={offline} onClick={p.onStart}>Empezar</button>
+        <button type="button" className="tm-main" disabled={offline} onClick={p.onStart}>Start</button>
       )}
       {p.controllable && s.state === "running" && (
-        <button type="button" disabled={offline} onClick={p.onPause}>Pausar</button>
+        <button type="button" disabled={offline} onClick={p.onPause}>Pause</button>
       )}
       {p.controllable && s.state === "paused" && s.pauseReason !== "payee" && (
-        <button type="button" disabled={offline} onClick={p.onResume}>Reanudar</button>
+        <button type="button" disabled={offline} onClick={p.onResume}>Resume</button>
       )}
       {p.controllable && (s.state === "funded" || s.state === "running" || s.state === "paused") && (
         <button type="button" className={s.state === "funded" ? undefined : "tm-main"} disabled={offline} onClick={p.onStop}>
-          Terminar
+          Stop
         </button>
       )}
       {s.pauseReason && PAUSE[s.pauseReason] && <p className="tm-note">{PAUSE[s.pauseReason]}</p>}
@@ -139,13 +139,13 @@ export function TimeMeterView(p: ViewProps) {
         <div className="tm-recover">
           {p.refund.step === "idle" && (
             <>
-              <button type="button" disabled={p.busy} onClick={p.onStartRefund}>Recuperar mi depósito</button>
+              <button type="button" disabled={p.busy} onClick={p.onStartRefund}>Recover my deposit</button>
               <p className="tm-note">
-                Usalo si el cobrador no responde. Son dos confirmaciones con tu passkey y entre ellas hay que
-                esperar aproximadamente {waitMinutes(s.refundWaitingPeriod)} min.
+                Use this if the payee does not respond. It takes two passkey confirmations, about
+                {" "}{waitMinutes(s.refundWaitingPeriod)} min apart.
                 {p.controllable && !p.unreachable &&
-                  " Si el cobrador responde, «Terminar» te devuelve lo no usado de inmediato."}
-                {" "}Lo que ya firmaste se le puede pagar al cobrador.
+                  " If the payee responds, “Stop” returns the unused amount right away."}
+                {" "}What you already signed can still be paid to the payee.
               </p>
             </>
           )}
@@ -153,10 +153,10 @@ export function TimeMeterView(p: ViewProps) {
             <>
               <button type="button" disabled={p.busy || p.now < p.refund.readyAt} onClick={p.onRefund}>
                 {p.now < p.refund.readyAt
-                  ? `Disponible en ${clock(p.refund.readyAt - p.now)}`
-                  : "Reclamar el depósito"}
+                  ? `Available in ${clock(p.refund.readyAt - p.now)}`
+                  : "Claim the deposit"}
               </button>
-              <p className="tm-note">Pedido enviado. Podés cerrar la página y volver en este mismo navegador.</p>
+              <p className="tm-note">Request sent. You can close the page and come back in this same browser.</p>
             </>
           )}
         </div>
@@ -165,7 +165,7 @@ export function TimeMeterView(p: ViewProps) {
       {s.settlementTx && (
         <p className="tm-note">
           <a href={`https://stellar.expert/explorer/testnet/tx/${s.settlementTx}`} target="_blank" rel="noopener noreferrer">
-            Ver la transacción
+            View the transaction
           </a>
         </p>
       )}

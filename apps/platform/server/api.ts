@@ -30,14 +30,14 @@ export function createApi(options: {
     db.query("insert into audit_log (account_id, action, target, ip) values ($1, $2, $3, $4)",
       [account, action, target, ip]);
 
-  const tooMany = () => new HttpError(429, "demasiados_pedidos", "Demasiados pedidos; esperá un minuto");
+  const tooMany = () => new HttpError(429, "demasiados_pedidos", "Too many requests; wait a minute");
   const json = async (request: Request) => {
     const text = await request.text();
     try {
       const value = JSON.parse(text || "{}");
       if (value && typeof value === "object" && !Array.isArray(value)) return value;
     } catch {}
-    throw new HttpError(400, "json_invalido", "El pedido no es JSON válido");
+    throw new HttpError(400, "json_invalido", "The request is not valid JSON");
   };
 
   /** /api/v1: la llave decide el proyecto; nada de lo que mande el pedido puede cambiarlo. */
@@ -45,7 +45,7 @@ export function createApi(options: {
     if (!allow(`v1ip:${ip}`, 300)) throw tooMany();
     const key = /^Bearer (tm_test_[A-Za-z0-9_-]{43})$/.exec(request.headers.get("authorization") ?? "")?.[1];
     const caller = key ? await projects.authenticate(key) : null;
-    if (!caller) throw new HttpError(401, "llave_invalida", "Falta una llave de API válida");
+    if (!caller) throw new HttpError(401, "llave_invalida", "A valid API key is required");
     if (!allow(`v1:${caller.projectId}`, 120)) throw tooMany();
     const method = request.method;
     if (pathname === "/api/v1/sessions") {
@@ -82,7 +82,7 @@ export function createApi(options: {
     // Las pantallas se refrescan solas y varias personas pueden compartir IP: leer tiene más margen.
     const [bucket, max] = signingIn ? ["auth", 20] as const : method === "GET" ? ["read", 600] as const : ["api", 120] as const;
     if (!allow(`${bucket}:${ip}`, max)) {
-      throw new HttpError(429, "demasiados_pedidos", "Demasiados pedidos; esperá un minuto");
+      throw new HttpError(429, "demasiados_pedidos", "Too many requests; wait a minute");
     }
     const session = new RegExp(`(?:^|;\\s*)${COOKIE}=([A-Za-z0-9_-]+)`).exec(request.headers.get("cookie") ?? "")?.[1];
     const body = () => json(request);
@@ -105,7 +105,7 @@ export function createApi(options: {
 
     // Reconectar desde otro dispositivo pasa antes de tener sesión. Son datos públicos de la red.
     if (method === "POST" && (pathname === "/api/wallets" || pathname === "/api/wallets/lookup")) {
-      if (!allow(`wallets:${ip}`, 30)) throw new HttpError(429, "demasiados_pedidos", "Demasiados pedidos; esperá un minuto");
+      if (!allow(`wallets:${ip}`, 30)) throw new HttpError(429, "demasiados_pedidos", "Too many requests; wait a minute");
       if (pathname.endsWith("lookup")) return Response.json(await options.wallets.lookup(await body()));
       await options.wallets.register(await body());
       return new Response(null, { status: 204 });
@@ -116,7 +116,7 @@ export function createApi(options: {
     if (method === "GET" && shared) return Response.json(await sessions.info(shared[1]));
     // Crear una wallet pasa por el relayer de Testnet, que no admite llamadas del navegador.
     if (method === "POST" && pathname === "/api/relayer") {
-      if (!allow(`relayer:${ip}`, 10)) throw new HttpError(429, "demasiados_pedidos", "Demasiados pedidos; esperá un minuto");
+      if (!allow(`relayer:${ip}`, 10)) throw new HttpError(429, "demasiados_pedidos", "Too many requests; wait a minute");
       const text = await request.text();
       if (text.length > 32_000) throw new HttpError(413, "muy_grande", "Pedido demasiado grande");
       const response = await relay(config.relayerUrl, {
@@ -127,7 +127,7 @@ export function createApi(options: {
     }
 
     const account: Account | null = await auth.account(session);
-    if (!account) throw new HttpError(401, "sin_sesion", "Iniciá sesión");
+    if (!account) throw new HttpError(401, "sin_sesion", "Sign in first");
 
     if (method === "POST" && pathname === "/api/auth/logout") {
       await auth.logout(session!);
@@ -140,7 +140,7 @@ export function createApi(options: {
     // Los cobros de /app: los de la cuenta, sin proyecto.
     const mine = { accountId: account.id, projectId: null };
     if (method === "GET" && pathname === "/api/admin/summary") {
-      if (!auth.isAdmin(account)) throw new HttpError(403, "solo_admin", "Esta vista es solo para el equipo de Time Meter");
+      if (!auth.isAdmin(account)) throw new HttpError(403, "solo_admin", "This view is only for the Time Meter team");
       return Response.json(await adminSummary(db));
     }
     if (method === "GET" && pathname === "/api/sessions.csv") {

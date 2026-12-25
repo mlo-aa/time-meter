@@ -58,7 +58,7 @@ export function stellarChain(options: {
       fee: BASE_FEE, networkPassphrase: PASSPHRASE,
     }).addOperation(op).setTimeout(60).build();
     const sim = await server.simulateTransaction(tx);
-    if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(`Simulación fallida: ${sim.error}`);
+    if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(`Simulation failed: ${sim.error}`);
     return sim.result!.retval;
   };
 
@@ -68,14 +68,14 @@ export function stellarChain(options: {
     const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
       .addOperation(op).setTimeout(120).build();
     const sim = await server.simulateTransaction(tx);
-    if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(`Transacción rechazada: ${sim.error}`);
+    if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(`Transaction rejected: ${sim.error}`);
     const prepared = rpc.assembleTransaction(tx, sim).build();
-    if (Number(prepared.fee) > maxFeeStroops) throw new Error(`Comisión ${prepared.fee} sobre el tope`);
+    if (Number(prepared.fee) > maxFeeStroops) throw new Error(`Fee ${prepared.fee} is above the limit`);
     prepared.sign(source);
     const sent = await server.sendTransaction(prepared);
-    if (sent.status !== "PENDING") throw new Error(`Envío rechazado: ${sent.status}`);
+    if (sent.status !== "PENDING") throw new Error(`Submission rejected: ${sent.status}`);
     const done = await server.pollTransaction(sent.hash, { attempts: 30 });
-    if (done.status !== "SUCCESS") throw new Error(`Transacción ${done.status}: ${sent.hash}`);
+    if (done.status !== "SUCCESS") throw new Error(`Transaction ${done.status}: ${sent.hash}`);
     return sent.hash;
   });
   // La cuenta operadora es la fuente de la transacción: eso satisface su autorización.

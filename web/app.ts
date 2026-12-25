@@ -36,13 +36,13 @@ const kit = new SmartAccountKit({
 create.onclick = async () => {
   create.disabled = true;
   try {
-    log("Creando la passkey y la smart wallet…");
-    const made = await kit.createWallet("Time Meter prueba", `prueba ${new Date().toLocaleTimeString()}`, { autoSubmit: true });
-    if (!made.submitResult?.success) throw new Error(String(made.submitResult?.error ?? "No se desplegó la wallet"));
-    log(`Wallet creada: ${link("contract", made.contractId)}`, "ok");
-    log("Poniendo 10 USDC de prueba (tarda unos 30 s)…");
+    log("Creating the passkey and smart wallet…");
+    const made = await kit.createWallet("Time Meter demo", `demo ${new Date().toLocaleTimeString()}`, { autoSubmit: true });
+    if (!made.submitResult?.success) throw new Error(String(made.submitResult?.error ?? "The wallet was not deployed"));
+    log(`Wallet created: ${link("contract", made.contractId)}`, "ok");
+    log("Adding 10 test USDC (about 30 s)…");
     await fundWallet(made.contractId, 10);
-    log("Wallet con 10 USDC.", "ok");
+    log("Wallet has 10 USDC.", "ok");
     open.disabled = false;
   } catch (error) {
     fail(error);
@@ -53,9 +53,9 @@ create.onclick = async () => {
 open.onclick = async () => {
   open.disabled = true;
   try {
-    log("Creando la sesión (1 USDC cada 10 s, máximo 6)…");
+    log("Creating the session (1 USDC every 10 s, 6 max)…");
     const response = await fetch("/time/demo", { method: "POST" });
-    if (!response.ok) throw new Error(`El servidor respondió ${response.status}`);
+    if (!response.ok) throw new Error(`The server answered ${response.status}`);
     const { url, payee } = await response.json();
     let shown = 0;
     let stopping = false;
@@ -65,26 +65,26 @@ open.onclick = async () => {
       onUpdate: (session) => {
         while (shown < session.signedIntervals) {
           shown++;
-          log(`Latido ${shown} firmado sin passkey (acumulado ${formatUnits(BigInt(session.signedAmount))} USDC)`, "ok");
+          log(`Heartbeat ${shown} signed without passkey (total ${formatUnits(BigInt(session.signedAmount))} USDC)`, "ok");
         }
         if (shown >= 2 && !stopping) void finish();
       },
     });
-    log("Confirmá con huella o rostro para abrir el canal…");
+    log("Confirm with fingerprint or face to open the channel…");
     const run = await client.join(url);
-    log(`Canal abierto con 6 USDC: ${link("contract", run.channel)}`, "ok");
+    log(`Channel open with 6 USDC: ${link("contract", run.channel)}`, "ok");
     await run.start();
-    log("Reloj corriendo. Dejá la pantalla encendida unos 25 s.");
+    log("Clock running. Keep the screen on for about 25 s.");
 
     async function finish() {
       stopping = true;
       try {
         const end = await run.stop();
-        log(`Sesión ${end.state === "settled" ? "liquidada" : end.state}: ${link("tx", end.settlementTx!)}`, "ok");
+        log(`Session ${end.state}: ${link("tx", end.settlementTx!)}`, "ok");
         const wallet = await usdcOf(kit.contractId!);
         const { usdc } = await (await fetch("/time/demo/payee")).json();
-        log(`Saldos: tu wallet ${wallet} USDC · cobrador ${usdc} USDC`, "ok");
-        log("Prueba completa ✔", "ok");
+        log(`Balances: your wallet ${wallet} USDC · payee ${usdc} USDC`, "ok");
+        log("Demo complete ✔", "ok");
       } catch (error) {
         fail(error);
       }
@@ -99,4 +99,4 @@ open.onclick = async () => {
 void fetch("/time/demo/payee").catch(() => {});
 
 window.addEventListener("unhandledrejection", (e) => fail(e.reason));
-log(`Listo en ${escape(location.hostname)}. Passkeys: ${window.PublicKeyCredential ? "disponibles" : "NO disponibles"}. Buffer global: ${"Buffer" in globalThis ? "sí" : "no"}.`);
+log(`Ready on ${escape(location.hostname)}. Passkeys: ${window.PublicKeyCredential ? "available" : "NOT available"}.`);
