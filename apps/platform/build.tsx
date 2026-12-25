@@ -6,7 +6,7 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DocPage, href } from "./site/docs/layout.tsx";
 import { DOCS } from "./site/docs/pages.tsx";
-import { Landing, Soon } from "./site/landing.tsx";
+import { Landing } from "./site/landing.tsx";
 import { Page } from "./site/layout.tsx";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -29,7 +29,7 @@ const shell = (title: string, script: string) => (
 page("/app/", shell("Cobrar con Time Meter", "/app.js"));
 page("/s/", shell("Pagar con Time Meter", "/pay.js"));
 page("/r/", shell("Recibo de Time Meter", "/pay.js"));
-page("/dashboard/", <Soon title="Panel para integradores" text="Proyectos, llaves de API, sesiones, ingresos y webhooks." />);
+page("/dashboard/", shell("Panel de Time Meter para integradores", "/dashboard.js"));
 for (const doc of DOCS) page(href(doc.slug), <DocPage doc={doc} />);
 
 const decode: Record<string, string> = { "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#x27;": "'", "&amp;": "&" };
@@ -54,7 +54,7 @@ for (const [family, weights] of [["bricolage-grotesque", [400, 500, 700, 800]], 
   cpSync(`${from}/LICENSE`, `${out}/fonts/${family}-LICENSE.txt`);
 }
 await build({
-  entryPoints: ["landing.ts", "docs.ts", "preview.tsx", "app.tsx", "pay.tsx"].map((f) => `${root}client/${f}`),
+  entryPoints: ["landing.ts", "docs.ts", "preview.tsx", "app.tsx", "pay.tsx", "dashboard.tsx"].map((f) => `${root}client/${f}`),
   // Lo pesado (wallet y Stellar) se descarga solo cuando hace falta.
   outdir: out, bundle: true, splitting: true, format: "esm", platform: "browser", target: "es2022", minify: true,
   jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' },

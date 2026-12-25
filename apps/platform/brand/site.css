@@ -125,3 +125,12 @@ button:disabled{opacity:.5;cursor:default}
   .historial td:first-child{display:block;text-align:left}
   .historial td:first-child::before{content:none}
 }
+/* panel de integradores */
+.bloque{margin:2.5rem 0}
+.bloque h2{margin-bottom:.6rem}
+.encabezado h2{margin:0}
+.angosto.izquierda,.bloque.angosto{margin-inline:0}
+.secreto{user-select:all}
+.bloque .aviso{margin:0 0 1rem}
+.bloque .formulario+.aviso{margin-top:1rem}
+button.enlace{font:inherit;background:none;border:0;text-decoration:underline;cursor:pointer;padding:.2rem 0;color:inherit}

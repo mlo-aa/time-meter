@@ -2,7 +2,6 @@
 // acá están los permisos, los nombres y lo que se muestra.
 import { feeOf, formatUnits, isFinal, parseUnits, validateTerms, type Descriptor } from "@time-meter/protocol";
 import type { Meter } from "@time-meter/server";
-import type { Account } from "./auth.ts";
 import type { Db } from "./db.ts";
 import { HttpError } from "./errors.ts";
 
@@ -35,38 +34,48 @@ interface Row {
   name: string;
 }
 
+/** Quién mira: la cuenta, y si es por un proyecto, cuál. Sin proyecto son los cobros de /app. */
+export interface Scope {
+  accountId: string;
+  projectId: string | null;
+}
+
+export function toView(origin: string, row: Row, d: Descriptor): SessionView {
+  const total = BigInt(d.settledAmount ?? d.signedAmount);
+  const fee = feeOf(total, d.feeBps);
+  return {
+    id: row.id, name: row.name, url: `${origin}/s/${row.id}`, state: d.state, pauseReason: d.pauseReason,
+    payee: d.payee, ratePerHour: d.ratePerHour, deposit: d.deposit, feeBps: d.feeBps,
+    maxDurationSec: d.maxDurationSec, granularitySec: d.granularitySec, runningMs: d.runningMs,
+    total: total.toString(), fee: fee.toString(), net: (total - fee).toString(),
+    returned: isFinal(d.state) && d.channel ? (BigInt(d.deposit) - total).toString() : null,
+    tx: d.settlementTx, createdAt: d.createdAt, endedAt: d.endedAt,
+  };
+}
+
 const invalid = (message: string) => new HttpError(400, "dato_invalido", message);
 const ACTIONS = ["pause", "resume", "close"] as const;
 
 export function createSessions(db: Db, meter: Meter, origin: string) {
-  async function view(row: Row): Promise<SessionView> {
-    const d = await meter.get(row.id);
-    const total = BigInt(d.settledAmount ?? d.signedAmount);
-    const fee = feeOf(total, d.feeBps);
-    return {
-      id: row.id, name: row.name, url: `${origin}/s/${row.id}`, state: d.state, pauseReason: d.pauseReason,
-      payee: d.payee, ratePerHour: d.ratePerHour, deposit: d.deposit, feeBps: d.feeBps,
-      maxDurationSec: d.maxDurationSec, granularitySec: d.granularitySec, runningMs: d.runningMs,
-      total: total.toString(), fee: fee.toString(), net: (total - fee).toString(),
-      returned: isFinal(d.state) && d.channel ? (BigInt(d.deposit) - total).toString() : null,
-      tx: d.settlementTx, createdAt: d.createdAt, endedAt: d.endedAt,
-    };
-  }
-  async function own(accountId: string, id: string) {
+  const view = async (row: Row) => toView(origin, row, await meter.get(row.id));
+  // Todo filtra por cuenta y por proyecto: lo ajeno responde "no existe".
+  const WHERE = "account_id = $1 and project_id is not distinct from $2::uuid";
+  async function own(scope: Scope, id: string) {
     const [row] = await db.query<Row>(
-      "select id, name from meter_sessions where id = $1 and account_id = $2", [id, accountId]);
+      `select id, name from meter_sessions where ${WHERE} and id = $3`, [scope.accountId, scope.projectId, id]);
     if (!row) throw new HttpError(404, "no_existe", "No existe");
     return row;
   }
-  const list = async (accountId: string) => Promise.all((await db.query<Row>(
-    "select id, name from meter_sessions where account_id = $1 order by created_at desc limit 200",
-    [accountId])).map(view));
+  const list = async (scope: Scope, limit = 200) => Promise.all((await db.query<Row>(
+    `select id, name from meter_sessions where ${WHERE} order by created_at desc limit $3`,
+    [scope.accountId, scope.projectId, limit])).map(view));
 
   return {
     list,
-    get: async (accountId: string, id: string) => view(await own(accountId, id)),
+    get: async (scope: Scope, id: string) => view(await own(scope, id)),
 
-    async create(account: Account, input: { name?: unknown; rate?: unknown; minutes?: unknown; granularitySec?: unknown }) {
+    async create(scope: Scope, payee: string,
+      input: { name?: unknown; rate?: unknown; minutes?: unknown; granularitySec?: unknown }) {
       const name = typeof input.name === "string" ? input.name.trim() : "";
       if (name.length < 1 || name.length > 60) throw invalid("El nombre va de 1 a 60 letras");
       const rate = String(input.rate).replace(",", ".");
@@ -84,21 +93,21 @@ export function createSessions(db: Db, meter: Meter, origin: string) {
       } catch (error) {
         throw invalid((error as Error).message);
       }
-      // La plata va a la wallet con la que se inició sesión, nunca a otra que mande el navegador.
+      // Quién cobra lo decide el servidor (la cuenta o el proyecto), nunca este pedido.
       const { id } = await meter.createSession({
-        payee: account.address, ratePerHour: rate, granularitySec, maxDurationSec: terms.maxDurationSec,
+        payee, ratePerHour: rate, granularitySec, maxDurationSec: terms.maxDurationSec,
       }).catch(() => {
         throw new HttpError(409, "wallet_sin_usdc",
           "No pudimos comprobar que tu wallet pueda recibir USDC. Si usás una cuenta G…, agregá USDC en tu wallet y probá de nuevo.");
       });
-      await db.query("insert into meter_sessions (id, account_id, name) values ($1, $2, $3)",
-        [id, account.id, name]);
+      await db.query("insert into meter_sessions (id, account_id, project_id, name) values ($1, $2, $3, $4)",
+        [id, scope.accountId, scope.projectId, name]);
       return view({ id, name });
     },
 
     /** `close` corta y cobra; en una sesión sin abrir, desactiva el link. */
-    async act(accountId: string, id: string, action: string) {
-      const row = await own(accountId, id);
+    async act(scope: Scope, id: string, action: string) {
+      const row = await own(scope, id);
       if (!ACTIONS.includes(action as never)) throw new HttpError(404, "no_existe", "Acción desconocida");
       try {
         await meter[action as (typeof ACTIONS)[number]](id);
@@ -117,14 +126,14 @@ export function createSessions(db: Db, meter: Meter, origin: string) {
       return view(row);
     },
 
-    async csv(accountId: string) {
+    async csv(scope: Scope) {
       // Comillas siempre; un apóstrofo evita que una planilla ejecute el texto como fórmula.
       const cell = (value: unknown) => {
         const text = String(value ?? "");
         return `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
       };
       const usdc = (units: string | null) => (units === null ? "" : formatUnits(BigInt(units)));
-      const rows = (await list(accountId)).filter((s) => isFinal(s.state)).map((s) => [
+      const rows = (await list(scope)).filter((s) => isFinal(s.state)).map((s) => [
         s.name, new Date(s.createdAt).toISOString(), s.state, Math.floor(s.runningMs / 1000),
         usdc(s.total), usdc(s.fee), usdc(s.net), usdc(s.returned), s.tx,
       ]);

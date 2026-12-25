@@ -9,30 +9,41 @@ import { createApi } from "./api.ts";
 import { stellarPasskeys, stellarTransactions } from "./chain.ts";
 import { loadConfig } from "./config.ts";
 import { migrate, openDb } from "./db.ts";
+import { createEvents, type Events } from "./events.ts";
 import { rateLimit } from "./ratelimit.ts";
 import { masterKey, operatorKey } from "./secrets.ts";
 import { createSessions } from "./sessions.ts";
 import { dbStore } from "./store.ts";
 import { createWallets } from "./wallets.ts";
+import { webhookPost } from "./webhooks.ts";
 
 const config = loadConfig();
 const db = await openDb(config);
 await migrate(db);
-const operator = await operatorKey(db, masterKey(config));
+const master = masterKey(config);
+const operator = await operatorKey(db, master);
 // En Testnet la cuenta se funda sola (y vuelve a hacerlo tras un reinicio de la red).
 await new rpc.Server(config.rpcUrl).getAccount(operator.publicKey()).catch(async () => {
   const funded = await fetch(`https://friendbot.stellar.org/?addr=${operator.publicKey()}`);
   if (!funded.ok) throw new Error(`Friendbot respondió ${funded.status}`);
 });
+let events: Events | undefined;
 const meter = createMeter({
+  onStateChange: (d) => void events?.changed(d),
   baseUrl: `${config.origin}/time`, operator, store: dbStore(db), corsOrigin: config.origin,
   rpcUrl: config.rpcUrl, createTtlMs: 7 * 24 * 3600_000,
   fee: config.feeRecipient ? { bps: config.feeBps, recipient: config.feeRecipient } : undefined,
   onError: (error) => console.error("medidor:", error),
 });
+events = createEvents({
+  db, meter, origin: config.origin, master,
+  post: webhookPost(["localhost", "127.0.0.1"].includes(new URL(config.origin).hostname)),
+  onError: (error) => console.error("avisos:", error),
+});
 await meter.start();
+events.start();
 const api = createApi({
-  db, config, passkeys: stellarPasskeys(config), sessions: createSessions(db, meter, config.origin),
+  db, config, events, master, passkeys: stellarPasskeys(config), sessions: createSessions(db, meter, config.origin),
   wallets: createWallets(db, config, stellarTransactions(config)),
   onError: (error) => console.error("api:", error),
 });
@@ -85,7 +96,7 @@ createServer(async (req, res) => {
   }
 
   // Las pantallas con datos son una sola página que lee la ruta.
-  const screen = /^\/(app|s|r)(?:\/[A-Za-z0-9_\/-]*)?$/.exec(url.pathname)?.[1];
+  const screen = /^\/(app|s|r|dashboard)(?:\/[A-Za-z0-9_\/-]*)?$/.exec(url.pathname)?.[1];
   if (screen) url.pathname = `/${screen}/index.html`;
   let path = "";
   try {

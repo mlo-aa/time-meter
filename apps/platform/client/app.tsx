@@ -14,6 +14,11 @@ const LABEL: Record<State, string> = {
 };
 
 const newWallet = () => import("./wallet.ts");
+/** A dónde ir después de entrar: solo rutas propias del panel; si no, los cobros. */
+const after = () => {
+  const back = new URLSearchParams(location.search).get("volver") ?? "";
+  return /^\/dashboard(\/[A-Za-z0-9\/-]*)?$/.test(back) ? back : "/app/";
+};
 
 function Login() {
   const { busy, error, run } = useAction();
@@ -21,11 +26,11 @@ function Login() {
     const w = await newWallet();
     const wallet = create ? await w.createWallet("cobrar", `Cobros ${new Date().toLocaleDateString("es-CR")}`) : w.saved("cobrar") ?? await w.connectWallet("cobrar");
     await w.signIn(wallet);
-    location.assign("/app/");
+    location.assign(after());
   });
   const freighter = () => run("Esperando a Freighter…", async () => {
     await (await import("./freighter.ts")).signInWithFreighter();
-    location.assign("/app/");
+    location.assign(after());
   });
   return (
     <div className="angosto">

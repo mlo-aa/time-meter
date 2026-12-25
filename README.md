@@ -38,6 +38,9 @@ no paga más de lo que firmó. Los mensajes, estados y redondeo están en [SPEC.
   historial con CSV.
 - `/s/:id`: quien paga ve tarifa, máximo y comisión antes de aceptar; taxímetro y recuperación.
 - `/r/:id`: recibo compartible.
+- `/dashboard`: proyectos, llaves de API (se muestran una vez y se guardan como hash), sesiones,
+  ingresos y webhooks firmados con reintentos. API en `/api/v1/sessions`.
+- `/dashboard/admin`: volumen y comisiones, solo para las direcciones de `ADMIN_ADDRESSES`.
 
 Variables: `PUBLIC_URL`, `DATABASE_URL` y `MASTER_KEY` (32 bytes en base64) fuera de localhost;
 `FEE_BPS` y `FEE_RECIPIENT` para cobrar comisión. La prueba de punta a punta en navegador es

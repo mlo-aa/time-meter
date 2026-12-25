@@ -1,6 +1,6 @@
 import { depositFor, price, type Terms } from "@time-meter/protocol";
 import { clock, money } from "../../../packages/react/src/view.tsx";
-import { DEMO, Page } from "./layout.tsx";
+import { Page } from "./layout.tsx";
 
 // La demo usa el mismo cálculo que el cobro real: los cuadros se calculan al compilar.
 const TERMS: Terms = { ratePerHour: 200_000_000n, granularitySec: 60, maxDurationSec: 3600 };
@@ -84,8 +84,11 @@ export function Landing() {
             </div>
             <div className="tarjeta">
               <h3>Quiero integrarlo</h3>
-              <p>SDK de servidor y de navegador, y un componente de React. Código abierto.</p>
-              <a className="boton" href="/docs/inicio/">Leer el inicio rápido</a>
+              <p>API con llaves por proyecto y webhooks, o el SDK en tu propio servidor. Código abierto.</p>
+              <div className="botones">
+                <a className="boton" href="/docs/inicio/">Leer el inicio rápido</a>
+                <a className="boton claro" href="/dashboard/">Abrir el panel</a>
+              </div>
             </div>
           </div>
         </div>
@@ -103,23 +106,6 @@ export function Landing() {
         <div className="ancho">
           <h2>Preguntas frecuentes</h2>
           {FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
-        </div>
-      </section>
-    </Page>
-  );
-}
-
-export function Soon(p: { title: string; text: string }) {
-  return (
-    <Page title={`${p.title} · Time Meter`} description={p.text}>
-      <section className="franja">
-        <div className="ancho">
-          <h1>{p.title} <span className="pronto">En construcción</span></h1>
-          <p>{p.text}</p>
-          <div className="botones">
-            <a className="boton" href={DEMO}>Probar la demostración</a>
-            <a className="boton claro" href="/docs/">Ver las docs</a>
-          </div>
         </div>
       </section>
     </Page>

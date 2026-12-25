@@ -9,8 +9,8 @@ import { DOCS } from "./site/docs/pages.tsx";
 
 const BROWSER = process.env.BROWSER_PATH ?? "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
 const BASE = "http://localhost:4173";
-// Las pantallas de /app, /s y /r se capturan en e2e-browser.ts, con sesión real.
-const PAGES = ["/", "/dashboard/", ...DOCS.map((d) => (d.slug ? `/docs/${d.slug}/` : "/docs/"))];
+// Las pantallas de /app, /dashboard, /s y /r se capturan en e2e-browser.ts, con sesión real.
+const PAGES = ["/", ...DOCS.map((d) => (d.slug ? `/docs/${d.slug}/` : "/docs/"))];
 const SIZES = { celular: { width: 390, height: 844, mobile: true }, compu: { width: 1280, height: 800, mobile: false } };
 
 const profile = mkdtempSync(join(tmpdir(), "tm-capturas-"));

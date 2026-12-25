@@ -2,6 +2,9 @@
 // passkey (autenticador virtual), comisión de 2,5 %, y capturas de cada pantalla.
 // Antes: npm run site:build. Levanta su propio servidor con una base temporal.
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,9 +21,24 @@ const shots = join(root, "docs/capturas");
 const temp = mkdtempSync(join(tmpdir(), "tm-e2e-"));
 
 const feeAccount = await newAccount();
+// La cuenta G de Freighter; también es la administradora.
+const gKey = await newAccount();
+
+/** El servidor del integrador: falla el primer aviso para probar el reintento. */
+const hooks: { headers: Record<string, any>; body: string; answered: number }[] = [];
+const receiver = createServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  const answered = hooks.length ? 200 : 500;
+  hooks.push({ headers: req.headers, body, answered });
+  res.writeHead(answered).end();
+});
+await new Promise<void>((resolve) => receiver.listen(0, "127.0.0.1", resolve));
+const hookUrl = `http://localhost:${(receiver.address() as AddressInfo).port}/avisos`;
 const server = spawn(process.execPath, ["--import", "tsx", "apps/platform/server/main.ts"], {
   cwd: root, stdio: ["ignore", "pipe", "pipe"],
-  env: { ...process.env, DATA_DIR: join(temp, "db"), FEE_BPS: "250", FEE_RECIPIENT: feeAccount.publicKey() },
+  env: { ...process.env, DATA_DIR: join(temp, "db"), FEE_BPS: "250", FEE_RECIPIENT: feeAccount.publicKey(),
+    ADMIN_ADDRESSES: gKey.publicKey() },
 });
 let serverLog = "";
 server.stdout.on("data", (d) => (serverLog += d));
@@ -347,7 +365,6 @@ try {
   await untrusted.sees("pueda recibir USDC", 30);
   step("Freighter: sin extensión avisa; una cuenta sin USDC activado no puede crear sesiones");
 
-  const gKey = await newAccount();
   const gPayee = await person("cobrador-freighter");
   await gPayee.freighter(gKey);
   await gPayee.go("/app/");
@@ -367,10 +384,82 @@ try {
   assert.equal(await units(gKey.publicKey()), BigInt(paid.net));
   step(`cobrador con Freighter: cobró ${paid.net} en su cuenta G · tx ${paid.tx}`);
 
+  // Integrador: entra al panel, crea proyecto, webhook y llave, y cobra una sesión por la API.
+  const dev = await person("integrador");
+  await dev.freighter(gKey);
+  await dev.go("/dashboard/");
+  await dev.sees("Entrá para cobrar", 20);
+  await dev.click("Entrar con Freighter");
+  await dev.sees("Todavía no tenés proyectos", 30);
+  await dev.shot("panel-vacio");
+  await dev.run(`(()=>{const f=document.querySelector("form");f.name.value="Coworking";f.requestSubmit()})()`);
+  await dev.sees("Llaves de API", 30);
+  await dev.sees("Sin llaves");
+  await dev.shot("panel-proyecto-vacio");
+  await dev.run(`(()=>{const f=document.querySelector('[aria-label="Webhook"] form');
+    f.url.value=${JSON.stringify(hookUrl)};f.requestSubmit()})()`);
+  await dev.sees("Secreto de firma");
+  const secret = await dev.run(`document.querySelector('[aria-label="Webhook"] .secreto').textContent`) as string;
+  await dev.click("Crear llave");
+  await dev.sees("Tu llave nueva");
+  const key = await dev.run(`document.querySelector('[aria-label="Llaves de API"] .secreto').textContent`) as string;
+  assert.match(secret, /^whsec_/);
+  assert.match(key, /^tm_test_/);
+  step("panel: entrada desde /dashboard, proyecto, webhook y llave");
+
+  const v1 = async (path: string, body?: object) => {
+    const response = await fetch(`${BASE}/api/v1${path}`, {
+      method: body ? "POST" : "GET", headers: { authorization: `Bearer ${key}` }, body: body && JSON.stringify(body),
+    });
+    return { status: response.status, data: await response.json() as any };
+  };
+  const made = await v1("/sessions", { name: "Sala por API", rate: "360", minutes: 2, granularitySec: 10 });
+  assert.equal(made.status, 201);
+  await deposit(made.data.id);
+  await payer.click("Empezar");
+  await payer.sees("Corriendo");
+  await sleep(12_000);
+  assert.equal((await v1(`/sessions/${made.data.id}/pause`, {})).data.state, "paused");
+  await payer.sees("Pausada por el cobrador", 20);
+  assert.equal((await v1(`/sessions/${made.data.id}/resume`, {})).data.state, "running");
+  const closed = await v1(`/sessions/${made.data.id}/close`, {});
+  assert.equal(closed.data.state, "settled");
+  step(`API: crear, pausar, reanudar y cortar · cobrado ${closed.data.total} · tx ${closed.data.tx}`);
+
+  await until("aviso de cobro y reintento", async () => {
+    const delivered = hooks.filter((h) => h.answered === 200).map((h) => JSON.parse(h.body));
+    const retried = delivered.some((e) => e.id === JSON.parse(hooks[0].body).id);
+    return retried && delivered.some((e) => e.type === "session.settled");
+  }, 90);
+  for (const hook of hooks) {
+    const [, t, mac] = /^t=(\d+),v1=(\w+)$/.exec(hook.headers["time-meter-signature"])!;
+    assert.equal(mac, createHmac("sha256", secret).update(`${t}.${hook.body}`).digest("hex"));
+  }
+  const types = [...new Set(hooks.map((h) => JSON.parse(h.body).type))];
+  step(`webhooks: ${hooks.length} envíos firmados, el que falló se reintentó · ${types.join(", ")}`);
+
+  await dev.sees("Sala por API", 20);
+  await dev.sees("Entregado (200)", 20);
+  await dev.sees("Cobrada", 20);
+  await dev.shot("panel-proyecto");
+  await dev.run("window.confirm=()=>true");
+  await dev.click("Revocar");
+  await dev.sees("Revocada", 20);
+  assert.equal((await v1("/sessions")).status, 401);
+  await dev.click("Administración").catch(() => dev.go("/dashboard/admin"));
+  await dev.go("/dashboard/admin");
+  await dev.sees("Últimos 30 días", 20);
+  await dev.sees("API");
+  await dev.shot("panel-admin");
+  await payee.go("/dashboard/admin");
+  await payee.sees("solo para el equipo", 20);
+  step("llave revocada deja de servir; administración solo para la cuenta configurada");
+
   // Esperados: el 401 al entrar sin sesión y el 404 del link inexistente,
   // También el 402 de cada latido: así pide MPP la firma.
   const unexpected = errors.filter((e) => !(e.includes("401") && e.includes("/api/me")) &&
     !(e.startsWith("freighter-sin-usdc") && e.includes("409")) &&
+    !(e.startsWith("integrador") && e.includes("401")) && !(e.includes("403") && e.includes("/api/admin")) &&
     !(e.includes("402") && e.includes("/heartbeat")) &&
     !(e.includes("404") && e.includes("AAAAAAAAAAAAAAAAAAAAAA")));
   console.log(`errores de consola: ${unexpected.length}`);
@@ -383,6 +472,7 @@ try {
 } finally {
   console.log("--- servidor ---\n" + serverLog.split("\n").filter((l) => !/Warning|trace-warnings/.test(l)).slice(-15).join("\n"));
   browsers.forEach((browser) => browser.kill());
+  receiver.close();
   server.kill();
   await sleep(1000);
   rmSync(temp, { recursive: true, force: true });

@@ -3,6 +3,8 @@ import { randomBytes } from "node:crypto";
 import { StrKey } from "@stellar/stellar-sdk";
 import { sha256 } from "./auth.ts";
 import type { Db } from "./db.ts";
+import { seal } from "./secrets.ts";
+import { webhookUrl } from "./webhooks.ts";
 import { HttpError } from "./errors.ts";
 
 const missing = () => new HttpError(404, "no_existe", "No existe");
@@ -11,10 +13,11 @@ const uuid = (value: string) => {
   return value;
 };
 
-export function createProjects(db: Db) {
+export function createProjects(db: Db, secrets: { master: Buffer; local: boolean }) {
   async function own(accountId: string, projectId: string) {
-    const [row] = await db.query<{ id: string; name: string; payee: string }>(
-      "select id, name, payee from projects where id = $1 and account_id = $2", [uuid(projectId), accountId]);
+    const [row] = await db.query<{ id: string; name: string; payee: string; webhookUrl: string | null }>(
+      `select id, name, payee, webhook_url as "webhookUrl" from projects where id = $1 and account_id = $2`,
+      [uuid(projectId), accountId]);
     if (!row) throw missing();
     return row;
   }
@@ -56,12 +59,43 @@ export function createProjects(db: Db) {
         [uuid(keyId), projectId]);
       if (!rows.length) throw missing();
     },
+    /** Guarda la URL con un secreto nuevo, que se muestra solo en esta respuesta. */
+    async setWebhook(accountId: string, projectId: string, input: { url?: unknown }) {
+      await own(accountId, projectId);
+      const url = webhookUrl(input.url, secrets.local);
+      const secret = `whsec_${randomBytes(32).toString("base64url")}`;
+      await db.query("update projects set webhook_url = $2, webhook_secret = $3::jsonb where id = $1",
+        [projectId, url, JSON.stringify(seal(secrets.master, `webhook:${projectId}`, secret))]);
+      return { url, secret };
+    },
+    async removeWebhook(accountId: string, projectId: string) {
+      await own(accountId, projectId);
+      await db.query("update projects set webhook_url = null, webhook_secret = null where id = $1", [projectId]);
+      await db.query("update webhook_events set next_attempt_at = null where project_id = $1", [projectId]);
+    },
+    async income(accountId: string, projectId: string) {
+      await own(accountId, projectId);
+      const [row] = await db.query<{ charged: number; volume: string; fees: string; net: string }>(
+        `select count(*) filter (where last_state = 'settled')::int as charged,
+           coalesce(sum(gross), 0)::text as volume, coalesce(sum(fee), 0)::text as fees,
+           coalesce(sum(gross - fee), 0)::text as net
+         from meter_sessions where project_id = $1`, [projectId]);
+      return row;
+    },
+    async deliveries(accountId: string, projectId: string) {
+      await own(accountId, projectId);
+      return db.query(
+        `select id, type, session_id as "sessionId", created_at as "createdAt", attempts,
+           delivered_at as "deliveredAt", next_attempt_at as "nextAttemptAt",
+           last_status as "status", last_error as "error"
+         from webhook_events where project_id = $1 order by created_at desc limit 50`, [projectId]);
+    },
     async authenticate(key: string) {
-      const [row] = await db.query<{ project_id: string; account_id: string }>(
+      const [row] = await db.query<{ project_id: string; account_id: string; payee: string }>(
         `update api_keys k set last_used_at = now() from projects p
          where k.key_hash = $1 and k.revoked_at is null and p.id = k.project_id
-         returning k.project_id, p.account_id`, [sha256(key).toString("hex")]);
-      return row ? { projectId: row.project_id, accountId: row.account_id } : null;
+         returning k.project_id, p.account_id, p.payee`, [sha256(key).toString("hex")]);
+      return row ? { projectId: row.project_id, accountId: row.account_id, payee: row.payee } : null;
     },
   };
 }

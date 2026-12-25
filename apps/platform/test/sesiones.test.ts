@@ -43,7 +43,7 @@ async function account() {
   const address = Keypair.random().publicKey();
   const [row] = await db.query<{ id: string }>(
     "insert into accounts (address, kind) values ($1, 'wallet') returning id", [address]);
-  return { id: row.id, address, kind: "wallet" as const };
+  return { id: row.id, address, accountId: row.id, projectId: null };
 }
 const input = { name: "Tutoría", rate: "20,00", minutes: 60, granularitySec: 60 };
 
@@ -61,28 +61,28 @@ const rejects = (task: Promise<unknown>, status: number) =>
 
 test("otra cuenta no ve, no controla ni exporta mis sesiones", async () => {
   const [ana, beto] = [await account(), await account()];
-  const mine = await sessions.create(ana, input);
+  const mine = await sessions.create(ana, ana.address, input);
   assert.equal(mine.payee, ana.address);
   assert.equal(mine.url, `${ORIGIN}/s/${mine.id}`);
-  await rejects(sessions.get(beto.id, mine.id), 404);
-  for (const action of ["pause", "resume", "close"]) await rejects(sessions.act(beto.id, mine.id, action), 404);
-  assert.deepEqual(await sessions.list(beto.id), []);
-  assert.ok(!(await sessions.csv(beto.id)).includes("Tutoría"));
+  await rejects(sessions.get(beto, mine.id), 404);
+  for (const action of ["pause", "resume", "close"]) await rejects(sessions.act(beto, mine.id, action), 404);
+  assert.deepEqual(await sessions.list(beto), []);
+  assert.ok(!(await sessions.csv(beto)).includes("Tutoría"));
 });
 
 test("el cobrador no puede mandar la plata a otra cuenta ni datos inválidos", async () => {
   const ana = await account();
-  const created = await sessions.create(ana, { ...input, payee: Keypair.random().publicKey() } as never);
+  const created = await sessions.create(ana, ana.address, { ...input, payee: Keypair.random().publicKey() } as never);
   assert.equal(created.payee, ana.address);
   for (const bad of [{ name: "" }, { rate: "0" }, { rate: "1.234" }, { minutes: 0 }, { minutes: 1.5 }, { granularitySec: 1 }]) {
-    await rejects(sessions.create(ana, { ...input, ...bad }), 400);
+    await rejects(sessions.create(ana, ana.address, { ...input, ...bad }), 400);
   }
 });
 
 test("desactivar el link: nadie puede apartar después", async () => {
   const ana = await account();
-  const { id } = await sessions.create(ana, input);
-  const off = await sessions.act(ana.id, id, "close");
+  const { id } = await sessions.create(ana, ana.address, input);
+  const off = await sessions.act(ana, id, "close");
   assert.equal(off.state, "expired");
   assert.equal(off.returned, null);
   const before = fake.closes.length;
@@ -93,7 +93,7 @@ test("desactivar el link: nadie puede apartar después", async () => {
 
 test("cobro con comisión, una sola vez, y sobrevive a un reinicio", async () => {
   const ana = await account();
-  const { id } = await sessions.create(ana, { ...input, name: "=1+1" });
+  const { id } = await sessions.create(ana, ana.address, { ...input, name: "=1+1" });
   const run = await payer(id);
   await run.start();
   clock.time += 180_000;
@@ -101,18 +101,18 @@ test("cobro con comisión, una sola vez, y sobrevive a un reinicio", async () =>
 
   await db.close();
   await boot();
-  const paused = await sessions.get(ana.id, id);
+  const paused = await sessions.get(ana, id);
   assert.deepEqual([paused.state, paused.pauseReason, paused.total], ["paused", "server_restart", "10000000"]);
 
   const before = fake.closes.length;
   const [first, second] = await Promise.all([
-    sessions.act(ana.id, id, "close"), sessions.act(ana.id, id, "close"),
+    sessions.act(ana, id, "close"), sessions.act(ana, id, "close"),
   ]);
   assert.equal(fake.closes.length, before + 1);
   assert.equal(first.tx, second.tx);
   assert.deepEqual([first.state, first.total, first.fee, first.net, first.returned],
     ["settled", "10000000", "250000", "9750000", "190000000"]);
-  const csv = await sessions.csv(ana.id);
+  const csv = await sessions.csv(ana);
   assert.ok(csv.includes(`"'=1+1"`), "no debe quedar como fórmula");
   assert.ok(csv.includes('"1.0000000","0.0250000","0.9750000","19.0000000"'), csv);
   assert.equal((await sessions.info(id)).total, "10000000");

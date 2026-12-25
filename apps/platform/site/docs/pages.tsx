@@ -140,7 +140,24 @@ await run.stop(); // cobra lo usado y devuelve el resto`}</Code>
   {
     slug: "api", title: "API HTTP", summary: "Protocolo time-meter/2: consultar, abrir, controlar y latir.",
     body: <>
-      <p>Es la API de cada sesión, la que usa el SDK. La API con llaves por proyecto está en construcción.</p>
+      <h2>API con llave de proyecto</h2>
+      <p>Creá un proyecto y una llave en el <a href="/dashboard/">panel</a>. La llave va solo en tu servidor: nunca en el navegador ni en el código.</p>
+      <Table head={["Pedido", "Para qué"]} rows={[
+        ["POST /api/v1/sessions", "Crear una sesión"],
+        ["GET /api/v1/sessions", "Las últimas 100 del proyecto"],
+        ["GET /api/v1/sessions/:id", "Una sesión"],
+        ["POST /api/v1/sessions/:id/pause", "Pausar (cobrador)"],
+        ["POST /api/v1/sessions/:id/resume", "Reanudar lo que pausaste"],
+        ["POST /api/v1/sessions/:id/close", "Cortar y cobrar; sin abrir, desactiva el link"],
+      ]} />
+      <Code>{`curl https://TU-PLATAFORMA/api/v1/sessions \\
+  -H "authorization: Bearer $TIME_METER_KEY" \\
+  -d '{"name":"Sala 2","rate":"20.00","minutes":60,"granularitySec":60}'`}</Code>
+      <p>Mandale a quien paga el <code>url</code> de la respuesta. Los montos vienen en unidades base (7 decimales). Cobra la dirección del proyecto. Cada proyecto admite 120 pedidos por minuto. Crear no es idempotente: si un pedido se corta, revisá la lista antes de repetirlo.</p>
+      <h2>Errores de esta API</h2>
+      <p><code>{`{ "error", "message" }`}</code>: <code>llave_invalida</code> (401), <code>dato_invalido</code> (400), <code>no_existe</code> (404), <code>bad_state</code> (409), <code>wallet_sin_usdc</code> (409), <code>demasiados_pedidos</code> (429).</p>
+      <h2>API de cada sesión</h2>
+      <p>Es la que usa el SDK desde el navegador de quien paga.</p>
       <Table head={["Pedido", "Para qué"]} rows={[
         ["GET /time/s/:id", "Consultar el estado"],
         ["POST /time/s/:id/channel", "Apartar el máximo (despliega el canal)"],
@@ -178,11 +195,35 @@ const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionS
     </>,
   },
   {
-    slug: "webhooks", title: "Webhooks", summary: "Avisos firmados a tu servidor. En construcción.",
+    slug: "webhooks", title: "Webhooks", summary: "Avisos firmados a tu servidor, con reintentos.",
     body: <>
-      <p className="aviso"><b>Todavía no existen.</b> Hoy, con tu propio servidor, usá <code>onStateChange</code>.</p>
-      <Code>{`createMeter({ ...opciones, onStateChange: (s) => console.log(s.sessionId, s.state) });`}</Code>
-      <p>El diseño previsto: cada envío firmado con HMAC-SHA256 y un secreto por proyecto, con reintentos cada vez más espaciados.</p>
+      <p>Guardá una URL <code>https</code> en el proyecto, dentro del <a href="/dashboard/">panel</a>. Te damos un secreto, una sola vez. Avisamos los cambios de las sesiones creadas con la API de ese proyecto.</p>
+      <Table head={["Tipo", "Cuándo"]} rows={[
+        ["session.created", "Se creó el link"],
+        ["session.funded", "Quien paga apartó el máximo"],
+        ["session.running / session.paused", "El reloj arrancó o paró"],
+        ["session.closing", "El cobro se está enviando"],
+        ["session.settled", "Cobrada"],
+        ["session.refunded", "Todo volvió a quien pagó"],
+        ["session.expired", "Desactivada o nunca abierta"],
+      ]} />
+      <h2>Cuerpo</h2>
+      <Code>{`{ "id": "evt_…", "type": "session.settled", "createdAt": "2026-12-24T18:00:00.000Z",
+  "data": { "projectId": "…", "session": { "id": "…", "state": "settled",
+    "total": "10000000", "fee": "0", "net": "10000000", "tx": "…" } } }`}</Code>
+      <h2>Verificar la firma</h2>
+      <p>La cabecera <code>Time-Meter-Signature</code> trae <code>t=segundos,v1=hex</code>. Calculá el HMAC sobre el cuerpo <b>tal como llegó</b>.</p>
+      <Code>{`import { createHmac, timingSafeEqual } from "node:crypto";
+
+export function verify(secret, header, rawBody) {
+  const { t, v1 } = Object.fromEntries(header.split(",").map((part) => part.split("=")));
+  const expected = createHmac("sha256", secret).update(\`\${t}.\${rawBody}\`).digest("hex");
+  const fresh = Math.abs(Date.now() / 1000 - Number(t)) < 300;
+  return fresh && v1?.length === expected.length && timingSafeEqual(Buffer.from(v1), Buffer.from(expected));
+}`}</Code>
+      <h2>Reintentos</h2>
+      <p>Respondé con un 2xx en menos de 10 segundos. Si no, reintentamos a los 10 segundos, 1 minuto, 5 minutos, 30 minutos, 2 horas y 12 horas; después queda como fallido. No seguimos redirecciones ni llamamos a direcciones internas.</p>
+      <p>Un aviso puede llegar <b>más de una vez</b> y <b>fuera de orden</b>: guardá el <code>id</code> para no procesarlo dos veces y consultá la sesión si el orden importa.</p>
     </>,
   },
   {

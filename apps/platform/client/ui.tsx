@@ -25,7 +25,8 @@ export async function api<T>(path: string, body?: object): Promise<T> {
     });
   const data = await response.json().catch(() => null);
   if (response.status === 401 && !path.startsWith("/api/auth")) {
-    location.assign("/app/entrar/");
+    // Después de entrar se vuelve a donde estaba.
+    location.assign(`/app/entrar/?volver=${encodeURIComponent(location.pathname)}`);
     return new Promise<T>(() => {});
   }
   if (!response.ok) throw new ApiError(response.status, data?.message ?? `El servidor respondió ${response.status}`);
