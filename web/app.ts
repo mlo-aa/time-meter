@@ -99,4 +99,4 @@ open.onclick = async () => {
 void fetch("/time/demo/payee").catch(() => {});
 
 window.addEventListener("unhandledrejection", (e) => fail(e.reason));
-log(`Ready on ${escape(location.hostname)}. Passkeys: ${window.PublicKeyCredential ? "available" : "NOT available"}.`);
+log(`Ready. Passkeys ${window.PublicKeyCredential ? "available" : "not available in this browser"}.`);

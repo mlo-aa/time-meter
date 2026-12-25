@@ -13,6 +13,8 @@ function slider(el: Element, step: number, get: () => number, set: (v: number) =
   const move = (e: PointerEvent) => set(at(e.clientX, e.clientY, el.getBoundingClientRect()));
   el.addEventListener("pointerdown", (event) => {
     const e = event as PointerEvent;
+    // El foco (y su contorno) queda para quien usa el teclado.
+    e.preventDefault();
     el.setPointerCapture(e.pointerId);
     move(e);
   });
@@ -81,6 +83,8 @@ const panels = all("[data-panel]");
 let minutes = 60;
 let elapsed = 0;
 let active = -1;
+// Desde que la persona elige el tiempo, el scroll ya no se lo cambia.
+let chosen = false;
 
 function draw() {
   elapsed = clamp(elapsed, 0, minutes * 60);
@@ -115,6 +119,7 @@ slider($("perilla"), 5, () => minutes, (value) => {
   return 5 + ((clamp(angle, -130, 130) + 130) / 260) * 55;
 });
 slider($("deslizador"), 60, () => elapsed, (value) => {
+  chosen = true;
   elapsed = Math.round(value);
   draw();
 }, (_x, y, box) => (1 - (y - box.top) / box.height) * minutes * 60);
@@ -133,13 +138,14 @@ function scrolled() {
     panel.toggleAttribute("data-activo", i === active);
     panel.inert = i !== active;
   });
-  if (active === 0) elapsed = 0;
-  if (active === 1) {
+  if (active === 0 && !chosen) elapsed = 0;
+  if (active === 1 && !chosen) {
     // Bajar la página hace correr el reloj, hasta un poco más de la mitad del tope.
     const box = steps[1].getBoundingClientRect();
     elapsed = Math.round(clamp((line - box.top) / (box.height * 0.8), 0, 1) * 32 * minutes) ;
   }
-  if (active === 2 && changed && elapsed === 0) elapsed = 32 * minutes;
+  // Si alguien salta directo al recibo, se muestra un ejemplo a media sesión.
+  if (active === 2 && changed && !chosen && elapsed === 0) elapsed = 32 * minutes;
   draw();
 }
 
@@ -157,9 +163,13 @@ addEventListener("scroll", onScroll, { passive: true });
 addEventListener("resize", onScroll);
 scrolled();
 // Deja el tercer paso justo donde se lee: bajo la escena en el celular.
-$("cerrar").addEventListener("click", () => scrollBy({
-  top: steps[2].getBoundingClientRect().top - (innerWidth <= 640 ? story.firstElementChild!.clientHeight : innerHeight * 0.25),
-}));
+$("cerrar").addEventListener("click", () => {
+  // El recibo sale de lo que se ve al apretar, no de lo que pase durante el desplazamiento.
+  chosen = true;
+  scrollBy({
+    top: steps[2].getBoundingClientRect().top - (innerWidth <= 640 ? story.firstElementChild!.clientHeight : innerHeight * 0.25),
+  });
+});
 
 // ---- tacto ----
 const hero = document.querySelector<HTMLElement>(".heroe")!;

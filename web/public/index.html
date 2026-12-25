@@ -4,8 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maria Protocol: Testnet demo</title>
+<meta name="description" content="A live meter on Stellar Testnet: passkey wallet, MPP payment channel and a running clock. Test money only.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Maria Protocol: live meter demo">
+<meta property="og:description" content="A live meter on Stellar Testnet: passkey wallet, MPP payment channel and a running clock. Test money only.">
+<meta property="og:url" content="https://adventurous-truth-production-10a4702e.up.railway.app/">
+<meta property="og:image" content="https://time-meter-production.up.railway.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/maria-isotype-16.svg" type="image/svg+xml">
 <style>
+  @font-face { font-family: Inter; font-weight: 400; font-display: swap; src: url(/fonts/inter-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: Inter; font-weight: 500; font-display: swap; src: url(/fonts/inter-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: Inter; font-weight: 700; font-display: swap; src: url(/fonts/inter-latin-700-normal.woff2) format("woff2"); }
+  .volver { display: inline-flex; align-items: center; min-height: 2rem; }
   body { font: 16px/1.5 Inter, -apple-system, BlinkMacSystemFont, sans-serif; margin: 0 auto; max-width: 34rem; padding: 1.5rem 1.25rem; background: #fff; color: #000; }
   .marca { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.35rem; letter-spacing: -.03em; }
   h1 { font-weight: 600; letter-spacing: -.025em; line-height: 1.1; margin: 2rem 0 .5rem; }
@@ -24,6 +35,7 @@
 <button id="create">1. Create a wallet with a passkey</button>
 <button id="open" disabled>2. Open a channel and run the clock</button>
 <ol id="log"></ol>
+<p><a class="volver" href="https://time-meter-production.up.railway.app/">← Maria Protocol platform</a></p>
 <script type="module" src="/app.js"></script>
 </body>
 </html>

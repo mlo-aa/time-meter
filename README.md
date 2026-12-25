@@ -5,7 +5,8 @@
 > 🎬 **Demo video:** _link coming soon_
 
 **The metered-time payment protocol on Stellar.** Named after *la maría*, what Costa Ricans call a
-taxi meter. Charge by the hour in USDC for tutoring, consulting, coworking or equipment rental: the
+taxi meter. Pay in USDC for the time that runs: AI agents, pay-per-minute APIs and GPU or compute
+jobs, as well as human sessions and rentals such as tutoring, consulting, coworking or equipment. The
 payer sets aside a maximum, the meter runs in intervals, and whatever is not used goes back.
 
 > The product is **Maria**. Code identifiers keep the project's first name, Time Meter: the

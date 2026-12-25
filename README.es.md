@@ -3,9 +3,10 @@
 [English](README.md) · **Español**
 
 **Protocolo de pagos por tiempo sobre Stellar.** Se llama así por *la maría*, como se le dice en
-Costa Rica al taxímetro. Cobrá en USDC sobre Stellar Testnet clases, asesorías, coworking, alquiler
-de equipo o soporte: se cotiza por hora y se cobran los intervalos usados; lo que no se usa vuelve
-al pagador.
+Costa Rica al taxímetro. Cobrá en USDC sobre Stellar Testnet el tiempo que corre: agentes de IA,
+APIs por minuto y trabajos de GPU o cómputo, además de sesiones entre personas y alquileres (clases,
+asesorías, coworking, equipo). Se cotiza por hora y se cobran los intervalos usados; lo que no se
+usa vuelve al pagador.
 
 > El producto se llama **Maria**. El código conserva el primer nombre del proyecto, Time Meter: los
 > paquetes `@time-meter/*`, `<TimeMeter />`, el encabezado `Time-Meter-Signature` y el repositorio.

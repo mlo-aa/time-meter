@@ -127,6 +127,9 @@ export function createApi(options: {
     }
 
     const account: Account | null = await auth.account(session);
+    const profile = () => account && { address: account.address, kind: account.kind, admin: auth.isAdmin(account) };
+    // Para las pantallas: sin sesión es una respuesta normal (null), no un error en la consola.
+    if (method === "GET" && pathname === "/api/session") return Response.json(profile());
     if (!account) throw new HttpError(401, "sin_sesion", "Sign in first");
 
     if (method === "POST" && pathname === "/api/auth/logout") {
@@ -135,7 +138,7 @@ export function createApi(options: {
       return new Response(null, { status: 204, headers: { "set-cookie": cookie("", 0) } });
     }
     if (method === "GET" && pathname === "/api/me") {
-      return Response.json({ address: account.address, kind: account.kind, admin: auth.isAdmin(account) });
+      return Response.json(profile());
     }
     // Los cobros de /app: los de la cuenta, sin proyecto.
     const mine = { accountId: account.id, projectId: null };

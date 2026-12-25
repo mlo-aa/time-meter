@@ -73,14 +73,14 @@ const Fader = () => (
 export function Landing() {
   const filled = Math.round((START / 3600) * DOTS);
   return (
-    <Page landing title="Maria Protocol: metered-time payments on Stellar" script="/landing.js"
+    <Page landing path="/" title="Maria Protocol: metered-time payments on Stellar" script="/landing.js"
       description="Pay by the minute in USDC, pause anytime, keep the change. Open-source Stellar MPP payment channels. Testnet.">
       <div className="heroe">
         <h1>The metered-time payment protocol on Stellar.</h1>
         <p className="bajada">Pay by the minute in USDC, pause anytime, keep the change.<span className="largo"> Open-source Stellar MPP payment channels, passkeys, React SDK, and hosted REST API.</span></p>
         <div className="botones">
           <a className="pildora blanca" href={DEMO}>Try live meter →</a>
-          <a className="pildora vidrio largo" href="/docs/api/">Read API docs</a>
+          <a className="pildora vidrio" href="/docs/api/">Read API docs</a>
         </div>
       </div>
 
@@ -99,8 +99,8 @@ export function Landing() {
             aria-label="Preview session time" aria-valuemin={0} aria-valuemax={3600} aria-valuenow={START}>
             {Array.from({ length: DOTS }, (_, i) => <i key={i} data-on={i < filled ? "" : undefined} />)}
           </div>
-          <div className="fila largo">
-            <span className="mono tenue">passkey channel · 0 gas per tick · demo preview</span>
+          <div className="fila controles">
+            <span className="mono tenue largo">passkey channel · 0 gas per tick · demo preview</span>
             <span className="mandos">
               <button type="button" id="abrir">open</button>
               <button type="button" id="pausa" aria-pressed="false">pause</button>
@@ -167,9 +167,9 @@ export function Landing() {
       <section className="desarrollo" id="developers">
         <div className="ancho">
           <p className="seccion">02 · DEVELOPERS</p>
-          <h2 className="largo">Drop in a meter in five lines.</h2>
-          <p className="intro largo">Use the hosted REST API from any backend, or embed the self-hosted React SDK directly in your product.</p>
-          <div className="codigos largo">
+          <h2>Drop in a meter in five lines.</h2>
+          <p className="intro">Use the hosted REST API from any backend, or embed the self-hosted React SDK directly in your product.</p>
+          <div className="codigos">
             <div className="codigo">
               <div className="fila"><h3>Hosted REST API</h3><a className="ficha" href="/docs/api/">POST /api/v1/sessions</a></div>
               <pre>{CURL}</pre>
@@ -180,11 +180,6 @@ export function Landing() {
               <pre>{REACT}</pre>
               <button type="button" className="copiar">Copy</button>
             </div>
-          </div>
-          <div className="corto">
-            <h2>REST API + &lt;TimeMeter /&gt; SDK</h2>
-            <pre>{"POST /api/v1/sessions\n<TimeMeter client={client} url={url}\n  refundSubmit={testnetSubmit()} />"}</pre>
-            <a href="/docs/">Read the docs →</a>
           </div>
         </div>
       </section>

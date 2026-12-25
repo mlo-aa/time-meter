@@ -34,7 +34,7 @@ header.sitio nav{display:flex;gap:1.8rem;font-size:.93rem;margin-inline:auto}
 header.sitio nav a{padding:.45rem 0;text-decoration:none;color:#000b}
 .pildora{display:inline-block;padding:.65rem 1.25rem;border:1px solid var(--tinta);border-radius:99px;background:var(--tinta);color:var(--blanco);font-size:.9rem;font-weight:500;text-decoration:none;white-space:nowrap}
 .pildora.blanca{background:#fff;border-color:#fff;color:#000;font-weight:600}
-.pildora.vidrio{background:#0006;border-color:#fff4;color:#fff}
+.pildora.vidrio{background:#000000b3;border-color:#fff4;color:#fff}
 .testnet{background:var(--suave);border-bottom:1px solid var(--linea);font:500 .75rem var(--cifra);text-align:center;padding:.4rem 1rem}
 .boton{display:inline-block;padding:.75rem 1.3rem;border:1px solid var(--tinta);border-radius:99px;font-weight:500;text-decoration:none;background:var(--tinta);color:var(--blanco)}
 .boton.claro{background:transparent;color:var(--tinta)}
@@ -52,6 +52,7 @@ details p{margin:.7rem 0 0}
 footer{border-top:1px solid var(--linea);margin-top:3rem;padding:1.8rem 0;font:500 .78rem var(--cifra);color:var(--gris)}
 footer .ancho{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem 1.5rem}
 footer .marca{font:700 1.05rem var(--titulo);color:var(--tinta)}
+footer nav a{display:inline-flex;align-items:center;min-height:2rem}
 footer nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:.6rem 1.5rem}
 /* portada */
 .heroe{width:min(100% - 2rem,86rem);margin-inline:auto;border-radius:24px;background:#0b0b0b url(/v5-hero-dome-red.png) center bottom/cover no-repeat;color:#fff;text-align:center;padding:4.5rem 1.25rem 7rem}
@@ -115,10 +116,13 @@ footer nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:.6rem 1.5rem}
 /* tacto */
 .control{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .control:active{cursor:grabbing}
+.control:focus{outline:none}
+.control:focus-visible{outline:2px solid #000;outline-offset:2px;border-radius:8px}
 .puntos.control{padding:.8rem 0;margin:-.6rem 0 .7rem}
 .pildora,.boton,.mandos button,.copiar,.ficha{transition:transform .12s ease-out;touch-action:manipulation}
 .pildora:active,.boton:active,.mandos button:active,.copiar:active,.ficha:active{transform:scale(.95)}
 .heroe{position:relative;isolation:isolate}
+.heroe::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse 80% 75% at 50% 42%,#00000094 0 62%,#00000000 100%)}
 .heroe::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:radial-gradient(16rem circle at var(--x,50%) var(--y,70%),#ff5a5f55,transparent 70%);opacity:0;transition:opacity .3s}
 .heroe.tocado::after{opacity:1}
 .onda{position:absolute;width:14px;height:14px;margin:-7px;border:1px solid #fff9;border-radius:50%;pointer-events:none;animation:onda .7s ease-out forwards}
@@ -127,6 +131,7 @@ footer nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:.6rem 1.5rem}
 .cuatro li:hover,.cuatro li.pulsado{background:#fff;box-shadow:0 10px 28px #0000001a}
 .cuatro li.pulsado{transform:scale(.97)}
 .codigo{position:relative}
+.copiar{min-height:2rem}
 .codigo .copiar{position:static;margin-top:1rem;border:1px solid var(--linea)}
 .animar .por-ver{opacity:0;transform:translateY(22px)}
 .animar .por-ver,.animar .visto{transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1)}
@@ -139,7 +144,6 @@ footer nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:.6rem 1.5rem}
 .codigo.oscuro{background:#0c0c0c;color:#fff;border-color:#0c0c0c}
 .ficha{font:600 .75rem var(--cifra);color:var(--rojo);background:#fff;border:1px solid var(--linea);border-radius:7px;padding:.35rem .8rem;text-decoration:none;white-space:nowrap}
 .oscuro .ficha{background:var(--rojo);border-color:var(--rojo);color:#fff}
-.corto{display:none}
 .usos h2{margin-bottom:2.5rem}
 .cuatro h3{margin:1.2rem 0 .8rem}
 
@@ -148,7 +152,6 @@ footer nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:.6rem 1.5rem}
   header .marca{font-size:1.15rem;gap:.45rem}
   .largo{display:none!important}
   header.sitio nav{order:3;width:100%;justify-content:space-between;gap:.8rem;font-size:.85rem}
-  header.sitio nav:has(a[href="#how"]){display:none}
   .heroe{width:min(100% - 1.5rem,86rem);padding:2.8rem 1rem 4rem}
   .contador{padding:2.5rem 0 0}
   .taxi{padding:1.2rem}
@@ -160,9 +163,11 @@ footer nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:.6rem 1.5rem}
   .vivo .pasos li{min-height:60vh;justify-content:flex-start;padding-top:1.5rem}
   .dibujo{height:9.5rem}
   .panel .cifra{font-size:2rem}
-  .desarrollo{background:#0c0c0c;color:#fff;padding:2.2rem 0}
-  .corto{display:block}
-  .corto pre{background:none;padding:0;margin:0 0 1rem;white-space:pre-wrap}
+  .desarrollo{padding:3rem 0}
+  .codigo{padding:1.2rem}
+  .codigo .fila{flex-wrap:wrap}
+  .mandos{width:100%}
+  .mandos button{flex:1;min-height:2.75rem}
   
   
 }

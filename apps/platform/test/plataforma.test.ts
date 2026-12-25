@@ -154,6 +154,9 @@ test("sin sesión, desde otro origen o tras salir no se puede", async () => {
   assert.equal((await call("/api/projects", { cookie, body, origin: "https://otro.example" })).status, 403);
   assert.equal((await call("/api/auth/logout", { cookie, method: "POST" })).status, 204);
   assert.equal((await call("/api/me", { cookie })).status, 401);
+  // Sin sesión, /api/session contesta null en vez de un error.
+  const anonymous = await call("/api/session", { cookie });
+  assert.deepEqual([anonymous.status, anonymous.body], [200, null]);
 });
 
 test("con certificado de Postgres se verifica el servidor; sin él, la URL queda igual", () => {

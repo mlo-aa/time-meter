@@ -235,7 +235,12 @@ function Admin() {
 }
 
 function App() {
-  const me = useLoad(() => api<{ address: string; admin: boolean }>("/api/me"));
+  const me = useLoad(async () => {
+    const account = await api<{ address: string; admin: boolean } | null>("/api/session");
+    if (account) return account;
+    location.assign(`/app/entrar/?volver=${encodeURIComponent(location.pathname)}`);
+    return new Promise<never>(() => {});
+  });
   if (!me.data) return me.error ? <Failed error={me.error} retry={me.reload} /> : <Loading />;
   const { address, admin } = me.data;
   const path = location.pathname.replace(/\/+$/, "");

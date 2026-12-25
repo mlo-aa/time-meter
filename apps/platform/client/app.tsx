@@ -22,6 +22,11 @@ const after = () => {
 
 function Login() {
   const { busy, error, run } = useAction();
+  const dashboard = after().startsWith("/dashboard");
+  const title = dashboard ? "Sign in to the dashboard" : "Sign in to charge";
+  useEffect(() => {
+    if (dashboard) document.title = `${title} · Maria`;
+  }, []);
   const enter = (create: boolean) => run(create ? "Creating your account… (up to 30 seconds)" : "Signing in…", async () => {
     const w = await newWallet();
     const wallet = create ? await w.createWallet("cobrar", `Charges ${new Date().toLocaleDateString("en-US")}`) : w.saved("cobrar") ?? await w.connectWallet("cobrar");
@@ -34,7 +39,7 @@ function Login() {
   });
   return (
     <div className="angosto">
-      <h1>Sign in to charge</h1>
+      <h1>{title}</h1>
       <p>Your account is a wallet you open with your fingerprint or face. The money arrives there; Maria does not hold it.</p>
       <div className="pila">
         <button type="button" className="boton" disabled={!!busy} onClick={() => enter(true)}>Create my account</button>
@@ -222,7 +227,12 @@ function History() {
 }
 
 function Account({ children }: { children: React.ReactNode }) {
-  const { data, error, reload } = useLoad(() => api<{ address: string }>("/api/me"));
+  const { data, error, reload } = useLoad(async () => {
+    const me = await api<{ address: string } | null>("/api/session");
+    if (me) return me;
+    location.assign(`/app/entrar/?volver=${encodeURIComponent(location.pathname)}`);
+    return new Promise<never>(() => {});
+  });
   if (!data) return error ? <Failed error={error} retry={reload} /> : <Loading />;
   return (
     <>

@@ -6,11 +6,13 @@ export const PROOF = "https://stellar.expert/explorer/testnet/tx/e54d8739f9e5134
 // Las etiquetas sociales necesitan direcciones completas.
 const SITE = process.env.PUBLIC_URL ?? "https://time-meter-production.up.railway.app";
 
+const OG_ALT = "Maria: pay per minute on Stellar, with a live session meter";
+
 export const Brand = ({ name = "maria" }) => (
   <a className="marca" href="/"><img src="/maria-isotype-32.svg" alt="" width="32" height="32" />{name}</a>
 );
 
-export function Page(p: { title: string; description: string; script?: string; landing?: boolean; children: ReactNode }) {
+export function Page(p: { title: string; description: string; path: string; script?: string; landing?: boolean; children: ReactNode }) {
   return (
     <html lang="en">
       <head>
@@ -22,8 +24,16 @@ export function Page(p: { title: string; description: string; script?: string; l
         <meta property="og:site_name" content="Maria Protocol" />
         <meta property="og:title" content={p.title} />
         <meta property="og:description" content={p.description} />
+        <meta property="og:url" content={`${SITE}${p.path}`} />
         <meta property="og:image" content={`${SITE}/og.png`} />
+        <meta property="og:image:width" content="3200" />
+        <meta property="og:image:height" content="1800" />
+        <meta property="og:image:alt" content={OG_ALT} />
         <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={p.title} />
+        <meta name="twitter:description" content={p.description} />
+        <meta name="twitter:image" content={`${SITE}/og.png`} />
+        <meta name="twitter:image:alt" content={OG_ALT} />
         <link rel="icon" href="/maria-isotype-16.svg" type="image/svg+xml" />
         <link rel="stylesheet" href="/site.css" />
       </head>

@@ -5,7 +5,7 @@ stellar.expert. Grabar la pantalla; la huella se ve en el diálogo del sistema.
 
 | Tiempo | En pantalla | Narración |
 |---|---|---|
-| 0:00–0:12 | Título y la tabla "Qué hace" del README | "Cobrar por tiempo suele ser confiar: o pagás por adelantado, o cobrás después. Time Meter cobra por lo usado, en USDC sobre Stellar." |
+| 0:00–0:12 | Título y la tabla "Qué hace" del README | "Cobrar por tiempo suele ser confiar: o pagás por adelantado, o cobrás después. Maria Protocol cobra por lo usado, en USDC sobre Stellar." |
 | 0:12–0:22 | El código del servidor del README | "Es un SDK, no una app. Tu servidor crea una sesión y tu página pone un componente." |
 | 0:22–0:40 | Rent, Deposit, huella, "Ready to start" | "Alquilo un proyector. Con mi huella deposito el máximo en un canal de pago. Ese dinero todavía es mío." |
 | 0:40–1:05 | Start; reloj y total subiendo; "Projector: on" | "Cada intervalo, mi navegador firma cuánto debo. Sin firma, no hay servicio." |

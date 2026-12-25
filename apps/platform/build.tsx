@@ -21,15 +21,18 @@ function page(path: string, element: ReactElement) {
 
 page("/", <Landing />);
 // Las pantallas con datos: un marco estático y React adentro.
-const shell = (title: string, script: string) => (
-  <Page title={title} description={title} script={script}>
+const shell = (path: string, title: string, description: string, script: string) => page(path, (
+  <Page path={path} title={title} description={description} script={script}>
     <div id="app" className="ancho"><noscript>This screen needs JavaScript.</noscript></div>
   </Page>
-);
-page("/app/", shell("Charge with Maria", "/app.js"));
-page("/s/", shell("Pay with Maria", "/pay.js"));
-page("/r/", shell("Maria receipt", "/pay.js"));
-page("/dashboard/", shell("Maria dashboard for integrators", "/dashboard.js"));
+));
+shell("/app/", "Charge with Maria",
+  "Create a metered session, share the link and get paid in USDC only for the time used. Stellar Testnet.", "/app.js");
+shell("/s/", "Pay with Maria",
+  "See the rate and the maximum before you accept, then pay only for the time that runs. Stellar Testnet.", "/pay.js");
+shell("/r/", "Maria receipt", "Receipt of a metered session settled on Stellar Testnet.", "/pay.js");
+shell("/dashboard/", "Maria dashboard for integrators",
+  "Projects, API keys, sessions, income and signed webhooks for the Maria REST API. Stellar Testnet.", "/dashboard.js");
 for (const doc of DOCS) page(href(doc.slug), <DocPage doc={doc} />);
 
 const decode: Record<string, string> = { "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#x27;": "'", "&amp;": "&" };

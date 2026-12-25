@@ -165,6 +165,8 @@ try {
   const payer = await person("pagador");
   const step = (message: string) => console.log("✔", message);
 
+  await payee.go("/app/entrar/?volver=/dashboard/");
+  await payee.sees("Sign in to the dashboard");
   await payee.go("/app/");
   await payee.sees("Sign in to charge");
   await payee.shot("app-entrar");
@@ -406,7 +408,7 @@ try {
   const dev = await person("integrador");
   await dev.freighter(gKey);
   await dev.go("/dashboard/");
-  await dev.sees("Sign in to charge", 20);
+  await dev.sees("Sign in to the dashboard", 20);
   await dev.click("Sign in with Freighter");
   await dev.sees("You have no projects yet", 30);
   await dev.shot("panel-vacio");
@@ -478,10 +480,9 @@ try {
   await dev.shot("panel-proyectos");
   step("llave revocada deja de servir; administración solo para la cuenta configurada");
 
-  // Esperados: el 401 al entrar sin sesión y el 404 del link inexistente,
+  // Esperados: el 404 del link inexistente,
   // También el 402 de cada latido: así pide MPP la firma.
-  const unexpected = errors.filter((e) => !(e.includes("401") && e.includes("/api/me")) &&
-    !(e.startsWith("freighter-sin-usdc") && e.includes("409")) &&
+  const unexpected = errors.filter((e) => !(e.startsWith("freighter-sin-usdc") && e.includes("409")) &&
     !(e.startsWith("integrador") && e.includes("401")) && !(e.includes("403") && e.includes("/api/admin")) &&
     !(e.includes("402") && e.includes("/heartbeat")) &&
     !(e.includes("404") && e.includes("AAAAAAAAAAAAAAAAAAAAAA")));
