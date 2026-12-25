@@ -113,10 +113,12 @@ No hay ninguno: solo `console.error`. Mínimo, con alerta a una persona:
 5. La demo (`web/`) y `examples/` tienen la red escrita a mano: que sigan siendo solo Testnet.
 6. API: `Idempotency-Key` al crear sesiones y reenvío manual de webhooks.
 7. Topes por sesión, por cuenta y por día mientras el volumen sea bajo.
+8. Conexión a Postgres verificada con el certificado del proveedor: el despliegue de Testnet usa
+   `sslmode=no-verify` (cifrada, sin comprobar el servidor).
 
 ## 8. Lo que no está probado ni en Testnet
 
-Teléfono y huella reales, Safari y Firefox, la extensión Freighter real, Postgres real, webhooks
+Teléfono y huella reales, Safari y Firefox, la extensión Freighter real, webhooks
 a un servidor en internet, carga con muchas sesiones a la vez, lector de pantalla y contraste.
 
 ## Orden propuesto

@@ -8,19 +8,21 @@ lo que no se usa vuelve al pagador.
 > [one-way-channel](https://github.com/stellar-experimental/one-way-channel) **no está auditado**.
 > No lo usés con dinero real.
 
-**Demo en vivo:** https://adventurous-truth-production-10a4702e.up.railway.app — página mínima con
-passkey real (360 USDC/h, cada 10 s, máximo 1 min). Corre en Railway con las sesiones en disco:
-se comprobó que una sesión abierta sobrevive a reiniciar el servicio.
+**En vivo, solo Testnet:**
 
-> El plan gratuito de Railway duerme el servicio cuando no hay visitas: **la primera carga puede
-> tardar unos 12 segundos** (medido). Si devuelve un error 502, recargá la página. Las sesiones no
-> se pierden.
+- **Plataforma:** https://time-meter-production.up.railway.app — la app completa: cobrar, pagar,
+  recibos, panel y API, con comisión de 2,5 %. Base de datos Postgres.
+- **Demo mínima:** https://adventurous-truth-production-10a4702e.up.railway.app — una sola página
+  con passkey (360 USDC/h, cada 10 s, máximo 1 min), sesiones en disco.
+
+> El plan gratuito de Railway puede dormir un servicio sin visitas: **la primera carga puede tardar
+> unos segundos** (cerca de 10 en la demo). Si devuelve un error 502, recargá la página.
 
 ## Qué hace
 
 El pago por canal no es nuevo: usamos `MPP channel` y el contrato one-way-channel, al que le
-agregamos un operador y una comisión ([contracts/](contracts/README.md), sin auditar; la demo en
-vivo todavía usa el original). Lo que aportamos es la **capa de tiempo entre personas**:
+agregamos un operador y una comisión ([contracts/](contracts/README.md), sin auditar; es el que usan
+los dos sitios). Lo que aportamos es la **capa de tiempo entre personas**:
 
 - reloj, pausa y reanudación, y corte desde el lado del cobrador;
 - un latido firmado por intervalo: si falta, la sesión se pausa;
@@ -30,7 +32,7 @@ vivo todavía usa el original). Lo que aportamos es la **capa de tiempo entre pe
 **Riesgo máximo:** el cobrador pierde un intervalo sin pagar (más 10 s de gracia) y el pagador
 no paga más de lo que firmó. Los mensajes, estados y redondeo están en [SPEC.md](SPEC.md).
 
-## La app (en desarrollo, solo Testnet)
+## La app (solo Testnet)
 
 `npm run site` levanta en `http://localhost:4173` la portada, los docs y:
 
@@ -111,7 +113,7 @@ npm install --ignore-scripts
 | `npm test` | pruebas locales (cadena simulada) |
 | `npm run e2e` | punta a punta en Testnet |
 | `npm run example:mentoria` / `example:equipo` | ejemplos en los puertos 3001 y 3002 |
-| `npm run site` | el sitio nuevo (landing y docs) en el puerto 4173, rama `producto` |
+| `npm run site` | la plataforma (portada, app, panel y docs) en el puerto 4173 |
 | `npm start` | la página de demo; `PUBLIC_URL` y `DATA_DIR` para un hosting |
 
 Las pruebas cubren: 0 minutos, depósito agotado, firma repetida o menor, doble "terminar",
@@ -142,6 +144,7 @@ No hay conversión a colones.
 | Crear smart wallet | [`a55de4087fe74d442497131044668b463d07dcd2abfe5ee8efd5d3d46b35ad1d`](https://stellar.expert/explorer/testnet/tx/a55de4087fe74d442497131044668b463d07dcd2abfe5ee8efd5d3d46b35ad1d) |
 | Desplegar y financiar canal | [`157c5be9019042a3855606162d1ea41598847977961fa4ab4c41cd40be732836`](https://stellar.expert/explorer/testnet/tx/157c5be9019042a3855606162d1ea41598847977961fa4ab4c41cd40be732836) |
 | Cerrar con 3 compromisos | [`a85e7c969f2e139a8d0223e54f35e8a9363065e3e52b3d25a011e3b27da88269`](https://stellar.expert/explorer/testnet/tx/a85e7c969f2e139a8d0223e54f35e8a9363065e3e52b3d25a011e3b27da88269) |
+| Plataforma publicada: cobro con comisión | [`e54d8739f9e5134c6a0c4e4c41da169e8d775e79db60433b5a63f949878e2b38`](https://stellar.expert/explorer/testnet/tx/e54d8739f9e5134c6a0c4e4c41da169e8d775e79db60433b5a63f949878e2b38) |
 | Demo publicada: 2 latidos | [`de627a0e41f943a0d4dd8c0c8215cd66b83e8d1bcc2a6b2099e324f710bbce54`](https://stellar.expert/explorer/testnet/tx/de627a0e41f943a0d4dd8c0c8215cd66b83e8d1bcc2a6b2099e324f710bbce54) |
 | Ejemplo mentoría | [`c3c6118969aa3d1875bc699f05efdd341271081f23a1e86a4b7a7a0bff54740d`](https://stellar.expert/explorer/testnet/tx/c3c6118969aa3d1875bc699f05efdd341271081f23a1e86a4b7a7a0bff54740d) |
 | Ejemplo equipo | [`481dc85440b2a2e02165375f4a859a0f80da013a03cda5d449f37e2466021df6`](https://stellar.expert/explorer/testnet/tx/481dc85440b2a2e02165375f4a859a0f80da013a03cda5d449f37e2466021df6) |
