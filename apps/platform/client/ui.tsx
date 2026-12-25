@@ -63,10 +63,12 @@ export function useLoad<T>(load: () => Promise<T>, everyMs?: number) {
 export const Loading = () => <p className="cargando" role="status">Cargando…</p>;
 
 export function Failed(p: { error: Error; retry?: () => void }) {
+  // Sin permiso o no existe: repetir no cambia nada.
+  const final = p.error instanceof ApiError && (p.error.status === 403 || p.error.status === 404);
   return (
     <div className="aviso" role="alert">
       <p>{p.error.message}</p>
-      {p.retry && <button type="button" className="boton claro" onClick={p.retry}>Probar de nuevo</button>}
+      {p.retry && !final && <button type="button" className="boton claro" onClick={p.retry}>Probar de nuevo</button>}
     </div>
   );
 }

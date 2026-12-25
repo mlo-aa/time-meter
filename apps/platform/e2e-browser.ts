@@ -459,6 +459,7 @@ try {
   await dev.sees("Sala por API", 20);
   await dev.sees("Entregado (200)", 20);
   await dev.sees("Cobrada", 20);
+  await dev.sees("0.975 USDC", 20);
   await dev.shot("panel-proyecto");
   await dev.run("window.confirm=()=>true");
   await dev.click("Revocar");
