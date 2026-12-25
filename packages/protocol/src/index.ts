@@ -1,16 +1,20 @@
-// time-meter/1: lo que comparten servidor y cliente (ver SPEC.md).
+// time-meter/2: lo que comparten servidor y cliente (ver SPEC.md).
 import { Address, Asset, Networks, Operation, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 
-export const VERSION = "time-meter/1";
+export const VERSION = "time-meter/2";
 export const NETWORK = "stellar:testnet" as const;
 export const PASSPHRASE = Networks.TESTNET;
 export const RPC_URL = "https://soroban-testnet.stellar.org";
-export const CHANNEL_WASM_HASH = "53d78c2ea887f6dbe2d5f59b0ca2be06d4618a38f9b326b354345b52471602af";
+export const CHANNEL_WASM_HASH = "a3189d09941a506dc59d282fac987645f3fc96b175521e2c8828f7a6a8faa482";
 export const USDC = new Asset("USDC", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
 export const USDC_CONTRACT = USDC.contractId(PASSPHRASE);
 export const DECIMALS = 7;
 /** Margen que el cliente tolera entre su reloj y el del servidor. */
 export const CLOCK_SKEW_MS = 2000;
+/** Tope de la comisión que acepta el contrato: 10 %. */
+export const MAX_FEE_BPS = 1000;
+/** Comisión de un acumulado; sale de lo que recibe el cobrador (misma cuenta que el contrato). */
+export const feeOf = (amount: bigint, feeBps: number): bigint => (amount * BigInt(feeBps)) / 10_000n;
 
 export type State =
   | "created" | "funded" | "running" | "paused" | "closing" | "settled" | "refunded" | "expired";
@@ -35,6 +39,11 @@ export interface Descriptor {
   sessionId: string;
   network: typeof NETWORK;
   payee: string;
+  /** Puede cerrar además del cobrador; nunca desviar dinero. */
+  operator: string;
+  /** Comisión en puntos básicos (100 = 1 %) y quién la recibe. La paga el cobrador. */
+  feeBps: number;
+  feeRecipient: string;
   token: string;
   channelWasmHash: string;
   ratePerHour: string;
@@ -51,6 +60,10 @@ export interface Descriptor {
   signedIntervals: number;
   signedAmount: string;
   settlementTx: string | null;
+  /** Lo que salió del depósito al cerrar (comisión incluida). `null` mientras no termine. */
+  settledAmount: string | null;
+  createdAt: number;
+  endedAt: number | null;
 }
 
 // Sin `Buffer`: esto también corre en el navegador.
@@ -112,6 +125,9 @@ export interface ChannelSetup {
   deposit: bigint;
   refundWaitingPeriod: number;
   salt: Uint8Array;
+  operator: string;
+  feeBps: number;
+  feeRecipient: string;
 }
 
 /** La única operación de despliegue que el protocolo acepta para una sesión. */
@@ -127,6 +143,9 @@ export function deployOperation(setup: ChannelSetup): xdr.Operation {
       new Address(setup.payee).toScVal(),
       nativeToScVal(setup.deposit, { type: "i128" }),
       nativeToScVal(setup.refundWaitingPeriod, { type: "u32" }),
+      new Address(setup.operator).toScVal(),
+      nativeToScVal(setup.feeBps, { type: "u32" }),
+      new Address(setup.feeRecipient).toScVal(),
     ],
   });
 }

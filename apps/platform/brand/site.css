@@ -1,0 +1,136 @@
+@font-face{font-family:"Bricolage Grotesque";font-weight:400;font-display:swap;src:url(/fonts/bricolage-grotesque-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Bricolage Grotesque";font-weight:500;font-display:swap;src:url(/fonts/bricolage-grotesque-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Bricolage Grotesque";font-weight:700;font-display:swap;src:url(/fonts/bricolage-grotesque-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Bricolage Grotesque";font-weight:800;font-display:swap;src:url(/fonts/bricolage-grotesque-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-weight:500;font-display:swap;src:url(/fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-weight:600;font-display:swap;src:url(/fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2")}
+:root{
+  --amarillo:#ffc400;--tinta:#17140f;--papel:#f4efe3;--rojo:#b3301a;--blanco:#fffdf7;--gris:#5d574b;
+  --titulo:"Bricolage Grotesque",system-ui,sans-serif;
+  --cifra:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--papel);color:var(--tinta);font:17px/1.55 var(--titulo);overflow-wrap:break-word}
+h1,h2,h3{line-height:1.08;letter-spacing:-.025em;margin:0 0 .6em;font-weight:800;text-wrap:balance}
+h1{font-size:clamp(2.4rem,8vw,4.4rem)}
+h2{font-size:clamp(1.7rem,4.5vw,2.4rem)}
+h3{font-size:1.2rem}
+p{margin:0 0 1em}
+a{color:inherit;text-underline-offset:.18em}
+:focus-visible{outline:3px solid var(--rojo);outline-offset:3px}
+.salto{position:absolute;left:-999px}.salto:focus{left:1rem;top:1rem;background:var(--blanco);padding:.5rem 1rem;z-index:9}
+.ancho{width:min(100% - 2.5rem,68rem);margin-inline:auto}
+header.sitio{border-bottom:2px solid var(--tinta)}
+header.sitio .ancho{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 0;flex-wrap:wrap}
+.marca{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1.3rem;text-decoration:none}
+header.sitio nav{display:flex;gap:1.1rem;font-size:.95rem}
+header.sitio nav a{padding:.45rem 0}
+.testnet{background:var(--tinta);color:var(--amarillo);font-size:.85rem;text-align:center;padding:.35rem 1rem}
+.boton{display:inline-block;padding:.85rem 1.3rem;border:2px solid var(--tinta);border-radius:8px;font-weight:700;text-decoration:none;background:var(--tinta);color:var(--blanco)}
+.boton.claro{background:transparent;color:var(--tinta)}
+.botones{display:flex;gap:.8rem;flex-wrap:wrap}
+section.franja{padding:3.5rem 0;border-bottom:2px solid var(--tinta)}
+.portada{display:grid;gap:2.5rem;align-items:center}
+@media(min-width:56rem){.portada{grid-template-columns:1.15fr .85fr}}
+.taxi{background:var(--amarillo);border:3px solid var(--tinta);border-radius:26px;box-shadow:8px 8px 0 var(--tinta);padding:1.5rem;max-width:25rem;width:100%}
+.bandera{display:inline-block;background:var(--tinta);color:var(--amarillo);padding:.2rem .7rem;border-radius:4px;font-weight:800;text-transform:uppercase;font-size:.85rem}
+.cifra{font:600 clamp(3.6rem,17vw,5rem)/1 var(--cifra);letter-spacing:-.07em;font-variant-numeric:tabular-nums;margin:.9rem 0 .2rem}
+.recibo{margin:1rem 0 0}
+.recibo div{display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-top:2px dashed var(--tinta)}
+.recibo dt,.recibo dd{margin:0}.recibo dd{font-family:var(--cifra);font-weight:600}
+.taxi button{margin-top:1rem;width:100%;padding:.7rem;border:2px solid var(--tinta);border-radius:8px;background:transparent;font:inherit;font-weight:700;cursor:pointer;color:var(--tinta)}
+.nota{font-size:.88rem;color:var(--gris)}
+.taxi .nota{color:var(--tinta);margin:.7rem 0 0}
+.rejilla{display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));padding:0;margin:0;list-style:none}
+.tarjeta{background:var(--blanco);border:2px solid var(--tinta);border-radius:14px;padding:1.3rem}
+.paso{font:600 2.4rem var(--cifra);display:block;margin-bottom:.4rem}
+details{border-top:2px dashed var(--tinta);padding:.9rem 0}
+summary{font-weight:700;cursor:pointer}
+details p{margin:.7rem 0 0}
+footer{padding:2.5rem 0;font-size:.9rem;color:var(--gris)}
+.pronto{display:inline-block;border:1.5px solid var(--tinta);border-radius:99px;padding:0 .55rem;font-size:.75rem;font-weight:700;vertical-align:middle}
+/* docs */
+.docs{display:grid;gap:2rem;padding:2rem 0 3rem;grid-template-columns:minmax(0,1fr)}
+@media(min-width:56rem){.docs{grid-template-columns:15rem minmax(0,1fr)}.lateral{position:sticky;top:1rem;align-self:start}}
+.menu{border:0;padding:0;margin-top:.8rem}
+@media(min-width:56rem){.menu summary{display:none}}
+.lateral ul{list-style:none;padding:0;margin:.8rem 0 0}
+.lateral a{display:block;padding:.4rem .6rem;border-radius:6px;text-decoration:none}
+.lateral a[aria-current=page]{background:var(--amarillo);font-weight:700}
+.lateral label{font-weight:700;font-size:.9rem}
+.lateral input{width:100%;margin-top:.3rem;padding:.6rem .7rem;font:inherit;border:2px solid var(--tinta);border-radius:8px;background:var(--blanco)}
+#resultados{list-style:none;padding:0;margin:.4rem 0 0;font-size:.9rem}
+#resultados a{background:var(--blanco);margin-bottom:2px}
+#sin-resultados{font-size:.9rem;color:var(--gris);margin:.5rem 0 0}
+article h1{font-size:clamp(2rem,6vw,2.8rem)}
+article h2{font-size:1.5rem;margin-top:2rem}
+pre{position:relative;background:var(--tinta);color:var(--papel);padding:2.6rem 1rem 1rem;border-radius:10px;overflow-x:auto;font:.82rem/1.55 var(--cifra)}
+code{font-family:var(--cifra);font-size:.88em}
+.copiar{position:absolute;top:.4rem;right:.4rem;background:var(--amarillo);color:var(--tinta);border:0;border-radius:6px;padding:.25rem .6rem;font:700 .75rem var(--titulo);cursor:pointer}
+.tabla{overflow-x:auto;margin:0 0 1.2rem}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;padding:.5rem .7rem .5rem 0;border-bottom:1.5px dashed var(--tinta);vertical-align:top}
+.aviso{background:var(--blanco);border:2px solid var(--tinta);border-left:8px solid var(--amarillo);border-radius:10px;padding:1rem}
+.vista{display:grid;gap:1rem;justify-items:start;background:var(--blanco);border:2px solid var(--tinta);border-radius:14px;padding:1rem}
+.vista .selector{display:flex;gap:.4rem;flex-wrap:wrap}
+.vista .selector button{font:inherit;font-size:.85rem;padding:.35rem .7rem;border:1.5px solid var(--tinta);border-radius:99px;background:transparent;cursor:pointer;color:var(--tinta)}
+.vista .selector button[aria-pressed=true]{background:var(--tinta);color:var(--amarillo)}
+.vista .tm{width:100%;background:var(--amarillo)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* app */
+#app{padding:2rem 0 3.5rem;min-height:55vh}
+button.boton{font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.angosto{max-width:30rem;margin-inline:auto}
+.angosto h1,#app h1{font-size:clamp(2rem,6vw,2.8rem)}
+.tarjeta.angosto{padding:1.5rem}
+.pila{display:flex;flex-direction:column;align-items:stretch;gap:.7rem;margin:1.2rem 0;max-width:22rem}
+.pila .boton{text-align:center}
+.encabezado{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.encabezado h1{margin:0}
+.cuenta{display:flex;gap:1.1rem;flex-wrap:wrap;align-items:center;font-size:.92rem;border-bottom:1.5px dashed var(--tinta);padding-bottom:.6rem;margin-bottom:1.5rem}
+.cuenta a{padding:.45rem 0}
+.cuenta span{margin-left:auto;color:var(--gris)}
+.cuenta button{font:inherit;background:none;border:0;text-decoration:underline;cursor:pointer;padding:.45rem 0;color:inherit}
+.sesion{display:flex;flex-direction:column;gap:.35rem;text-decoration:none;height:100%}
+.sesion .pronto{align-self:flex-start}
+.monto{font:600 2rem var(--cifra);letter-spacing:-.05em}
+.monto small{font-size:.9rem;letter-spacing:0}
+.formulario{display:flex;flex-direction:column;gap:1rem}
+.formulario label{display:flex;flex-direction:column;gap:.3rem;font-weight:700}
+.formulario input,.formulario select{font:inherit;font-weight:400;padding:.7rem .8rem;border:2px solid var(--tinta);border-radius:8px;background:var(--blanco);color:var(--tinta)}
+.formulario input:user-invalid{border-color:var(--rojo)}
+.dos{display:grid;gap:2rem;align-items:start}
+@media(min-width:56rem){.dos{grid-template-columns:.85fr 1.15fr}}
+.qr{max-width:15rem;border:2px solid var(--tinta);border-radius:14px;padding:.6rem;background:var(--blanco);margin-bottom:.8rem}
+.qr svg{display:block;width:100%;height:auto}
+.link{overflow-wrap:anywhere;font:.85rem var(--cifra)}
+.vacio{border:2px dashed var(--tinta);border-radius:14px;padding:1.5rem;margin:1rem 0}
+.cargando{color:var(--gris)}
+.tm.pago{max-width:100%;background:var(--amarillo);border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);margin:1rem 0 1.5rem}
+.tm.pago .tm-time,.tm.pago .tm-amount{font-family:var(--cifra)}
+.tm.pago .tm-amount{font-size:clamp(3rem,15vw,4.4rem);letter-spacing:-.06em}
+.tm.pago .tm-amount small{letter-spacing:0}
+.cuenta span{white-space:nowrap}
+@media(max-width:30rem){.cuenta span{order:1;width:100%;margin:0}}
+/* En el celular cada fila del historial es una tarjeta. */
+@media(max-width:40rem){
+  .historial thead{position:absolute;left:-999rem}
+  .historial,.historial tbody,.historial tr,.historial td{display:block;width:100%}
+  .historial tr{border:2px solid var(--tinta);border-radius:12px;background:var(--blanco);padding:.6rem .9rem;margin-bottom:.8rem}
+  .historial td{display:flex;justify-content:space-between;gap:1rem;border:0;padding:.2rem 0;text-align:right}
+  .historial td::before{content:attr(data-label);font-weight:700;text-align:left}
+  .historial td:first-child{display:block;text-align:left}
+  .historial td:first-child::before{content:none}
+}
+/* panel de integradores */
+.bloque{margin:2.5rem 0}
+.bloque h2{margin-bottom:.6rem}
+.encabezado h2{margin:0}
+.angosto.izquierda,.bloque.angosto{margin-inline:0}
+.secreto{user-select:all}
+.bloque .aviso{margin:0 0 1rem}
+.bloque .formulario+.aviso{margin-top:1rem}
+button.enlace{font:inherit;background:none;border:0;text-decoration:underline;cursor:pointer;padding:.2rem 0;color:inherit}

@@ -49,11 +49,12 @@ export function fakeChain() {
       return contractId(Buffer.from(func.toXdr()));
     },
     async deploy(func) {
-      const [token, from, key, to, amount, wait] = argsOf(func).map((a) => scValToNative(a));
+      const [token, from, key, to, amount, wait, operator, feeBps, feeRecipient] = argsOf(func).map((a) => scValToNative(a));
       channels.set(contractId(Buffer.from(func.toXdr())), {
         wasmHash: CHANNEL_WASM_HASH, token, from, to,
         commitmentKey: Buffer.from(key).toString("hex"), refundWaitingPeriod: wait,
         balance: amount, withdrawn: 0n, closeStarted: false,
+        operator, feeBps: Number(feeBps), feeRecipient,
       });
       return "deploy";
     },

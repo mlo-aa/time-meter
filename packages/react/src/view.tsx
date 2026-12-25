@@ -56,7 +56,9 @@ const CSS = `
 .tm{box-sizing:border-box;max-width:22rem;padding:1.25rem;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:14px;font:inherit;line-height:1.4}
 .tm *{box-sizing:border-box}
 .tm-state{margin:0;font-size:.85rem;opacity:.7}
-.tm-time{margin:.25rem 0;font-size:2.75rem;font-weight:600;font-variant-numeric:tabular-nums}
+.tm-amount{margin:.25rem 0 0;font-size:3.25rem;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.tm-amount small{font-size:1rem}
+.tm-time{margin:0 0 .75rem;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}
 .tm dl{display:grid;grid-template-columns:1fr auto;gap:.25rem 1rem;margin:0 0 1rem}
 .tm dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .tm button{width:100%;margin-top:.5rem;padding:.75rem;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer}
@@ -96,10 +98,11 @@ export function TimeMeterView(p: ViewProps) {
       <p className="tm-state" role="status">
         {p.unreachable && !final ? "El cobrador no responde" : LABEL[s.state]}
       </p>
+      <p className="tm-amount">{money(final ? charged : p.total)} <small>USDC</small></p>
       <p className="tm-time">{clock(final ? s.runningMs : p.runningMs)}</p>
       <dl>
         <dt>Tarifa</dt><dd>{money(terms.ratePerHour)} USDC/h</dd>
-        <dt>{final ? "Cobrado" : "Total"}</dt><dd>{money(final ? charged : p.total)} USDC</dd>
+        {final && <><dt>Cobrado</dt><dd>{money(charged)} USDC</dd></>}
         <dt>{final ? "Devuelto" : "Depósito"}</dt><dd>{money(final ? deposit - charged : deposit)} USDC</dd>
       </dl>
 
@@ -139,7 +142,7 @@ export function TimeMeterView(p: ViewProps) {
               <button type="button" disabled={p.busy} onClick={p.onStartRefund}>Recuperar mi depósito</button>
               <p className="tm-note">
                 Usalo si el cobrador no responde. Son dos confirmaciones con tu passkey y entre ellas hay que
-                esperar aproximadamente {waitMinutes(s.refundWaitingPeriod)} min ({s.refundWaitingPeriod} ledgers).
+                esperar aproximadamente {waitMinutes(s.refundWaitingPeriod)} min.
                 {p.controllable && !p.unreachable &&
                   " Si el cobrador responde, «Terminar» te devuelve lo no usado de inmediato."}
                 {" "}Lo que ya firmaste se le puede pagar al cobrador.

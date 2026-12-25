@@ -1,0 +1,263 @@
+// /dashboard: proyectos, llaves, webhooks, sesiones e ingresos de quien integra; y la vista admin.
+import { useState, type FormEvent, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import type { State } from "@time-meter/protocol";
+import type { SessionView } from "../server/sessions.ts";
+import {
+  CopyButton, Empty, Failed, Loading, api, clock, date, money, reason, short, txUrl, usdc, useAction, useLoad,
+} from "./ui.tsx";
+
+interface Project { id: string; name: string; payee: string; webhookUrl?: string | null }
+interface Key { id: string; prefix: string; created_at: string; last_used_at: string | null; revoked_at: string | null }
+interface Delivery {
+  id: string; type: string; createdAt: string; attempts: number; deliveredAt: string | null;
+  nextAttemptAt: string | null; status: number | null; error: string | null;
+}
+interface Income { charged: number; volume: string; fees: string; net: string }
+interface Totals { sessions: number; charged: number; volume: string; fees: string }
+
+const STATE: Record<State, string> = {
+  created: "Sin abrir", funded: "Apartada", running: "Corriendo", paused: "En pausa", closing: "Cobrando",
+  settled: "Cobrada", refunded: "Devuelta", expired: "Desactivada",
+};
+const when = (iso: string) => date(Date.parse(iso));
+
+async function remove(path: string) {
+  const response = await fetch(path, { method: "DELETE" });
+  if (!response.ok) throw new Error((await response.json().catch(() => null))?.message ?? "No se pudo");
+}
+
+/** Algo secreto que el servidor entrega una sola vez. */
+function Once({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="aviso" role="status">
+      <p><b>{label}</b> Copialo ahora: no se vuelve a mostrar.</p>
+      <p className="link secreto">{value}</p>
+      <CopyButton text={value} label="Copiar" />
+    </div>
+  );
+}
+
+function Table({ head, rows, empty }: { head: string[]; rows: ReactNode[][]; empty: string }) {
+  if (!rows.length) return <p className="vacio">{empty}</p>;
+  return (
+    <div className="tabla">
+      <table className="historial">
+        <thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={i}>{row.map((cell, j) => <td key={j} data-label={head[j]}>{cell}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Projects({ address }: { address: string }) {
+  const { data, error, reload } = useLoad(() => api<Project[]>("/api/projects"));
+  const action = useAction();
+  const create = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    void action.run("Creando…", async () => {
+      const made = await api<Project>("/api/projects", { name: form.get("name"), payee: form.get("payee") });
+      location.assign(`/dashboard/p/${made.id}`);
+    });
+  };
+  return (
+    <>
+      <h1>Tus proyectos</h1>
+      {error && <Failed error={error} retry={reload} />}
+      {!data && !error && <Loading />}
+      {data?.length === 0 && (
+        <Empty title="Todavía no tenés proyectos">
+          <p>Un proyecto tiene sus llaves de API, su cuenta de cobro y su webhook.</p>
+        </Empty>
+      )}
+      {!!data?.length && (
+        <ul className="rejilla">
+          {data.map((p) => (
+            <li key={p.id}>
+              <a className="tarjeta sesion" href={`/dashboard/p/${p.id}`}>
+                <strong>{p.name}</strong><span className="nota">Cobra en {short(p.payee)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form className="angosto formulario bloque" onSubmit={create}>
+        <h2>Nuevo proyecto</h2>
+        <label>Nombre<input name="name" required maxLength={80} placeholder="Mi coworking" /></label>
+        <label>Dirección que cobra<input name="payee" required defaultValue={address} spellCheck={false} /></label>
+        <p className="nota">La plata de las sesiones de este proyecto llega a esta dirección. Una cuenta G… necesita USDC activado.</p>
+        <button className="boton" disabled={!!action.busy}>{action.busy ?? "Crear proyecto"}</button>
+        {action.error && <p className="aviso" role="alert">{action.error}</p>}
+      </form>
+    </>
+  );
+}
+
+function Keys({ base }: { base: string }) {
+  const { data, error, reload } = useLoad(() => api<Key[]>(`${base}/keys`), 10_000);
+  const action = useAction();
+  const [made, setMade] = useState<string | null>(null);
+  return (
+    <section className="bloque" aria-label="Llaves de API">
+      <div className="encabezado">
+        <h2>Llaves de API</h2>
+        <button type="button" className="boton" disabled={!!action.busy} onClick={() => action.run("Creando…", async () => {
+          setMade((await api<{ key: string }>(`${base}/keys`, {})).key);
+          await reload();
+        })}>Crear llave</button>
+      </div>
+      {made && <Once label="Tu llave nueva." value={made} />}
+      {action.error && <p className="aviso" role="alert">{action.error}</p>}
+      {error && <Failed error={error} retry={reload} />}
+      {data && <Table empty="Sin llaves. Creá una para usar la API." head={["Llave", "Creada", "Último uso", "Estado"]}
+        rows={data.map((k) => [
+          <code>{k.prefix}…</code>, when(k.created_at), k.last_used_at ? when(k.last_used_at) : "nunca",
+          k.revoked_at ? "Revocada" : (
+            <button type="button" className="enlace" onClick={() => {
+              if (!confirm("Lo que use esta llave va a dejar de funcionar. ¿Revocarla?")) return;
+              void action.run("Revocando…", async () => {
+                await remove(`${base}/keys/${k.id}`);
+                await reload();
+              });
+            }}>Revocar</button>
+          ),
+        ])} />}
+    </section>
+  );
+}
+
+function Webhook({ base, url, onChange }: { base: string; url: string | null; onChange: () => Promise<void> }) {
+  const action = useAction();
+  const [secret, setSecret] = useState<string | null>(null);
+  const deliveries = useLoad(() => api<Delivery[]>(`${base}/deliveries`), 5000);
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    void action.run("Guardando…", async () => {
+      setSecret((await api<{ secret: string }>(`${base}/webhook`, { url: form.get("url") })).secret);
+      await onChange();
+    });
+  };
+  return (
+    <section className="bloque" aria-label="Webhook">
+      <h2>Webhook</h2>
+      <p>Te avisamos cada cambio de sus sesiones, firmado. <a href="/docs/webhooks/">Cómo verificar la firma</a>.</p>
+      <form className="formulario" onSubmit={save} key={url ?? ""}>
+        <label>URL<input name="url" type="url" required maxLength={500} defaultValue={url ?? ""} placeholder="https://tu-servidor.com/time-meter" /></label>
+        <div className="botones">
+          <button className="boton" disabled={!!action.busy}>Guardar y generar secreto</button>
+          {url && <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => action.run("Quitando…", async () => {
+            await remove(`${base}/webhook`);
+            setSecret(null);
+            await onChange();
+          })}>Quitar</button>}
+        </div>
+      </form>
+      {secret && <Once label="Secreto de firma." value={secret} />}
+      {action.error && <p className="aviso" role="alert">{action.error}</p>}
+      <h3>Últimas entregas</h3>
+      {deliveries.error && <Failed error={deliveries.error} retry={deliveries.reload} />}
+      {deliveries.data && <Table empty="Todavía no se envió ningún aviso." head={["Aviso", "Cuándo", "Intentos", "Resultado"]}
+        rows={deliveries.data.map((d) => [
+          <code>{d.type}</code>, when(d.createdAt), d.attempts,
+          d.deliveredAt ? `Entregado (${d.status})`
+            : d.nextAttemptAt && d.attempts === 0 ? "En cola"
+            : d.nextAttemptAt ? `${d.error ? `${d.error}. ` : ""}Se reintenta ${when(d.nextAttemptAt)}`
+              : `Falló: ${d.error ?? "sin webhook"}`,
+        ])} />}
+    </section>
+  );
+}
+
+function ProjectScreen({ id }: { id: string }) {
+  const base = `/api/projects/${encodeURIComponent(id)}`;
+  const project = useLoad(() => api<Project>(base));
+  const income = useLoad(() => api<Income>(`${base}/income`), 10_000);
+  const sessions = useLoad(() => api<SessionView[]>(`${base}/sessions`), 5000);
+  const p = project.data;
+  if (!p) return project.error ? <Failed error={project.error} retry={project.reload} /> : <Loading />;
+  return (
+    <>
+      <p><a href="/dashboard/">← Proyectos</a></p>
+      <h1>{p.name}</h1>
+      <p className="nota">Cobra en <span className="link">{p.payee}</span></p>
+      <section className="bloque" aria-label="Ingresos">
+        <h2>Ingresos</h2>
+        {income.error && <Failed error={income.error} retry={income.reload} />}
+        {income.data && (
+          <dl className="recibo angosto izquierda">
+            <div><dt>Sesiones cobradas</dt><dd>{income.data.charged}</dd></div>
+            <div><dt>Cobrado</dt><dd>{usdc(income.data.volume)}</dd></div>
+            <div><dt>Comisión</dt><dd>{usdc(income.data.fees)}</dd></div>
+            <div><dt>Recibido</dt><dd>{usdc(income.data.net)}</dd></div>
+          </dl>
+        )}
+      </section>
+      <Keys base={base} />
+      <section className="bloque" aria-label="Sesiones">
+        <h2>Sesiones</h2>
+        {sessions.error && <Failed error={sessions.error} retry={sessions.reload} />}
+        {sessions.data && <Table empty="Todavía no hay sesiones. Creá la primera con la API."
+          head={["Sesión", "Estado", "Tiempo", "Total", "Transacción"]}
+          rows={sessions.data.map((s) => [
+            <><a href={s.url}>{s.name}</a><br /><span className="nota">{date(s.createdAt)}</span></>,
+            STATE[s.state], clock(s.runningMs), `${money(BigInt(s.total))} USDC`,
+            s.tx ? <a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer">{s.tx.slice(0, 8)}…</a> : "—",
+          ])} />}
+      </section>
+      <Webhook base={base} url={p.webhookUrl ?? null} onChange={project.reload} />
+    </>
+  );
+}
+
+function Admin() {
+  const { data, error, reload } = useLoad(
+    () => api<{ total: Totals; sources: (Totals & { source: string })[]; days: (Totals & { day: string })[] }>("/api/admin/summary"), 15_000);
+  if (!data) return error ? <Failed error={error} retry={reload} /> : <Loading />;
+  const row = (label: ReactNode, t: Totals) => [label, t.sessions, t.charged, usdc(t.volume), usdc(t.fees)];
+  const head = (first: string) => [first, "Sesiones", "Cobradas", "Volumen", "Comisiones"];
+  return (
+    <>
+      <h1>Administración</h1>
+      <p className="nota">Toda la plataforma, solo en Testnet. La comisión es la calculada al cerrar.</p>
+      <h2>Total</h2>
+      <Table head={head("Origen")} empty="" rows={[
+        ...data.sources.map((s) => row(s.source === "api" ? "API" : "App", s)), row(<b>Total</b>, data.total)]} />
+      <h2>Últimos 30 días</h2>
+      <Table head={head("Día (UTC)")} empty="Sin cobros en los últimos 30 días." rows={data.days.map((d) => row(d.day, d))} />
+    </>
+  );
+}
+
+function App() {
+  const me = useLoad(() => api<{ address: string; admin: boolean }>("/api/me"));
+  if (!me.data) return me.error ? <Failed error={me.error} retry={me.reload} /> : <Loading />;
+  const { address, admin } = me.data;
+  const path = location.pathname.replace(/\/+$/, "");
+  const id = /^\/dashboard\/p\/([0-9a-f-]{36})$/.exec(path)?.[1];
+  return (
+    <>
+      <nav className="cuenta" aria-label="Tu cuenta">
+        <a href="/dashboard/">Proyectos</a>
+        {admin && <a href="/dashboard/admin">Administración</a>}
+        <a href="/docs/api/">API</a>
+        <span title={address}>Tu wallet: {short(address)}</span>
+        <button type="button" onClick={async () => {
+          await fetch("/api/auth/logout", { method: "POST" }).catch((e) => console.warn(reason(e)));
+          location.assign("/app/entrar/?volver=/dashboard/");
+        }}>Salir</button>
+      </nav>
+      {id ? <ProjectScreen id={id} />
+        : path === "/dashboard/admin" ? <Admin />
+          : path === "/dashboard" ? <Projects address={address} />
+            : <Empty title="Esta página no existe"><a href="/dashboard/">Ir a tus proyectos</a></Empty>}
+    </>
+  );
+}
+
+createRoot(document.getElementById("app")!).render(<App />);

@@ -18,8 +18,9 @@ se comprobó que una sesión abierta sobrevive a reiniciar el servicio.
 
 ## Qué hace
 
-El pago por canal no es nuevo: usamos `MPP channel` y el contrato one-way-channel sin
-modificarlos. Lo que agregamos es la **capa de tiempo entre personas**:
+El pago por canal no es nuevo: usamos `MPP channel` y el contrato one-way-channel, al que le
+agregamos un operador y una comisión ([contracts/](contracts/README.md), sin auditar; la demo en
+vivo todavía usa el original). Lo que aportamos es la **capa de tiempo entre personas**:
 
 - reloj, pausa y reanudación, y corte desde el lado del cobrador;
 - un latido firmado por intervalo: si falta, la sesión se pausa;
@@ -28,6 +29,35 @@ modificarlos. Lo que agregamos es la **capa de tiempo entre personas**:
 
 **Riesgo máximo:** el cobrador pierde un intervalo sin pagar (más 10 s de gracia) y el pagador
 no paga más de lo que firmó. Los mensajes, estados y redondeo están en [SPEC.md](SPEC.md).
+
+## La app (en desarrollo, solo Testnet)
+
+`npm run site` levanta en `http://localhost:4173` la portada, los docs y:
+
+- `/app`: quien cobra entra con passkey o con Freighter, crea sesiones, comparte link y QR, pausa, corta, y ve el
+  historial con CSV.
+- `/s/:id`: quien paga ve tarifa, máximo y comisión antes de aceptar; taxímetro y recuperación.
+- `/r/:id`: recibo compartible.
+- `/dashboard`: proyectos, llaves de API (se muestran una vez y se guardan como hash), sesiones,
+  ingresos y webhooks firmados con reintentos. API en `/api/v1/sessions`.
+- `/dashboard/admin`: volumen y comisiones, solo para las direcciones de `ADMIN_ADDRESSES`.
+
+Variables: `PUBLIC_URL`, `DATABASE_URL` y `MASTER_KEY` (32 bytes en base64) fuera de localhost;
+`FEE_BPS` y `FEE_RECIPIENT` para cobrar comisión. La prueba de punta a punta en navegador es
+`npx tsx apps/platform/e2e-browser.ts` (después de `npm run site:build`).
+
+**Entrar desde otro dispositivo** funciona si la passkey está sincronizada (iCloud, Google) o se usa
+desde el teléfono con el QR del navegador. El servidor guarda de cada wallet los datos públicos de
+su creación; el navegador los comprueba en la red y pide una firma nueva. No hace falta indexador.
+
+Límites: sin la passkey no hay forma de recuperar la cuenta; una cuenta creada antes de este
+registro tiene que entrar una vez desde su dispositivo original; una sesión en curso no se continúa
+desde otro dispositivo (su llave vive en la pestaña); las passkeys quedan atadas al dominio; probado
+con passkey virtual, no con huella.
+
+**Con Freighter** (solo para cobrar; quien paga usa passkey) la cuenta `G…` tiene que tener USDC
+activado. Probado con una extensión simulada, no con la real. `@stellar/freighter-api` está marcada
+como obsoleta en npm, y `package.json` le fija `semver` 7.8.6 por la alerta GHSA-rfgr-cjwv-66j6.
 
 ## Proyectos cercanos
 
@@ -57,6 +87,7 @@ const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionS
 ```
 
 - **[Guía paso a paso](docs/integracion.md)**, desde un proyecto vacío.
+- **[Qué falta para mainnet](docs/mainnet.md)**: hoy solo funciona en Testnet.
 - **[Dos ejemplos](examples/README.md)** con el mismo SDK: mentoría y alquiler de un proyector.
 - Los paquetes no están en npm: `npm run pack` los deja en `release/`.
 
@@ -80,6 +111,7 @@ npm install --ignore-scripts
 | `npm test` | pruebas locales (cadena simulada) |
 | `npm run e2e` | punta a punta en Testnet |
 | `npm run example:mentoria` / `example:equipo` | ejemplos en los puertos 3001 y 3002 |
+| `npm run site` | el sitio nuevo (landing y docs) en el puerto 4173, rama `producto` |
 | `npm start` | la página de demo; `PUBLIC_URL` y `DATA_DIR` para un hosting |
 
 Las pruebas cubren: 0 minutos, depósito agotado, firma repetida o menor, doble "terminar",

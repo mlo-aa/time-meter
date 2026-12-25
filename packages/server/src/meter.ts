@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { Keypair, StrKey, xdr } from "@stellar/stellar-sdk";
 import { Mppx, Store, getLatestCommitment, stellar } from "@stellar/mpp/channel/server";
 import {
-  CHANNEL_WASM_HASH, NETWORK, RPC_URL, USDC_CONTRACT, VERSION,
+  CHANNEL_WASM_HASH, MAX_FEE_BPS, NETWORK, RPC_URL, USDC_CONTRACT, VERSION,
   type Action, type Descriptor, type ErrorCode, type PauseReason, type State, type Terms,
   commitmentBytes, controlBytes, deployOperation, depositFor, formatUnits, intervalCount,
   isFinal, parseUnits, price, validateTerms,
@@ -12,9 +12,18 @@ import { type Chain, stellarChain } from "./chain.ts";
 export interface MeterOptions {
   /** URL pública donde se monta el manejador, p. ej. https://ejemplo.com/time */
   baseUrl: string;
-  /** Llave del cobrador: el contrato exige su autorización para cerrar. */
-  payee: Keypair;
-  /** Cuenta que paga comisiones. Por defecto, el cobrador. */
+  /** Modo propio: este servidor tiene la llave del cobrador y solo cobra para esa cuenta. */
+  payee?: Keypair;
+  /**
+   * Modo plataforma: cada sesión indica su cobrador y el servidor cierra como operador,
+   * sin la llave de nadie. El operador nunca puede desviar dinero.
+   */
+  operator?: Keypair;
+  /** Comisión para las sesiones nuevas; sale de lo que recibe el cobrador. Por defecto, ninguna. */
+  fee?: { bps: number; recipient: string };
+  /** Cuánto dura una sesión que nadie abre. Por defecto, 1 hora. */
+  createTtlMs?: number;
+  /** Cuenta que paga comisiones de red. Por defecto, el operador. */
   sponsor?: Keypair;
   store: Store.AtomicStore;
   token?: string;
@@ -48,6 +57,11 @@ interface Record_ {
   granularitySec: number;
   maxDurationSec: number;
   createdAt: number;
+  payee: string;
+  feeBps: number;
+  feeRecipient: string;
+  settledAmount: string | null;
+  endedAt: number | null;
   channel: string | null;
   funder: string | null;
   commitmentKey: string | null;
@@ -68,16 +82,23 @@ class Failure extends Error {
 
 const INDEX = "time-meter:index";
 const keyOf = (id: string) => `time-meter:session:${id}`;
-const CREATE_TTL_MS = 3_600_000;
 const RETRY_CLOSE_MS = 15_000;
 
 export function createMeter(options: MeterOptions) {
   const {
-    payee, store, token = USDC_CONTRACT, graceSec = 10, abandonSec = 300,
+    store, createTtlMs = 3_600_000, token = USDC_CONTRACT, graceSec = 10, abandonSec = 300,
     refundWaitingPeriod = 720, chainCheckSec = 15, rpcUrl = RPC_URL, corsOrigin = "*",
     now = () => performance.timeOrigin + performance.now(),
   } = options;
-  const chain = options.chain ?? stellarChain({ payee, sponsor: options.sponsor, rpcUrl });
+  const signer = options.operator ?? options.payee;
+  if (!signer) throw new Error("Falta `payee` (modo propio) u `operator` (modo plataforma)");
+  const operator: Keypair = signer;
+  const feeBps = options.fee?.bps ?? 0;
+  if (!Number.isInteger(feeBps) || feeBps < 0 || feeBps > MAX_FEE_BPS) {
+    throw new Error(`La comisión va de 0 a ${MAX_FEE_BPS} puntos básicos`);
+  }
+  const feeRecipient = options.fee?.recipient ?? operator.publicKey();
+  const chain = options.chain ?? stellarChain({ operator, sponsor: options.sponsor, rpcUrl });
   const baseUrl = options.baseUrl.replace(/\/+$/, "");
   const basePath = new URL(baseUrl).pathname.replace(/\/+$/, "");
   const mppSecret = randomBytes(32).toString("hex");
@@ -107,7 +128,10 @@ export function createMeter(options: MeterOptions) {
     v: VERSION,
     sessionId: r.id,
     network: NETWORK,
-    payee: payee.publicKey(),
+    payee: r.payee,
+    operator: operator.publicKey(),
+    feeBps: r.feeBps,
+    feeRecipient: r.feeRecipient,
     token,
     channelWasmHash: CHANNEL_WASM_HASH,
     ratePerHour: r.ratePerHour,
@@ -124,6 +148,9 @@ export function createMeter(options: MeterOptions) {
     signedIntervals: r.signedIntervals,
     signedAmount: price(terms(r), r.signedIntervals).toString(),
     settlementTx: r.settlementTx,
+    settledAmount: r.settledAmount,
+    createdAt: r.createdAt,
+    endedAt: r.endedAt,
   });
 
   async function load(id: string): Promise<Record_> {
@@ -140,7 +167,10 @@ export function createMeter(options: MeterOptions) {
   async function move(r: Record_, state: State, pauseReason: PauseReason | null = null) {
     r.state = state;
     r.pauseReason = pauseReason;
+    if (isFinal(state)) r.endedAt = now();
     await save(r, true);
+    // Una sesión terminada ya no se revisa.
+    if (isFinal(state)) await index((all) => all.filter((id) => id !== r.id));
   }
 
   async function pauseAt(r: Record_, ms: number, reason: PauseReason) {
@@ -156,7 +186,7 @@ export function createMeter(options: MeterOptions) {
       methods: [stellar.channel({
         channel: r.channel!,
         commitmentKey: StrKey.encodeEd25519PublicKey(Buffer.from(r.commitmentKey!, "hex")),
-        recipient: payee.publicKey(),
+        recipient: r.payee,
         currency: token,
         store,
         network: NETWORK,
@@ -202,6 +232,7 @@ export function createMeter(options: MeterOptions) {
       }
       if (!info || info.balance > 0n) return await save(r); // sigue en closing; se reintenta
       mppServers.delete(r.id);
+      r.settledAmount = info.withdrawn.toString();
       await move(r, info.withdrawn > 0n ? "settled" : "refunded");
     } catch (error) {
       await save(r);
@@ -238,9 +269,10 @@ export function createMeter(options: MeterOptions) {
       throw new Failure("bad_channel", "Despliegue no permitido");
     }
     const expected = deployOperation({
-      funder, payee: payee.publicKey(), token, wasmHash: CHANNEL_WASM_HASH,
+      funder, payee: r.payee, token, wasmHash: CHANNEL_WASM_HASH,
       commitmentKey: Buffer.from(commitmentKey, "hex"), deposit: depositFor(t),
       refundWaitingPeriod, salt: Buffer.from(preimage.fromAddress.salt.toXdr()),
+      operator: operator.publicKey(), feeBps: r.feeBps, feeRecipient: r.feeRecipient,
     }).body;
     if (expected.type !== "invokeHostFunction" ||
         expected.invokeHostFunctionOp.hostFunction.toXdr("base64") !== func.toXdr("base64")) {
@@ -260,9 +292,12 @@ export function createMeter(options: MeterOptions) {
       info = await chain.readChannel(channel);
     }
     if (!info || info.wasmHash !== CHANNEL_WASM_HASH || info.token !== token || info.from !== funder ||
-        info.to !== payee.publicKey() || info.commitmentKey !== commitmentKey ||
+        info.to !== r.payee || info.commitmentKey !== commitmentKey ||
         info.refundWaitingPeriod !== refundWaitingPeriod || info.balance < depositFor(t) ||
-        info.withdrawn !== 0n || info.closeStarted) {
+        info.withdrawn !== 0n || info.closeStarted ||
+        // El pagador podría haberlo desplegado antes con otro operador o sin comisión.
+        info.operator !== operator.publicKey() || info.feeBps !== r.feeBps ||
+        info.feeRecipient !== r.feeRecipient) {
       throw new Failure("bad_channel", "El canal en la cadena no coincide con la sesión");
     }
     Object.assign(r, { channel, funder, commitmentKey, zeroSignature });
@@ -349,7 +384,7 @@ export function createMeter(options: MeterOptions) {
     if (isFinal(r.state)) return;
     const time = now();
     if (r.state === "created") {
-      if (time - r.createdAt > CREATE_TTL_MS) await move(r, "expired");
+      if (time - r.createdAt > createTtlMs) await move(r, "expired");
       return;
     }
     if (r.state === "closing") {
@@ -378,6 +413,9 @@ export function createMeter(options: MeterOptions) {
   }
 
   const ids = async () => ((await store.get(INDEX)) as string[] | null) ?? [];
+  const index = (change: (all: string[]) => string[]) => store.update(INDEX, (current) => ({
+    op: "set", value: change((current as string[] | null) ?? []), result: undefined,
+  }));
 
   async function tick() {
     for (const id of await ids()) {
@@ -472,6 +510,9 @@ export function createMeter(options: MeterOptions) {
         maxDurationSec: input.maxDurationSec,
       };
       validateTerms(t);
+      if (!options.operator && input.payee !== operator.publicKey()) {
+        throw new Error("payee debe ser la cuenta cuya llave tiene el servidor");
+      }
       await chain.checkPayee(input.payee, token);
       const id = randomBytes(16).toString("base64url");
       const record: Record_ = {
@@ -479,12 +520,10 @@ export function createMeter(options: MeterOptions) {
         granularitySec: t.granularitySec, maxDurationSec: t.maxDurationSec, createdAt: now(),
         channel: null, funder: null, commitmentKey: null, zeroSignature: null,
         accumulatedMs: 0, runningSince: null, pausedAt: null, signedIntervals: 0, seq: 0,
-        settlementTx: null,
+        settlementTx: null, payee: input.payee, feeBps, feeRecipient, settledAmount: null, endedAt: null,
       };
       await store.put(keyOf(id), record);
-      await store.update(INDEX, (current) => ({
-        op: "set", value: [...((current as string[] | null) ?? []), id], result: undefined,
-      }));
+      await index((all) => [...all, id]);
       return { id, url: `${baseUrl}/s/${id}` };
     },
     /** Controles del cobrador, sin pasar por HTTP. */

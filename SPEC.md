@@ -1,18 +1,28 @@
-# time-meter/1: cobro por tiempo sobre canales de pago de Stellar
+# time-meter/2: cobro por tiempo sobre canales de pago de Stellar
 
-Estado: **versión 1**. Alcance: Testnet.
+Estado: **versión 2**. Alcance: Testnet.
 
-Es una capa de tiempo (reloj, pausa, corte, devolución) sobre MPP `channel` y el contrato
-[one-way-channel](https://github.com/stellar-experimental/one-way-channel) (sin auditar).
-El pago por canal no es nuevo y este protocolo no lo modifica.
+Es una capa de tiempo (reloj, pausa, corte, devolución) sobre MPP `channel` y una copia modificada
+del contrato [one-way-channel](https://github.com/stellar-experimental/one-way-channel), que agrega
+un operador y una comisión ([contracts/](contracts/README.md), sin auditar).
+La versión 2 no lee sesiones de la versión 1: antes de actualizar hay que cerrar las abiertas.
 
 ## 1. Partes
 
 - **Pagador**: navegador con una smart wallet (passkey). Es el `from` del canal.
 - **Cobrador**: el `to` del canal. Presta el servicio.
-- **Servidor**: lo opera el cobrador. Lleva el reloj oficial, verifica, guarda y liquida.
-  `close` exige la autorización de `to`, así que el servidor firma con la llave del cobrador.
-- **Patrocinador**: cuenta que paga las comisiones. Puede ser la misma del cobrador.
+- **Servidor**: lleva el reloj oficial, verifica, guarda y liquida.
+- **Operador**: cuenta del servidor fijada al abrir el canal; cierra con `operator_close`. No puede
+  cobrar más de lo firmado ni mandar dinero a otra cuenta; sí podría cerrar por menos.
+  En **modo propio** el operador es el mismo cobrador. En **modo plataforma** cada sesión tiene su
+  cobrador y el servidor no tiene su llave.
+- **Patrocinador**: cuenta que paga las comisiones de red. Por defecto, el operador.
+
+### Comisión
+
+`feeBps` (0 a 1000) y `feeRecipient` se fijan al abrir y los cubre la autorización del pagador.
+La comisión es `floor(acumulado × feeBps / 10000)` y sale de lo que recibe el cobrador; la
+devolución al pagador no la paga. Si no se puede entregar, va al cobrador.
 
 ## 2. Dinero y redondeo
 
@@ -58,18 +68,21 @@ funded | running | paused → closing → settled | refunded
 ## 4. Mensajes
 
 HTTP con JSON. `url` = `https://<host>/time/s/<sessionId>`, con `sessionId` de 128 bits aleatorios.
-Todo cuerpo lleva `"v": "time-meter/1"`; una versión desconocida se rechaza.
+Todo cuerpo lleva `"v": "time-meter/2"`; una versión desconocida se rechaza.
 
 ### 4.1 Consultar: `GET url`
 
 ```json
 {
-  "v": "time-meter/1",
+  "v": "time-meter/2",
   "sessionId": "q3J9…",
   "network": "stellar:testnet",
   "payee": "G…",
+  "operator": "G…",
+  "feeBps": 0,
+  "feeRecipient": "G…",
   "token": "C…",
-  "channelWasmHash": "53d78c2e…02af",
+  "channelWasmHash": "a3189d09…a482",
   "ratePerHour": "200000000",
   "granularitySec": 60,
   "maxDurationSec": 3600,
@@ -83,7 +96,10 @@ Todo cuerpo lleva `"v": "time-meter/1"`; una versión desconocida se rechaza.
   "runningMs": 125000,
   "signedIntervals": 2,
   "signedAmount": "6666666",
-  "settlementTx": null
+  "settlementTx": null,
+  "settledAmount": null,
+  "createdAt": 1800000000000,
+  "endedAt": null
 }
 ```
 
@@ -94,7 +110,7 @@ dirección del canal y envía:
 
 ```json
 {
-  "v": "time-meter/1",
+  "v": "time-meter/2",
   "funder": "C…",
   "commitmentKey": "<ed25519 pública, 64 hex>",
   "func": "<HostFunction XDR, base64>",
@@ -105,7 +121,7 @@ dirección del canal y envía:
 
 Antes de patrocinar, el servidor exige que `func` sea exactamente el despliegue de
 `channelWasmHash` con los datos de la sesión. Después verifica **en la cadena**: hash del WASM,
-`token`, `from`, `to`, `commitment_key`, plazo de reembolso, `balance ≥ deposit`,
+`token`, `from`, `to`, `commitment_key`, operador, comisión y su destino, plazo de reembolso, `balance ≥ deposit`,
 `withdrawn = 0` y que no haya cierre iniciado. Solo entonces pasa a `funded`.
 
 `zeroSignature` permite cerrar y devolver todo aunque no se cobre nada. Va fuera de MPP porque
@@ -114,13 +130,13 @@ MPP rechaza montos de 0; el contrato sí los acepta (probado en Testnet).
 ### 4.3 Control: `POST url/control`
 
 ```json
-{ "v": "time-meter/1", "action": "start", "seq": 1, "signature": "<128 hex>" }
+{ "v": "time-meter/2", "action": "start", "seq": 1, "signature": "<128 hex>" }
 ```
 
 `action`: `start` | `pause` | `resume` | `stop`. La llave de sesión firma el texto UTF-8:
 
 ```
-time-meter/1\n<sessionId>\n<action>\n<seq>
+time-meter/2\n<sessionId>\n<action>\n<seq>
 ```
 
 `seq` es un entero estrictamente creciente. Un `seq` repetido o menor se rechaza.
@@ -204,4 +220,4 @@ servidor reiniciado · cobrador que no cierra.
 ## 10. Fuera de alcance
 
 Perfiles, búsqueda, agenda, calificaciones, video, mainnet, recargas (`top_up`) y liquidaciones
-parciales (`settle`).
+parciales (`settle` / `operator_settle`: el contrato las tiene, el medidor no las usa).
