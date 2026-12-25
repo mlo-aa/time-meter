@@ -1,5 +1,6 @@
 // El único lugar donde se decide la red y la configuración de la plataforma.
-import { PASSPHRASE, RPC_URL } from "@time-meter/protocol";
+import { StrKey } from "@stellar/stellar-sdk";
+import { MAX_FEE_BPS, PASSPHRASE, RPC_URL } from "@time-meter/protocol";
 
 export interface Config {
   network: "testnet";
@@ -17,6 +18,12 @@ export interface Config {
   port: number;
   host: string;
   trustProxy: boolean;
+  /** Comisión de las sesiones nuevas, en puntos básicos; sale de lo que recibe el cobrador. */
+  feeBps: number;
+  feeRecipient?: string;
+  masterKey?: string;
+  masterKeyFile: string;
+  relayerUrl: string;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -28,7 +35,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const local = ["localhost", "127.0.0.1"].includes(origin.hostname);
   if (!local && origin.protocol !== "https:") throw new Error("PUBLIC_URL debe usar https");
   if (!local && !env.DATABASE_URL) throw new Error("Falta DATABASE_URL: la base embebida es solo para desarrollo");
+  if (!local && !env.MASTER_KEY) throw new Error("Falta MASTER_KEY para cifrar las llaves del servidor");
+  const feeBps = Number(env.FEE_BPS ?? 0);
+  if (!Number.isInteger(feeBps) || feeBps < 0 || feeBps > MAX_FEE_BPS) {
+    throw new Error(`FEE_BPS va de 0 a ${MAX_FEE_BPS}`);
+  }
+  if (feeBps && !StrKey.isValidEd25519PublicKey(env.FEE_RECIPIENT ?? "") &&
+      !StrKey.isValidContract(env.FEE_RECIPIENT ?? "")) {
+    throw new Error("Con comisión hace falta FEE_RECIPIENT, una dirección de Stellar");
+  }
   return {
+    feeBps,
+    feeRecipient: feeBps ? env.FEE_RECIPIENT : undefined,
+    masterKey: env.MASTER_KEY,
+    masterKeyFile: "data/master.key",
+    // El relayer público de Testnet no admite llamadas desde un navegador.
+    relayerUrl: "https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev",
     network,
     passphrase: PASSPHRASE,
     rpcUrl: RPC_URL,

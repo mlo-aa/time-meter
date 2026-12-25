@@ -4,7 +4,8 @@ import { CHANNEL_WASM_HASH, NETWORK, USDC_CONTRACT, VERSION, type Descriptor } f
 import { TimeMeterView } from "../../../packages/react/src/view.tsx";
 
 const base: Descriptor = {
-  v: VERSION, sessionId: "vista-previa", network: NETWORK, payee: "G…", token: USDC_CONTRACT,
+  v: VERSION, sessionId: "vista-previa", network: NETWORK, payee: "G…", operator: "G…", feeBps: 0, feeRecipient: "G…",
+  settledAmount: null, createdAt: 0, endedAt: null, token: USDC_CONTRACT,
   channelWasmHash: CHANNEL_WASM_HASH, ratePerHour: "200000000", granularitySec: 60, maxDurationSec: 3600,
   deposit: "200000000", graceSec: 10, abandonSec: 300, refundWaitingPeriod: 720, state: "created",
   pauseReason: null, channel: null, runningMs: 0, signedIntervals: 0, signedAmount: "0", settlementTx: null,

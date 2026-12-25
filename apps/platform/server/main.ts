@@ -3,18 +3,38 @@ import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { rpc } from "@stellar/stellar-sdk";
+import { createMeter } from "@time-meter/server";
 import { createApi } from "./api.ts";
 import { stellarPasskeys } from "./chain.ts";
 import { loadConfig } from "./config.ts";
 import { migrate, openDb } from "./db.ts";
+import { rateLimit } from "./ratelimit.ts";
+import { masterKey, operatorKey } from "./secrets.ts";
+import { createSessions } from "./sessions.ts";
+import { dbStore } from "./store.ts";
 
 const config = loadConfig();
 const db = await openDb(config);
 await migrate(db);
+const operator = await operatorKey(db, masterKey(config));
+// En Testnet la cuenta se funda sola (y vuelve a hacerlo tras un reinicio de la red).
+await new rpc.Server(config.rpcUrl).getAccount(operator.publicKey()).catch(async () => {
+  const funded = await fetch(`https://friendbot.stellar.org/?addr=${operator.publicKey()}`);
+  if (!funded.ok) throw new Error(`Friendbot respondió ${funded.status}`);
+});
+const meter = createMeter({
+  baseUrl: `${config.origin}/time`, operator, store: dbStore(db), corsOrigin: config.origin,
+  rpcUrl: config.rpcUrl, createTtlMs: 7 * 24 * 3600_000,
+  fee: config.feeRecipient ? { bps: config.feeBps, recipient: config.feeRecipient } : undefined,
+  onError: (error) => console.error("medidor:", error),
+});
+await meter.start();
 const api = createApi({
-  db, config, passkeys: stellarPasskeys(config),
+  db, config, passkeys: stellarPasskeys(config), sessions: createSessions(db, meter, config.origin),
   onError: (error) => console.error("api:", error),
 });
+const allowMeter = rateLimit();
 
 const root = fileURLToPath(new URL("../dist", import.meta.url));
 const TYPES: Record<string, string> = {
@@ -23,7 +43,7 @@ const TYPES: Record<string, string> = {
 };
 const HEADERS = {
   "content-security-policy":
-    "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://soroban-testnet.stellar.org; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://soroban-testnet.stellar.org https://friendbot.stellar.org; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
 };
@@ -43,7 +63,9 @@ createServer(async (req, res) => {
     return res.writeHead(400).end();
   }
 
-  if (url.pathname.startsWith("/api/")) {
+  const metering = url.pathname.startsWith("/time/");
+  if (metering && !allowMeter(clientIp(req), 300)) return res.writeHead(429).end();
+  if (metering || url.pathname.startsWith("/api/")) {
     const chunks: Buffer[] = [];
     let size = 0;
     for await (const chunk of req) {
@@ -55,11 +77,14 @@ createServer(async (req, res) => {
       headers: req.headers as Record<string, string>,
       body: req.method === "GET" || req.method === "HEAD" ? undefined : Buffer.concat(chunks),
     });
-    const response = await api(request, clientIp(req));
+    const response = metering ? await meter.handle(request) : await api(request, clientIp(req));
     res.writeHead(response.status, Object.fromEntries(response.headers));
     return res.end(Buffer.from(await response.arrayBuffer()));
   }
 
+  // Las pantallas con datos son una sola página que lee la ruta.
+  const screen = /^\/(app|s|r)(?:\/[A-Za-z0-9_\/-]*)?$/.exec(url.pathname)?.[1];
+  if (screen) url.pathname = `/${screen}/index.html`;
   let path = "";
   try {
     path = normalize(join(root, decodeURIComponent(url.pathname)));

@@ -187,6 +187,7 @@ test("el cliente rechaza tarifas y autorizaciones que no esperaba", async () => 
   const op = deployOperation({
     funder: s.funder, payee: s.payee.publicKey(), token: USDC_CONTRACT, wasmHash: CHANNEL_WASM_HASH,
     commitmentKey: Buffer.alloc(32, 1), deposit: 100n, refundWaitingPeriod: 720, salt: Buffer.alloc(32, 2),
+    operator: s.payee.publicKey(), feeBps: 0, feeRecipient: s.payee.publicKey(),
   });
   const { entry, channel } = fakeAuth(op);
   const expected = { funder: s.funder, channel, token: USDC_CONTRACT, deposit: 100n };

@@ -98,9 +98,12 @@ await run.stop(); // cobra lo usado y devuelve el resto`}</Code>
       <h2>Servidor: <code>createMeter(opciones)</code></h2>
       <Table head={["Opción", "Qué es", "Por defecto"]} rows={[
         ["baseUrl", "URL pública donde se monta el manejador", "obligatoria"],
-        ["payee", "Llave del cobrador; hoy el contrato la exige para cerrar", "obligatoria"],
+        ["payee", "Modo propio: llave del cobrador; solo cobra para esa cuenta", "payee u operator"],
+        ["operator", "Modo plataforma: cierra por cualquier cobrador, sin poder desviar dinero", "el cobrador"],
+        ["fee", "{ bps, recipient }: comisión que sale de lo que recibe el cobrador, máximo 1000", "ninguna"],
+        ["createTtlMs", "Cuánto dura una sesión que nadie abre", "1 hora"],
         ["store", "Almacén con actualización atómica, p. ej. fileStore(ruta)", "obligatorio"],
-        ["sponsor", "Cuenta que paga las comisiones de red", "el cobrador"],
+        ["sponsor", "Cuenta que paga las comisiones de red", "el operador"],
         ["graceSec", "Espera antes de pausar por falta de firma", "10"],
         ["abandonSec", "Espera antes de cerrar una sesión abandonada", "300"],
         ["refundWaitingPeriod", "Ledgers que espera un reembolso sin el cobrador", "720"],
@@ -121,6 +124,7 @@ await run.stop(); // cobra lo usado y devuelve el resto`}</Code>
         ["storage", "sessionStorage: ahí vive la llave temporal"],
         ["expectedPayee", "Rechaza otro cobrador"],
         ["maxRatePerHour", "Rechaza una tarifa mayor"],
+        ["maxFeeBps", "Rechaza una comisión mayor"],
         ["onUpdate / onError", "Cambios de estado y errores"],
       ]} />
       <Table head={["Método", "Qué hace"]} rows={[
@@ -134,7 +138,7 @@ await run.stop(); // cobra lo usado y devuelve el resto`}</Code>
     </>,
   },
   {
-    slug: "api", title: "API HTTP", summary: "Protocolo time-meter/1: consultar, abrir, controlar y latir.",
+    slug: "api", title: "API HTTP", summary: "Protocolo time-meter/2: consultar, abrir, controlar y latir.",
     body: <>
       <p>Es la API de cada sesión, la que usa el SDK. La API con llaves por proyecto está en construcción.</p>
       <Table head={["Pedido", "Para qué"]} rows={[
@@ -146,7 +150,7 @@ await run.stop(); // cobra lo usado y devuelve el resto`}</Code>
       <h2>Consultar</h2>
       <Code>{`curl https://tu-servidor.example/time/s/SESSION_ID`}</Code>
       <Code>{`{
-  "v": "time-meter/1",
+  "v": "time-meter/2",
   "state": "running",
   "ratePerHour": "200000000",
   "deposit": "200000000",
@@ -156,7 +160,7 @@ await run.stop(); // cobra lo usado y devuelve el resto`}</Code>
 }`}</Code>
       <p>Los montos son enteros en unidades base (USDC usa 7 decimales). El formato completo está en <a href={`${REPO}/blob/main/SPEC.md`}>SPEC.md</a>.</p>
       <h2>Control</h2>
-      <Code>{`{ "v": "time-meter/1", "action": "pause", "seq": 2, "signature": "<128 hex>" }`}</Code>
+      <Code>{`{ "v": "time-meter/2", "action": "pause", "seq": 2, "signature": "<128 hex>" }`}</Code>
     </>,
   },
   {
@@ -220,7 +224,7 @@ const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionS
         <li>Si el cobrador pierde su almacenamiento, pierde lo que no haya cobrado.</li>
         <li>Si quien paga pide el reembolso y el servidor está caído durante todo el plazo, puede recuperar el total.</li>
         <li>La llave temporal vive en <code>sessionStorage</code>; si la roban, solo sirve para pagarle a ese cobrador, hasta lo apartado.</li>
-        <li>Hoy el servidor del cobrador guarda la llave del cobrador.</li>
+        <li>En modo propio el servidor guarda la llave del cobrador. En modo plataforma guarda solo la del operador, que puede cerrar por menos de lo autorizado pero no desviar dinero.</li>
       </ul>
     </>,
   },

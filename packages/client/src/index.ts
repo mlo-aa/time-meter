@@ -1,7 +1,7 @@
 import { Address, Keypair, xdr } from "@stellar/stellar-sdk";
 import { Challenge, Credential } from "mppx";
 import {
-  CHANNEL_WASM_HASH, CLOCK_SKEW_MS, NETWORK, USDC_CONTRACT, VERSION,
+  CHANNEL_WASM_HASH, CLOCK_SKEW_MS, MAX_FEE_BPS, NETWORK, USDC_CONTRACT, VERSION,
   toHex,
   type Action, type Descriptor, type Terms,
   commitmentBytes, controlBytes, deployOperation, depositFor, isFinal, parseUnits, price,
@@ -26,6 +26,8 @@ export interface ClientOptions {
   /** Si se indica, se rechaza cualquier otro cobrador o una tarifa mayor. */
   expectedPayee?: string;
   maxRatePerHour?: string;
+  /** Comisión máxima aceptada, en puntos básicos. Sale de lo que recibe el cobrador. */
+  maxFeeBps?: number;
   token?: string;
   chain?: ClientChain;
   fetch?: typeof fetch;
@@ -110,6 +112,9 @@ export function createClient(options: ClientOptions) {
     if (d.network !== NETWORK) reject("Red inesperada");
     if (d.token !== token) reject("Token inesperado");
     if (d.channelWasmHash !== CHANNEL_WASM_HASH) reject("Contrato de canal desconocido");
+    if (!Number.isInteger(d.feeBps) || d.feeBps < 0 || d.feeBps > (options.maxFeeBps ?? MAX_FEE_BPS)) {
+      reject("Comisión mayor a la permitida");
+    }
     if (options.expectedPayee && d.payee !== options.expectedPayee) reject("Cobrador inesperado");
     if (options.maxRatePerHour && BigInt(d.ratePerHour) > parseUnits(options.maxRatePerHour)) {
       reject("Tarifa mayor a la permitida");
@@ -156,6 +161,7 @@ export function createClient(options: ClientOptions) {
           funder: wallet.address, payee: session.payee, token, wasmHash: CHANNEL_WASM_HASH,
           commitmentKey: key.rawPublicKey(), deposit: depositFor(terms),
           refundWaitingPeriod: session.refundWaitingPeriod, salt,
+          operator: session.operator, feeBps: session.feeBps, feeRecipient: session.feeRecipient,
         });
         const func = hostFunctionOf(op);
         const { result, auth } = await chain.simulate(op);

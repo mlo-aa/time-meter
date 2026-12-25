@@ -14,6 +14,8 @@ import { migrate, openDb, type Db } from "../server/db.ts";
 import { rateLimit } from "../server/ratelimit.ts";
 
 const config = loadConfig({});
+// Las sesiones se prueban en sesiones.test.ts.
+const none = {} as never;
 const wallets = new Map<string, Passkey[]>();
 let db: Db;
 let api: ReturnType<typeof createApi>;
@@ -22,7 +24,7 @@ let ip = 0;
 before(async () => {
   db = await openDb({});
   await migrate(db);
-  api = createApi({ db, config, passkeys: async (a) => wallets.get(a) ?? [] });
+  api = createApi({ db, config, passkeys: async (a) => wallets.get(a) ?? [], sessions: none });
 });
 after(() => db.close());
 
@@ -180,7 +182,7 @@ test("cuentas y sesiones sobreviven a un reinicio", async () => {
   try {
     let first = await openDb({ dataDir });
     await migrate(first);
-    let handle = createApi({ db: first, config, passkeys: async () => [] });
+    let handle = createApi({ db: first, config, passkeys: async () => [], sessions: none });
     const key = Keypair.random();
     const post = (path: string, body: object) => handle(new Request(config.origin + path, {
       method: "POST", headers: { origin: config.origin }, body: JSON.stringify(body),
@@ -194,7 +196,7 @@ test("cuentas y sesiones sobreviven a un reinicio", async () => {
 
     first = await openDb({ dataDir });
     assert.deepEqual(await migrate(first), []);
-    handle = createApi({ db: first, config, passkeys: async () => [] });
+    handle = createApi({ db: first, config, passkeys: async () => [], sessions: none });
     const me = await handle(new Request(`${config.origin}/api/me`, { headers: { cookie } }), "r");
     assert.equal(me.status, 200);
     await first.close();

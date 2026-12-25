@@ -6,13 +6,14 @@ import type { Db } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { createProjects } from "./projects.ts";
 import { rateLimit } from "./ratelimit.ts";
+import type { Sessions } from "./sessions.ts";
 
 const COOKIE = "tm_session";
 
 export function createApi(options: {
-  db: Db; config: Config; passkeys: WalletPasskeys; onError?: (error: unknown) => void;
+  db: Db; config: Config; passkeys: WalletPasskeys; sessions: Sessions; relay?: typeof fetch; onError?: (error: unknown) => void;
 }) {
-  const { db, config } = options;
+  const { db, config, sessions, relay = fetch } = options;
   const auth = createAuth(db, config, options.passkeys);
   const projects = createProjects(db);
   const allow = rateLimit();
@@ -61,6 +62,21 @@ export function createApi(options: {
       }
     }
 
+    // Quien paga no tiene cuenta: el link y el recibo son públicos (id imposible de adivinar).
+    const shared = /^\/api\/public\/sessions\/([A-Za-z0-9_-]{22})$/.exec(pathname);
+    if (method === "GET" && shared) return Response.json(await sessions.info(shared[1]));
+    // Crear una wallet pasa por el relayer de Testnet, que no admite llamadas del navegador.
+    if (method === "POST" && pathname === "/api/relayer") {
+      if (!allow(`relayer:${ip}`, 10)) throw new HttpError(429, "demasiados_pedidos", "Demasiados pedidos; esperá un minuto");
+      const text = await request.text();
+      if (text.length > 32_000) throw new HttpError(413, "muy_grande", "Pedido demasiado grande");
+      const response = await relay(config.relayerUrl, {
+        method: "POST", headers: { "content-type": "application/json" }, body: text,
+      });
+      return new Response(await response.text(),
+        { status: response.status, headers: { "content-type": "application/json" } });
+    }
+
     const account: Account | null = await auth.account(session);
     if (!account) throw new HttpError(401, "sin_sesion", "Iniciá sesión");
 
@@ -71,6 +87,29 @@ export function createApi(options: {
     }
     if (method === "GET" && pathname === "/api/me") {
       return Response.json({ address: account.address, kind: account.kind, admin: auth.isAdmin(account) });
+    }
+    if (method === "GET" && pathname === "/api/sessions.csv") {
+      return new Response(await sessions.csv(account.id), { headers: {
+        "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="sesiones.csv"',
+      } });
+    }
+    if (pathname === "/api/sessions") {
+      if (method === "GET") return Response.json(await sessions.list(account.id));
+      if (method === "POST") {
+        const created = await sessions.create(account, await body());
+        await audit(ip, account.id, "sesion_creada", created.id);
+        return Response.json(created, { status: 201 });
+      }
+    }
+    const one = /^\/api\/sessions\/([A-Za-z0-9_-]{22})(?:\/([a-z]+))?$/.exec(pathname);
+    if (one) {
+      const [, id, action] = one;
+      if (method === "GET" && !action) return Response.json(await sessions.get(account.id, id));
+      if (method === "POST" && action) {
+        const after = await sessions.act(account.id, id, action);
+        await audit(ip, account.id, `sesion_${action}`, id);
+        return Response.json(after);
+      }
     }
     if (pathname === "/api/projects") {
       if (method === "GET") return Response.json(await projects.list(account.id));

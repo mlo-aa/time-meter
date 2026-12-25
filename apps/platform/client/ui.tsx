@@ -1,0 +1,99 @@
+// Piezas compartidas por las pantallas: pedidos, estados de carga/error y montos.
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { parseUnits } from "@time-meter/protocol";
+import { clock, money } from "../../../packages/react/src/view.tsx";
+
+export { clock, money };
+export const usdc = (units: string) => `${money(BigInt(units))} USDC`;
+export const percent = (bps: number) => `${(bps / 100).toLocaleString("es-CR")} %`;
+export const short = (address: string) => `${address.slice(0, 6)}…${address.slice(-6)}`;
+export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+export const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
+export const date = (ms: number) => new Date(ms).toLocaleString("es-CR", { dateStyle: "medium", timeStyle: "short" });
+export { parseUnits };
+
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, body?: object): Promise<T> {
+  const response = await fetch(path, body && { method: "POST", body: JSON.stringify(body) })
+    .catch(() => {
+      throw new ApiError(0, "Sin conexión. Revisá tu internet y probá de nuevo.");
+    });
+  const data = await response.json().catch(() => null);
+  if (response.status === 401 && !path.startsWith("/api/auth")) {
+    location.assign("/app/entrar/");
+    return new Promise<T>(() => {});
+  }
+  if (!response.ok) throw new ApiError(response.status, data?.message ?? `El servidor respondió ${response.status}`);
+  return data as T;
+}
+
+/** Carga y, con `everyMs`, vuelve a pedir; conserva lo último si un intento falla. */
+export function useLoad<T>(load: () => Promise<T>, everyMs?: number) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<ApiError | Error | null>(null);
+  const reload = useCallback(async () => {
+    try {
+      setData(await load());
+      setError(null);
+    } catch (e) {
+      setError(e as Error);
+    }
+  }, []);
+  useEffect(() => {
+    void reload();
+    if (!everyMs) return;
+    const timer = setInterval(() => void reload(), everyMs);
+    return () => clearInterval(timer);
+  }, [reload]);
+  return { data, error, reload, setData };
+}
+
+export const Loading = () => <p className="cargando" role="status">Cargando…</p>;
+
+export function Failed(p: { error: Error; retry?: () => void }) {
+  return (
+    <div className="aviso" role="alert">
+      <p>{p.error.message}</p>
+      {p.retry && <button type="button" className="boton claro" onClick={p.retry}>Probar de nuevo</button>}
+    </div>
+  );
+}
+
+export function Empty(p: { title: string; children?: ReactNode }) {
+  return <div className="vacio"><h2>{p.title}</h2>{p.children}</div>;
+}
+
+/** Ejecuta una acción mostrando que está en curso y el error si falla. */
+export function useAction() {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (label: string, task: () => Promise<unknown>) => {
+    setBusy(label);
+    setError(null);
+    try {
+      await task();
+    } catch (e) {
+      // Cancelar la huella no es un error que valga la pena asustar.
+      setError((e as Error).name === "NotAllowedError" ? "Se canceló la confirmación. Probá de nuevo." : reason(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return { busy, error, run };
+}
+
+export function CopyButton(p: { text: string; label: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button type="button" className="boton claro" onClick={async () => {
+      await navigator.clipboard.writeText(p.text);
+      setDone(true);
+      setTimeout(() => setDone(false), 1500);
+    }}>{done ? "Copiado" : p.label}</button>
+  );
+}

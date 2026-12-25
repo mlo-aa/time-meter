@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { DocPage, href } from "./site/docs/layout.tsx";
 import { DOCS } from "./site/docs/pages.tsx";
 import { Landing, Soon } from "./site/landing.tsx";
+import { Page } from "./site/layout.tsx";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const out = `${root}dist`;
@@ -19,7 +20,15 @@ function page(path: string, element: ReactElement) {
 }
 
 page("/", <Landing />);
-page("/app/", <Soon title="Cobrar con Time Meter" text="Acá vas a crear sesiones, compartir el link y ver lo cobrado, sin programar." />);
+// Las pantallas con datos: un marco estático y React adentro.
+const shell = (title: string, script: string) => (
+  <Page title={title} description={title} script={script}>
+    <div id="app" className="ancho"><noscript>Esta pantalla necesita JavaScript.</noscript></div>
+  </Page>
+);
+page("/app/", shell("Cobrar con Time Meter", "/app.js"));
+page("/s/", shell("Pagar con Time Meter", "/pay.js"));
+page("/r/", shell("Recibo de Time Meter", "/pay.js"));
 page("/dashboard/", <Soon title="Panel para integradores" text="Proyectos, llaves de API, sesiones, ingresos y webhooks." />);
 for (const doc of DOCS) page(href(doc.slug), <DocPage doc={doc} />);
 
@@ -45,8 +54,9 @@ for (const [family, weights] of [["bricolage-grotesque", [400, 500, 700, 800]], 
   cpSync(`${from}/LICENSE`, `${out}/fonts/${family}-LICENSE.txt`);
 }
 await build({
-  entryPoints: [`${root}client/landing.ts`, `${root}client/docs.ts`, `${root}client/preview.tsx`],
-  outdir: out, bundle: true, format: "esm", platform: "browser", target: "es2022", minify: true,
+  entryPoints: ["landing.ts", "docs.ts", "preview.tsx", "app.tsx", "pay.tsx"].map((f) => `${root}client/${f}`),
+  // Lo pesado (wallet y Stellar) se descarga solo cuando hace falta.
+  outdir: out, bundle: true, splitting: true, format: "esm", platform: "browser", target: "es2022", minify: true,
   jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' },
 });
 console.log("Sitio en apps/platform/dist");

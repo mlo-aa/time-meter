@@ -78,9 +78,9 @@ export function Landing() {
           <h2>Elegí tu camino</h2>
           <div className="rejilla">
             <div className="tarjeta">
-              <h3>Quiero cobrar <span className="pronto">Pronto</span></h3>
-              <p>Crear una sesión, compartir el link y ver lo cobrado, sin programar. La app está en construcción; hoy podés probar la demostración.</p>
-              <a className="boton" href={DEMO}>Probar la demostración</a>
+              <h3>Quiero cobrar</h3>
+              <p>Entrá con tu huella o rostro, creá una sesión, compartí el link y mirá lo cobrado, sin programar. Con dinero de prueba.</p>
+              <a className="boton" href="/app/">Empezar a cobrar</a>
             </div>
             <div className="tarjeta">
               <h3>Quiero integrarlo</h3>
@@ -95,7 +95,7 @@ export function Landing() {
         <div className="ancho">
           <h2>Precios</h2>
           <p>En esta versión de prueba no se cobra nada.</p>
-          <p>Está en construcción una comisión de plataforma que sale de lo que recibe quien cobra: por defecto 0 %, con un tope de 10 % fijado en el contrato, y visible antes de aceptar.</p>
+          <p>La comisión de plataforma sale de lo que recibe quien cobra: por defecto 0 %, con un tope de 10 % fijado en el contrato, y visible antes de aceptar.</p>
         </div>
       </section>
 

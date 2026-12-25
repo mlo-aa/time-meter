@@ -1,10 +1,10 @@
 // Todo lo que el medidor le pide a la cadena. Reemplazable en pruebas.
 import {
   Account, Address, BASE_FEE, Contract, Keypair, Operation, TransactionBuilder,
-  rpc, scValToNative, xdr,
+  rpc, nativeToScVal, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
-import { Store, close, closeWithLatestCommitment } from "@stellar/mpp/channel/server";
-import { NETWORK, PASSPHRASE, RPC_URL } from "@time-meter/protocol";
+import { Store, getLatestCommitment } from "@stellar/mpp/channel/server";
+import { PASSPHRASE, RPC_URL } from "@time-meter/protocol";
 
 export interface ChannelInfo {
   wasmHash: string;
@@ -16,6 +16,9 @@ export interface ChannelInfo {
   balance: bigint;
   withdrawn: bigint;
   closeStarted: boolean;
+  operator: string;
+  feeBps: number;
+  feeRecipient: string;
 }
 
 export interface Chain {
@@ -32,12 +35,14 @@ export interface Chain {
 }
 
 export function stellarChain(options: {
-  payee: Keypair;
+  /** Autorizado en cada canal a cerrar (`operator_close`). Puede ser el propio cobrador. */
+  operator: Keypair;
+  /** Paga las comisiones de red. Por defecto, el operador. */
   sponsor?: Keypair;
   rpcUrl?: string;
   maxFeeStroops?: number;
 }): Chain {
-  const { payee, sponsor = payee, rpcUrl = RPC_URL, maxFeeStroops = 20_000_000 } = options;
+  const { operator, sponsor = operator, rpcUrl = RPC_URL, maxFeeStroops = 20_000_000 } = options;
   const server = new rpc.Server(rpcUrl);
 
   // Un envío a la vez: dos transacciones de la misma cuenta chocan por la secuencia.
@@ -57,13 +62,29 @@ export function stellarChain(options: {
     return sim.result!.retval;
   };
 
-  const closeOptions = { feePayer: { envelopeSigner: payee, feeBumpSigner: options.sponsor }, network: NETWORK, rpcUrl };
+  /** Simula, firma con `source`, envía y espera. */
+  const send = (source: Keypair, op: xdr.Operation) => serial(async () => {
+    const account = await server.getAccount(source.publicKey());
+    const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+      .addOperation(op).setTimeout(120).build();
+    const sim = await server.simulateTransaction(tx);
+    if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(`Transacción rechazada: ${sim.error}`);
+    const prepared = rpc.assembleTransaction(tx, sim).build();
+    if (Number(prepared.fee) > maxFeeStroops) throw new Error(`Comisión ${prepared.fee} sobre el tope`);
+    prepared.sign(source);
+    const sent = await server.sendTransaction(prepared);
+    if (sent.status !== "PENDING") throw new Error(`Envío rechazado: ${sent.status}`);
+    const done = await server.pollTransaction(sent.hash, { attempts: 30 });
+    if (done.status !== "SUCCESS") throw new Error(`Transacción ${done.status}: ${sent.hash}`);
+    return sent.hash;
+  });
+  // La cuenta operadora es la fuente de la transacción: eso satisface su autorización.
+  const operatorClose = (channel: string, amount: bigint, signature: Uint8Array) => send(operator,
+    new Contract(channel).call("operator_close",
+      nativeToScVal(amount, { type: "i128" }), nativeToScVal(Buffer.from(signature), { type: "bytes" })));
 
   return {
     async checkPayee(address, token) {
-      if (address !== payee.publicKey()) {
-        throw new Error("payee debe ser la cuenta cuya llave tiene el servidor (close la exige)");
-      }
       // Falla si la cuenta no existe o no tiene trustline del token.
       await simulate(new Contract(token).call("balance", new Address(address).toScVal()));
     },
@@ -72,23 +93,7 @@ export function stellarChain(options: {
       return scValToNative(await simulate(Operation.invokeHostFunction({ func, auth: [] }))) as string;
     },
 
-    deploy: (func, auth) => serial(async () => {
-      const account = await server.getAccount(sponsor.publicKey());
-      const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
-        .addOperation(Operation.invokeHostFunction({ func, auth }))
-        .setTimeout(120)
-        .build();
-      const sim = await server.simulateTransaction(tx);
-      if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(`Despliegue rechazado: ${sim.error}`);
-      const prepared = rpc.assembleTransaction(tx, sim).build();
-      if (Number(prepared.fee) > maxFeeStroops) throw new Error(`Comisión ${prepared.fee} sobre el tope`);
-      prepared.sign(sponsor);
-      const sent = await server.sendTransaction(prepared);
-      if (sent.status !== "PENDING") throw new Error(`Envío rechazado: ${sent.status}`);
-      const done = await server.pollTransaction(sent.hash, { attempts: 30 });
-      if (done.status !== "SUCCESS") throw new Error(`Despliegue ${done.status}: ${sent.hash}`);
-      return sent.hash;
-    }),
+    deploy: (func, auth) => send(sponsor, Operation.invokeHostFunction({ func, auth })),
 
     async readChannel(channel) {
       const key = xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
@@ -121,13 +126,17 @@ export function stellarChain(options: {
         balance,
         withdrawn: BigInt((fields.get("WithdrawnAmount") as bigint | undefined) ?? 0),
         closeStarted: fields.has("CloseEffectiveAtLedger"),
+        operator: String(fields.get("Operator")),
+        feeBps: Number(fields.get("FeeBps")),
+        feeRecipient: String(fields.get("FeeRecipient")),
       };
     },
 
-    closeZero: (channel, signature) =>
-      serial(() => close({ channel, amount: 0n, signature, ...closeOptions })),
+    closeZero: (channel, signature) => operatorClose(channel, 0n, signature),
 
-    closeLatest: (channel, store) =>
-      serial(() => closeWithLatestCommitment({ channel, store, ...closeOptions })),
+    async closeLatest(channel, store) {
+      const latest = await getLatestCommitment({ store, channel });
+      return latest ? operatorClose(channel, latest.amount, latest.signature) : null;
+    },
   };
 }

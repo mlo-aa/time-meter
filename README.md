@@ -18,8 +18,9 @@ se comprobó que una sesión abierta sobrevive a reiniciar el servicio.
 
 ## Qué hace
 
-El pago por canal no es nuevo: usamos `MPP channel` y el contrato one-way-channel sin
-modificarlos. Lo que agregamos es la **capa de tiempo entre personas**:
+El pago por canal no es nuevo: usamos `MPP channel` y el contrato one-way-channel, al que le
+agregamos un operador y una comisión ([contracts/](contracts/README.md), sin auditar; la demo en
+vivo todavía usa el original). Lo que aportamos es la **capa de tiempo entre personas**:
 
 - reloj, pausa y reanudación, y corte desde el lado del cobrador;
 - un latido firmado por intervalo: si falta, la sesión se pausa;
@@ -28,6 +29,22 @@ modificarlos. Lo que agregamos es la **capa de tiempo entre personas**:
 
 **Riesgo máximo:** el cobrador pierde un intervalo sin pagar (más 10 s de gracia) y el pagador
 no paga más de lo que firmó. Los mensajes, estados y redondeo están en [SPEC.md](SPEC.md).
+
+## La app (en desarrollo, solo Testnet)
+
+`npm run site` levanta en `http://localhost:4173` la portada, los docs y:
+
+- `/app`: quien cobra entra con passkey, crea sesiones, comparte link y QR, pausa, corta, y ve el
+  historial con CSV.
+- `/s/:id`: quien paga ve tarifa, máximo y comisión antes de aceptar; taxímetro y recuperación.
+- `/r/:id`: recibo compartible.
+
+Variables: `PUBLIC_URL`, `DATABASE_URL` y `MASTER_KEY` (32 bytes en base64) fuera de localhost;
+`FEE_BPS` y `FEE_RECIPIENT` para cobrar comisión. La prueba de punta a punta en navegador es
+`npx tsx apps/platform/e2e-browser.ts` (después de `npm run site:build`).
+
+Límites: la cuenta solo se abre en el dispositivo donde se creó (haría falta un indexador de
+wallets); no hay botón para Freighter u otras wallets; probado con passkey virtual, no con huella.
 
 ## Proyectos cercanos
 
