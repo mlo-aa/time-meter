@@ -15,5 +15,5 @@ the SDK: the passkey wallet, the test USDC and the static server (which mounts `
 Each start creates a temporary payee and keeps state in memory: restarting the server loses previous
 sessions, and the deposit is recovered with "Recover my deposit".
 
-For the hosted REST API, [agent-meter](agent-meter/) is a single script: an agent or compute
+For the hosted REST API, [agent-meter](agent-meter/) is a single script: an agent or app
 provider that charges in 10-second intervals.

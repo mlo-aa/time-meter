@@ -1,19 +1,19 @@
-// El relayer público de SDF no admite llamadas desde un navegador (CORS): el servidor las reenvía.
+// The public SDF relayer rejects calls from a browser (CORS): the server forwards them.
 
 const RELAYER = "https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev";
 
 export interface RelayerProxyOptions {
-  /** Relayer al que se reenvía. Por defecto, el público de SDF en Testnet. */
+  /** Relayer to forward to. Defaults to the public SDF one on Testnet. */
   url?: string;
-  /** Tamaño máximo del cuerpo. */
+  /** Maximum body size. */
   maxBytes?: number;
-  /** Reemplazable en pruebas. */
+  /** Replaceable in tests. */
   fetch?: typeof fetch;
 }
 
 /**
- * Handler `Request → Response` para montar en `/relayer` (con `toNodeHandler` en Node).
- * No trae autenticación ni límite de uso: ponelos delante.
+ * `Request → Response` handler to mount at `/relayer` (with `toNodeHandler` on Node).
+ * No authentication or rate limiting included: put them in front.
  */
 export function createRelayerProxy(options: RelayerProxyOptions = {}) {
   const { url = RELAYER, maxBytes = 32_000, fetch: send = fetch } = options;

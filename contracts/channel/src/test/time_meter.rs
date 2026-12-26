@@ -1,4 +1,4 @@
-//! Pruebas de lo que agrega Time Meter: operador autorizado y comisión con tope.
+//! Tests for what Maria adds: authorized operator and capped fee.
 
 use ed25519_dalek::SigningKey;
 use soroban_sdk::{
@@ -48,7 +48,7 @@ impl Setup<'_> {
     fn sign(&self, amount: i128) -> BytesN<64> {
         Commitment::new(self.channel.clone(), amount).sign(&self.key)
     }
-    /// Todo lo que salió del canal más lo que queda suma el depósito.
+    /// Everything that left the channel plus what remains adds up to the deposit.
     fn assert_balanced(&self) {
         let t = &self.token;
         assert_eq!(
@@ -88,7 +88,7 @@ fn partial_settles_add_up_to_the_fee_on_the_total() {
         assert_eq!(s.client.withdrawn(), amount);
         s.assert_balanced();
     }
-    // Repetir o usar uno más viejo no cobra dos veces.
+    // Repeating or using an older one does not charge twice.
     s.client.operator_settle(&10_000_000, &s.sign(10_000_000));
     s.client.operator_close(&2, &s.sign(2));
     assert_eq!(s.token.balance(&s.platform), fee_of(10_000_000, 333));
@@ -153,8 +153,8 @@ fn nobody_else_can_close_or_settle() {
     assert!(s.client.try_operator_close(&1_000, &sig).is_err());
     assert!(s.client.try_operator_settle(&1_000, &sig).is_err());
 
-    // Ni quien paga (podría cerrar con la firma de 0), ni el operador por la puerta del cobrador,
-    // ni el cobrador por la del operador.
+    // Not the payer (who could close with the 0 signature), not the operator through the recipient's door,
+    // and not the recipient through the operator's.
     let zero = s.sign(0);
     for (who, function, amount, signature) in [
         (&s.funder, "close", 0i128, &zero),
@@ -177,11 +177,11 @@ fn nobody_else_can_close_or_settle() {
         } else {
             client.try_operator_close(&amount, signature).is_err()
         };
-        assert!(failed, "{function} no debía pasar");
+        assert!(failed, "{function} should not have passed");
     }
     assert_eq!(s.token.balance(&s.channel), DEPOSIT);
 
-    // Control: la misma forma de autorizar, con quien corresponde, sí pasa.
+    // Control: the same way of authorizing, by the right party, does pass.
     let auth = [MockAuth {
         address: &s.operator,
         invoke: &MockAuthInvoke {

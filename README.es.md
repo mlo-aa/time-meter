@@ -4,14 +4,17 @@
 
 [English](README.md) · **Español**
 
-**Protocolo de pagos por tiempo sobre Stellar.** Se llama así por *la maría*, como se le dice en
-Costa Rica al taxímetro. Cobrá en USDC sobre Stellar Testnet el tiempo que corre: agentes de IA,
-APIs por minuto y trabajos de GPU o cómputo, además de sesiones entre personas y alquileres (clases,
-asesorías, coworking, equipo). Se cotiza por hora y se cobran los intervalos usados; lo que no se
-usa vuelve al pagador.
+**Pagos por minuto para sesiones 1:1 en vivo: mentorías, clases y consultas con especialistas.**
+La persona que paga aparta un máximo en USDC sobre Stellar Testnet, el medidor corre mientras dura la
+sesión y lo que no se usa vuelve. Se llama así por *la maría*, como se le dice en Costa Rica al
+taxímetro.
+
+Las plataformas y herramientas integran el mismo medidor por la API REST, el SDK de React o el servidor
+MCP. Un agente de IA puede crear, ver, pausar y liquidar sesiones; el tope de gasto siempre lo autoriza
+una persona en el navegador, con passkey o Varial.
 
 > El producto se llama **Maria**. El código conserva el primer nombre del proyecto, Time Meter: los
-> paquetes `@time-meter/*`, `<TimeMeter />`, el encabezado `Time-Meter-Signature` y el repositorio.
+> paquetes `@time-meter/*`, `<TimeMeter />` y el encabezado `Time-Meter-Signature`.
 
 > Solo Testnet. El contrato de canal
 > [one-way-channel](https://github.com/stellar-experimental/one-way-channel) **no está auditado**.
@@ -41,7 +44,7 @@ la plataforma en vivo). Lo que aportamos es la **capa de tiempo entre personas**
 - un componente listo para insertar, `<TimeMeter />`.
 
 **Riesgo máximo:** el cobrador pierde un intervalo sin pagar (más 10 s de gracia) y el pagador
-no paga más de lo que firmó. Los mensajes, estados y redondeo están en [SPEC.md](SPEC.md).
+no paga más de lo que firmó. Los mensajes, estados y redondeo están en [SPEC.md](SPEC.md) (en inglés).
 
 ## La app (solo Testnet)
 

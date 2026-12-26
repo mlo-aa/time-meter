@@ -1,5 +1,7 @@
 # Maria Protocol MCP server
 
+AI agents and apps create, monitor, pause and settle meters through the REST API or MCP. A person authorizes the spending cap once, in the browser, with a passkey or Varial, and starts the meter.
+
 A small stdio [MCP](https://modelcontextprotocol.io) server over the Maria REST API (`/api/v1`).
 Stellar Testnet only.
 

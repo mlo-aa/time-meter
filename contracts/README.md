@@ -51,3 +51,13 @@ A fee of 1001 is rejected on open; the network answers `InvalidAction`, without 
 
 The original WASM published on Testnet (`53d78c2e…`) could not be reproduced from its source: building
 the original gave `489f98dd…`.
+
+## Spanish doc comments left on purpose
+
+The `///` comments of `operator_settle` and `operator_close` are part of the contract spec inside the
+deployed WASM, so editing them (or moving lines in `lib.rs`) changes its hash. In English:
+
+- `operator_settle`: same as `settle`, authorized by the operator. Money goes to the same destinations.
+- `operator_close`: same as `close`, authorized by the operator. Money goes to the same destinations.
+  The operator picks which signed commitment to use: it can charge less than was signed (hurting the
+  recipient), never more and never to another account.

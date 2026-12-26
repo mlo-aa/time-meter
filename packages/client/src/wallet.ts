@@ -1,7 +1,7 @@
 import { authorizeEntry, xdr } from "@stellar/stellar-sdk";
 
 export interface Wallet {
-  /** Contrato de la smart wallet (C...) o cuenta de Stellar (G...). */
+  /** Smart wallet contract (C...) or Stellar account (G...). */
   address: string;
   signAuthEntry(
     entry: xdr.SorobanAuthorizationEntry,
@@ -12,7 +12,7 @@ export interface Wallet {
 const countContexts = (node: xdr.SorobanAuthorizedInvocation): number =>
   1 + node.subInvocations.reduce((n, sub) => n + countContexts(sub), 0);
 
-/** Adaptador para `smart-account-kit` ya conectado a la wallet del pagador. */
+/** Adapter for a `smart-account-kit` already connected to the payer's wallet. */
 export function smartAccountWallet(kit: {
   contractId?: string;
   signAuthEntry(
@@ -23,7 +23,7 @@ export function smartAccountWallet(kit: {
   if (!kit.contractId) throw new Error("The wallet is not connected");
   return {
     address: kit.contractId,
-    // La regla por defecto (0) para cada contexto autorizado.
+    // The default rule (0) for each authorized context.
     signAuthEntry: (entry, { expiration }) => kit.signAuthEntry(entry, {
       expiration,
       contextRuleIds: Array(countContexts(entry.rootInvocation)).fill(0),
@@ -31,16 +31,16 @@ export function smartAccountWallet(kit: {
   };
 }
 
-/** La parte de `signAuthEntry` de `@stellar/freighter-api` que se usa. */
+/** The part of `signAuthEntry` from `@stellar/freighter-api` that is used. */
 export type FreighterSign = (
   preimage: string,
   options: { networkPassphrase: string; address: string },
 ) => Promise<{ signedAuthEntry: unknown; signerAddress?: string; error?: unknown }>;
 
 /**
- * Adaptador para una cuenta G con Varial. La extensión firma el hash de la preimagen de cada
- * autorización (abrir el canal o recuperarlo); los intervalos los firma la llave de sesión.
- * Se le pasa `signAuthEntry` de `@stellar/freighter-api`, así este paquete no depende de ella.
+ * Adapter for a G account with Varial. The extension signs the hash of each authorization
+ * preimage (opening or recovering the channel); the session key signs the intervals.
+ * It receives `signAuthEntry` from `@stellar/freighter-api`, so this package does not depend on it.
  */
 export function freighterWallet(address: string, networkPassphrase: string, sign: FreighterSign): Wallet {
   return {
@@ -51,11 +51,11 @@ export function freighterWallet(address: string, networkPassphrase: string, sign
       if (signed.signerAddress && signed.signerAddress !== address) {
         throw new Error("Varial is on a different account. Switch back to the one you connected.");
       }
-      // Las versiones viejas de la extensión devuelven los bytes en vez de base64.
+      // Old versions of the extension return bytes instead of base64.
       const value = signed.signedAuthEntry as string | { data?: number[] } | Uint8Array;
       const signature = typeof value === "string" ? Uint8Array.from(atob(value), (c) => c.charCodeAt(0))
         : Uint8Array.from((value as { data?: number[] }).data ?? (value as Uint8Array));
-      // `authorizeEntry` comprueba la firma contra esta cuenta antes de usarla.
+      // `authorizeEntry` checks the signature against this account before using it.
       return { signature, publicKey: address };
     }, expiration, networkPassphrase),
   };

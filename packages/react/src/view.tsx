@@ -1,4 +1,4 @@
-// Lo que se ve. Sin estado propio: todo llega por props.
+// What you see. No state of its own: everything arrives as props.
 import { formatUnits, isFinal, price, type Descriptor, type State } from "@time-meter/protocol";
 import { MARK_32 } from "./mark.ts";
 
@@ -8,17 +8,17 @@ export type RefundPhase =
 
 export interface ViewProps {
   session: Descriptor | null;
-  /** Reloj y total según este navegador. */
+  /** Clock and total according to this browser. */
   runningMs: number;
   total: bigint;
-  /** Este navegador abrió el canal y puede manejar el reloj. */
+  /** This browser opened the channel and can run the clock. */
   controllable: boolean;
-  /** El servidor del cobrador no responde. */
+  /** The payee's server is not responding. */
   unreachable: boolean;
   busy: boolean;
   message: string | null;
   refund: RefundPhase;
-  /** Se envió un depósito y el cobrador no lo confirmó. */
+  /** A deposit was sent and the payee did not confirm it. */
   pending?: boolean;
   now: number;
   onDeposit(): void;
@@ -31,10 +31,10 @@ export interface ViewProps {
   className?: string;
 }
 
-/** "20.0000000" -> "20.00"; conserva los decimales que no sean cero. */
+/** "20.0000000" -> "20.00"; keeps non zero decimals. */
 export const money = (units: bigint) => formatUnits(units).replace(/(\.\d\d\d*?)0+$/, "$1");
 
-/** Solo para mostrar: dos decimales, y hasta cuatro cuando hacen falta. El valor exacto va en `title`. */
+/** Display only: two decimals, up to four when needed. The exact value goes in `title`. */
 export function moneyDisplay(units: bigint) {
   const sign = units < 0n ? "-" : "";
   const shown = ((units < 0n ? -units : units) + 500n) / 1000n;
@@ -42,7 +42,7 @@ export function moneyDisplay(units: bigint) {
   return `${sign}${shown / 10000n}.${decimals}`;
 }
 
-/** Un monto en pantalla, con el exacto al pasar el puntero. */
+/** An on screen amount, with the exact value on hover. */
 export const Amount = ({ units, unit = "USDC" }: { units: bigint; unit?: string }) => (
   <span className="tm-money" title={`${money(units)} USDC`}>{moneyDisplay(units)}{unit && ` ${unit}`}</span>
 );
@@ -53,7 +53,7 @@ export function clock(ms: number) {
   return s >= 3600 ? `${Math.floor(s / 3600)}:${mmss}` : mmss;
 }
 
-/** ~5 s por ledger en Stellar. */
+/** About 5 s per Stellar ledger. */
 export const waitMinutes = (ledgers: number) => Math.max(1, Math.ceil((ledgers * 5) / 60));
 
 const LABEL: Record<State, string> = {
@@ -137,12 +137,12 @@ export function TimeMeterView(p: ViewProps) {
   const final = isFinal(s.state);
   const deposit = BigInt(s.deposit);
   const charged = BigInt(s.signedAmount);
-  // Sin depósito en juego no hay nada que recuperar.
+  // With no deposit at stake there is nothing to recover.
   const unconfirmed = s.state === "created" && !!p.pending;
   const recoverable = !final && (unconfirmed || (!!s.channel &&
     (s.state === "funded" || s.state === "paused" || p.unreachable || p.refund.step !== "idle")));
   const interval = price(terms, 1);
-  // Todo menos la recuperación necesita al servidor.
+  // Everything except recovery needs the server.
   const offline = p.busy || p.unreachable;
 
   const ms = final ? s.runningMs : p.runningMs;

@@ -1,9 +1,9 @@
-// Lo que el cliente necesita de la cadena. Reemplazable en pruebas.
+// What the client needs from the chain. Replaceable in tests.
 import { Account, BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { PASSPHRASE, RPC_URL } from "@time-meter/protocol";
 
 export interface ClientChain {
-  /** Simula una operación (sin firmas) para saber qué hay que autorizar. */
+  /** Simulates an operation (unsigned) to learn what has to be authorized. */
   simulate(op: xdr.Operation): Promise<{ result: unknown; auth: xdr.SorobanAuthorizationEntry[] }>;
   latestLedger(): Promise<number>;
 }

@@ -1,4 +1,4 @@
-// Cadena simulada. El servidor, el cliente y la verificación de firmas de MPP son los reales.
+// Simulated chain. Server, client and MPP signature verification are the real ones.
 import { Address, Keypair, StrKey, hash, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { Store, createMeter, type Chain, type ChannelInfo, type MeterOptions } from "../../server/src/index.ts";
 import { getLatestCommitment } from "@stellar/mpp/channel/server";
@@ -8,7 +8,7 @@ import { createClient, type ClientChain, type ClientOptions } from "../src/index
 export const channels = new Map<string, ChannelInfo>();
 const contractId = (seed: Buffer) => StrKey.encodeContract(hash(seed));
 
-// MPP lee la llave de sesión de la cadena; es lo único que se sustituye de su verificación.
+// MPP reads the session key from the chain; that is the only part of its verification replaced.
 rpc.Server.prototype.getLedgerEntries = async function (...keys: xdr.LedgerKey[]) {
   const key = keys[0] as unknown as { contractData: { contract: xdr.ScAddress } };
   const info = channels.get(Address.fromScAddress(key.contractData.contract).toString())!;
@@ -24,7 +24,7 @@ rpc.Server.prototype.getLedgerEntries = async function (...keys: xdr.LedgerKey[]
 };
 
 const argsOf = (func: xdr.HostFunction) => {
-  if (func.type !== "hostFunctionTypeCreateContractV2") throw new Error("no es un despliegue");
+  if (func.type !== "hostFunctionTypeCreateContractV2") throw new Error("not a deploy");
   return func.createContractV2.constructorArgs;
 };
 
@@ -35,7 +35,7 @@ export function fakeChain() {
     const key = Buffer.from(channels.get(channel)!.commitmentKey, "hex");
     const ok = Keypair.fromPublicKey(StrKey.encodeEd25519PublicKey(key))
       .verify(commitmentBytes(channel, amount), signature);
-    if (!ok) throw new Error("firma inválida on-chain");
+    if (!ok) throw new Error("invalid signature on chain");
   };
   const pay = (channel: string, amount: bigint) => {
     const info = channels.get(channel)!;
@@ -78,9 +78,9 @@ export function fakeChain() {
   return { chain, closes };
 }
 
-/** Lo que devolvería la simulación del RPC: la autorización del pagador. */
+/** What the RPC simulation would return: the payer's authorization. */
 export function fakeAuth(op: xdr.Operation) {
-  if (op.body.type !== "invokeHostFunction") throw new Error("operación inesperada");
+  if (op.body.type !== "invokeHostFunction") throw new Error("unexpected operation");
   const func = op.body.invokeHostFunctionOp.hostFunction;
   const args = argsOf(func);
   const [token, from, , , amount] = args.map((a) => scValToNative(a));

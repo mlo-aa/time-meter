@@ -2,8 +2,8 @@ import { BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, xdr } from "@ste
 import { PASSPHRASE, RPC_URL } from "@time-meter/protocol";
 
 /**
- * SOLO TESTNET. Envía `{func, auth}` pagando la comisión con una cuenta temporal
- * de Friendbot, para recuperar el depósito sin depender del cobrador ni de un relayer.
+ * TESTNET ONLY. Submits `{func, auth}` paying the fee from a temporary Friendbot
+ * account, to recover the deposit without depending on the payee or a relayer.
  */
 export function testnetSubmit(rpcUrl = RPC_URL) {
   return async (func: string, auth: string[]): Promise<string> => {

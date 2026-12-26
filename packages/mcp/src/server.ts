@@ -1,5 +1,5 @@
-// Las herramientas MCP sobre /api/v1 y el protocolo (JSON-RPC 2.0, un mensaje por línea).
-// Sin SDK: son cinco herramientas y no hace falta otra dependencia.
+// MCP tools over /api/v1 and the protocol (JSON-RPC 2.0, one message per line).
+// No SDK: five tools do not justify another dependency.
 import { z } from "zod";
 
 const id = z.string().regex(/^[A-Za-z0-9_-]{22}$/).describe("Session id (22 characters)");
@@ -64,7 +64,7 @@ export async function callTool(name: string, args: unknown, options: Options): P
       method,
       headers: { authorization: `Bearer ${options.key}` },
       body: body && JSON.stringify(body),
-      // Cerrar espera a la red; nunca seguir una redirección con la llave puesta.
+      // Closing waits for the network; never follow a redirect while carrying the key.
       signal: AbortSignal.timeout(90_000),
       redirect: "error",
     });
@@ -75,7 +75,7 @@ export async function callTool(name: string, args: unknown, options: Options): P
   }
 }
 
-/** Un mensaje entra, a lo sumo uno sale (las notificaciones no se contestan). */
+/** One message in, at most one out (notifications are not answered). */
 export async function handle(message: any, options: Options): Promise<object | null> {
   const { id, method, params } = message ?? {};
   if (id === undefined || id === null) return null;

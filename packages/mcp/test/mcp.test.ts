@@ -13,7 +13,7 @@ const fake = (status = 200, body = '{"ok":true}') => {
   return { calls, options: { url: "https://maria.example/", key: KEY, fetch } };
 };
 
-test("cada herramienta llama a su ruta de /api/v1 con la llave", async () => {
+test("each tool calls its /api/v1 route with the key", async () => {
   const { calls, options } = fake();
   await callTool("create_session", { name: "Room", rate: "20.00", minutes: 5 }, options);
   await callTool("get_session", { session_id: ID }, options);
@@ -27,7 +27,7 @@ test("cada herramienta llama a su ruta de /api/v1 con la llave", async () => {
   for (const call of calls) assert.equal((call.init.headers as Record<string, string>).authorization, `Bearer ${KEY}`);
 });
 
-test("rechaza argumentos de más, mal formados o sin llave, sin llamar a la red", async () => {
+test("rejects extra or malformed arguments or a missing key without calling the network", async () => {
   const { calls, options } = fake();
   for (const [name, args] of [
     ["create_session", { name: "Room", rate: "20.00", minutes: 5, payee: "G" }],
@@ -41,12 +41,12 @@ test("rechaza argumentos de más, mal formados o sin llave, sin llamar a la red"
   assert.equal(calls.length, 0);
 });
 
-test("un error de la API llega como error de la herramienta, sin la llave", async () => {
+test("an API error becomes a tool error, without the key", async () => {
   const result = await callTool("get_session", { session_id: ID }, fake(404, '{"error":"no_existe"}').options);
   assert.ok(result.isError && result.text.includes("404") && !result.text.includes(KEY));
 });
 
-test("protocolo: initialize, lista con esquemas estrictos, notificaciones y método desconocido", async () => {
+test("protocol: initialize, strict schemas, notifications and unknown method", async () => {
   const { options } = fake();
   const ask = (method: string, params?: object, id: number | undefined = 1) =>
     handle({ jsonrpc: "2.0", id, method, params }, options) as Promise<any>;

@@ -4,7 +4,7 @@ import { createRelayerProxy } from "../src/index.ts";
 
 const post = (body: string) => new Request("http://app.test/relayer", { method: "POST", body });
 
-test("el proxy del relayer reenvía solo POST pequeños y no se cae si el relayer falla", async () => {
+test("the relayer proxy forwards only small POSTs and survives relayer failures", async () => {
   const sent: string[] = [];
   const proxy = createRelayerProxy({
     url: "https://relayer.test",
@@ -20,6 +20,6 @@ test("el proxy del relayer reenvía solo POST pequeños y no se cae si el relaye
   assert.equal((await proxy(new Request("http://app.test/relayer"))).status, 405);
   assert.equal((await proxy(post("x".repeat(32_001)))).status, 413);
   assert.equal(sent.length, 1);
-  const down = createRelayerProxy({ fetch: (async () => { throw new Error("sin red"); }) as typeof fetch });
+  const down = createRelayerProxy({ fetch: (async () => { throw new Error("offline"); }) as typeof fetch });
   assert.equal((await down(post("{}"))).status, 502);
 });

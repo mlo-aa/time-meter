@@ -1,4 +1,4 @@
-// Antes de pedir la passkey, comprobar que se autoriza solo lo esperado.
+// Before asking for the passkey, check that only the expected calls get authorized.
 import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
 
 export interface Expected {
@@ -44,7 +44,7 @@ export function assertDeployAuth(entries: xdr.SorobanAuthorizationEntry[], expec
   walk(entry.rootInvocation, 0);
 }
 
-/** Para recuperar el depósito solo se autoriza `close_start` o `refund` del canal, sin nada más. */
+/** Recovering the deposit authorizes only `close_start` or `refund` on the channel, nothing else. */
 export function assertReclaimAuth(
   entries: xdr.SorobanAuthorizationEntry[], channel: string, step: string,
 ): void {

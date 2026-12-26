@@ -19,7 +19,7 @@ async function running(t = setup(), maxDurationSec?: number) {
   return { ...t, id, url, run, server };
 }
 
-test("redondeo: se trunca el acumulado y el último es el depósito", () => {
+test("rounding: the cumulative is truncated and the last one equals the deposit", () => {
   assert.deepEqual([1, 2, 3].map((k) => price(terms, k)), [3333333n, 6666666n, 10000000n]);
   assert.equal(price(terms, 60), depositFor(terms));
   assert.equal(formatUnits(depositFor(terms)), "20.0000000");
@@ -27,13 +27,13 @@ test("redondeo: se trunca el acumulado y el último es el depósito", () => {
   assert.throws(() => validateTerms({ ...terms, maxDurationSec: 90 }));
 });
 
-test("flujo normal: tres minutos, el cobrador recibe 1 USDC", async () => {
+test("normal flow: three minutes, the payee gets 1 USDC", async () => {
   const s = await running();
   for (let i = 0; i < 3; i++) {
     s.wait(60);
     await s.run.tick();
   }
-  s.wait(30); // minuto incompleto: no se cobra
+  s.wait(30); // incomplete minute: not charged
   assert.equal(s.run.total, 10000000n);
   const end = await s.run.stop();
   assert.equal(end.state, "settled");
@@ -41,7 +41,7 @@ test("flujo normal: tres minutos, el cobrador recibe 1 USDC", async () => {
   assert.deepEqual(s.errors, []);
 });
 
-test("0 minutos: se devuelve todo con el compromiso de 0", async () => {
+test("0 minutes: everything is returned with the 0 commitment", async () => {
   const s = await running();
   s.wait(30);
   const end = await s.run.stop();
@@ -50,14 +50,14 @@ test("0 minutos: se devuelve todo con el compromiso de 0", async () => {
   assert.deepEqual(s.fake.closes, ["close-zero"]);
 });
 
-test("0 minutos sin iniciar: el cobrador cierra", async () => {
+test("0 minutes, never started: the payee closes", async () => {
   const s = setup();
   const { id, url } = await s.create();
   await s.client.join(url);
   assert.equal((await s.context.meter.close(id)).state, "refunded");
 });
 
-test("depósito agotado: se cierra solo por el total", async () => {
+test("deposit used up: closes on its own for the total", async () => {
   const s = await running(setup(), 120);
   s.wait(60);
   await s.run.tick();
@@ -67,7 +67,7 @@ test("depósito agotado: se cierra solo por el total", async () => {
   assert.equal(s.chainOf(s.run.channel).withdrawn, price(terms, 2));
 });
 
-test("depósito agotado sin la última firma: se cierra por N-1", async () => {
+test("deposit used up without the last signature: closes at N-1", async () => {
   const s = await running(setup(), 120);
   s.wait(60);
   await s.run.tick();
@@ -77,16 +77,16 @@ test("depósito agotado sin la última firma: se cierra por N-1", async () => {
   assert.equal(s.chainOf(s.run.channel).withdrawn, price(terms, 1));
 });
 
-test("firma repetida, menor o falsa: rechazada", async () => {
+test("repeated, lower or forged signature: rejected", async () => {
   const s = await running();
   s.wait(60);
   await s.run.tick();
   const replay = () => s.http(`${s.url}/heartbeat`, { method: "POST", headers: { authorization: s.sent[0] } });
   assert.equal((await (await replay()).json()).error, "not_due");
   s.wait(60);
-  assert.equal((await (await replay()).json()).error, "bad_amount"); // monto menor al que toca
+  assert.equal((await (await replay()).json()).error, "bad_amount"); // lower amount than due
 
-  // Monto correcto con firma inventada: lo rechaza la verificación de MPP.
+  // Right amount with a made up signature: MPP verification rejects it.
   const decoded = JSON.parse(Buffer.from(s.sent[0].slice(8), "base64url").toString());
   const challenge = await s.http(`${s.url}/heartbeat`, { method: "POST" });
   const { Challenge, Credential } = await import("mppx");
@@ -99,7 +99,7 @@ test("firma repetida, menor o falsa: rechazada", async () => {
   assert.equal((await s.server()).signedIntervals, 1);
 });
 
-test("doble terminar: un solo cierre", async () => {
+test("stopping twice: a single close", async () => {
   const s = await running();
   s.wait(60);
   const [a, b] = await Promise.all([s.run.stop(), s.run.stop()]);
@@ -109,11 +109,11 @@ test("doble terminar: un solo cierre", async () => {
   assert.deepEqual(s.fake.closes, ["close"]);
 });
 
-test("pestaña cerrada: pausa en el límite y cierra al abandonar", async () => {
+test("closed tab: pauses at the boundary and closes on abandonment", async () => {
   const s = await running();
   s.wait(60);
   await s.run.tick();
-  s.wait(60 + 10); // nadie firma el segundo minuto
+  s.wait(60 + 10); // nobody signs the second minute
   await s.context.meter.tick();
   let state = await s.server();
   assert.equal(state.pauseReason, "missed_heartbeat");
@@ -125,7 +125,38 @@ test("pestaña cerrada: pausa en el límite y cierra al abandonar", async () => 
   assert.equal(s.chainOf(s.run.channel).withdrawn, price(terms, 1));
 });
 
-test("latido tardío: firmar y reanudar", async () => {
+test("a slow session does not block another one, in the same tick or the next", { timeout: 5000 }, async () => {
+  const s = setup();
+  const slow = await running(s);
+  const fast = await running(s);
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const read = s.fake.chain.readChannel;
+  let slowReads = 0;
+  s.fake.chain.readChannel = async (channel) => {
+    if (channel === slow.run.channel) {
+      slowReads++;
+      await gate;
+    }
+    return read(channel);
+  };
+  const until = async (done: () => Promise<boolean>) => {
+    while (!(await done())) await new Promise((resolve) => setImmediate(resolve));
+  };
+  s.wait(70); // neither one signed the first minute
+  const first = s.context.meter.tick(); // stays open on the slow session, listed first
+  await until(async () => (await fast.server()).state === "paused");
+  assert.equal((await slow.server()).state, "running");
+  s.wait(300);
+  await s.context.meter.tick(); // completes while the first one is still waiting
+  assert.equal((await fast.server()).state, "refunded"); // nothing was signed
+  assert.equal(slowReads, 1);
+  release();
+  await first;
+  assert.equal((await slow.server()).state, "paused");
+});
+
+test("late heartbeat: sign and resume", async () => {
   const s = await running();
   s.wait(75);
   await s.context.meter.tick();
@@ -135,7 +166,7 @@ test("latido tardío: firmar y reanudar", async () => {
   assert.equal((await s.server()).state, "running");
 });
 
-test("servidor reiniciado: pausa en lo firmado y conserva el cobro", async () => {
+test("server restart: pauses at what was signed and keeps the charge", async () => {
   const path = join(mkdtempSync(join(tmpdir(), "meter-")), "store.json");
   const s = await running(setup({ store: fileStore(path) }));
   s.wait(60);
@@ -150,7 +181,7 @@ test("servidor reiniciado: pausa en lo firmado y conserva el cobro", async () =>
   assert.equal(s.chainOf(s.run.channel).withdrawn, price(terms, 1));
 });
 
-test("pagador inicia close_start: el servidor cierra con lo firmado", async () => {
+test("payer starts close_start: the server closes with what was signed", async () => {
   const s = await running();
   s.wait(60);
   await s.run.tick();
@@ -160,24 +191,24 @@ test("pagador inicia close_start: el servidor cierra con lo firmado", async () =
   assert.equal((await s.server()).state, "settled");
 });
 
-test("pagador ya se reembolsó: la sesión queda reembolsada", async () => {
+test("payer already refunded: the session ends as refunded", async () => {
   const s = await running();
   Object.assign(s.chainOf(s.run.channel), { closeStarted: true, balance: 0n });
   await s.context.meter.tick();
   assert.equal((await s.server()).state, "refunded");
 });
 
-test("el cliente no firma antes de que toque según su propio reloj", async () => {
+test("the client does not sign early by its own clock", async () => {
   const s = setup();
   const local = { time: 0 };
   s.client = createClient({ ...s.clientOptions, now: () => local.time });
   const r = await running(s);
-  s.wait(600); // reloj del servidor adelantado
+  s.wait(600); // server clock running ahead
   await r.run.tick();
   assert.equal(r.sent.length, 0);
 });
 
-test("el cliente rechaza tarifas y autorizaciones que no esperaba", async () => {
+test("the client rejects unexpected rates and authorizations", async () => {
   const s = setup();
   const { url } = await s.create();
   const strict = createClient({ ...s.clientOptions, maxRatePerHour: "10.00" });
@@ -196,7 +227,7 @@ test("el cliente rechaza tarifas y autorizaciones que no esperaba", async () => 
   assert.throws(() => assertDeployAuth([entry, entry], expected));
 });
 
-test("el servidor no patrocina un despliegue distinto ni acepta un seq repetido", async () => {
+test("the server does not sponsor a different deploy or accept a repeated seq", async () => {
   const s = setup();
   const { url } = await s.create();
   let body = "";
@@ -206,7 +237,7 @@ test("el servidor no patrocina un despliegue distinto ni acepta un seq repetido"
       if (String(input).endsWith("/channel")) {
         body = init!.body as string;
         const message = JSON.parse(body);
-        message.commitmentKey = "11".repeat(32); // no coincide con func
+        message.commitmentKey = "11".repeat(32); // does not match func
         return s.http(input, { ...init, body: JSON.stringify(message) });
       }
       return s.http(input, init);
@@ -229,22 +260,22 @@ test("el servidor no patrocina un despliegue distinto ni acepta un seq repetido"
   assert.equal((await replay.json()).error, "bad_seq");
 });
 
-test("el cobrador corta y reactiva: el cliente vuelve a firmar", async () => {
+test("payee cuts off and resumes: the client signs again", async () => {
   const s = await running();
   s.wait(30);
   await s.context.meter.pause(s.id);
   s.wait(3);
-  await s.run.tick(); // el cliente se entera de la pausa
+  await s.run.tick(); // the client learns about the pause
   s.wait(20);
   await s.context.meter.resume(s.id);
   s.wait(2);
-  await s.run.tick(); // y de que se reanudó
+  await s.run.tick(); // and that it resumed
   s.wait(30);
   await s.run.tick();
   assert.equal((await s.server()).signedIntervals, 1);
 });
 
-test("nadie reanuda la pausa del otro", async () => {
+test("nobody resumes the other side's pause", async () => {
   const s = await running();
   await s.run.pause();
   await assert.rejects(s.context.meter.resume(s.id), /Paused by the payer/);
@@ -253,38 +284,38 @@ test("nadie reanuda la pausa del otro", async () => {
   await assert.rejects(s.run.resume(), /Paused by the payee/);
 });
 
-test("el depósito sale y el cobrador no lo confirma: se conoce el canal y no se deposita dos veces", async () => {
+test("deposit leaves but the payee does not confirm: the channel is known and no second deposit happens", async () => {
   const t = setup();
   const { url } = await t.create();
   const deploy = t.fake.chain.deploy;
   let deploys = 0;
   t.fake.chain.deploy = async (func, auth) => {
     deploys++;
-    await deploy(func, auth); // el dinero ya salió
-    throw new Error("se cortó antes de confirmar");
+    await deploy(func, auth); // the money already left
+    throw new Error("cut off before confirming");
   };
   let pending: PendingDeposit | null = null;
   await assert.rejects(t.client.join(url, { onPending: (p) => (pending = p) }));
   assert.equal(t.chainOf(pending!.channel).balance, depositFor(terms));
 
-  // Otra pestaña (sin sessionStorage) no puede abrir un segundo canal, ni vencida la firma.
+  // Another tab (no sessionStorage) cannot open a second channel, not even after expiry.
   t.ledger.now = 1000;
   const otra = createClient({ ...t.clientOptions, storage: undefined });
   await assert.rejects(otra.join(url, { pending }), { code: "pending_deposit" });
 
-  // La misma pestaña, recargada, reenvía el mismo mensaje.
+  // The same tab, reloaded, resends the same message.
   const run = await createClient(t.clientOptions).join(url, { pending });
   assert.equal(run.channel, pending!.channel);
   assert.equal(run.session.state, "funded");
   assert.equal(deploys, 1);
 });
 
-test("si el depósito nunca salió, al vencer la firma se puede intentar de nuevo", async () => {
+test("if the deposit never left, it can be retried once the signature expires", async () => {
   const t = setup();
   const { url } = await t.create();
   const deploy = t.fake.chain.deploy;
   t.fake.chain.deploy = async () => {
-    throw new Error("la red rechazó el envío");
+    throw new Error("the network rejected the submission");
   };
   let first: PendingDeposit | null = null;
   await assert.rejects(t.client.join(url, { onPending: (p) => (first = p) }));

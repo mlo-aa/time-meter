@@ -1,11 +1,11 @@
-// El adaptador para Node: un pedido raro no puede tumbar el proceso.
+// Node adapter: a strange request must not crash the process.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { connect, type AddressInfo } from "node:net";
 import { test } from "node:test";
 import { toNodeHandler } from "../src/index.ts";
 
-test("TRACE y un cuerpo cortado no tumban el servidor", async () => {
+test("TRACE and a truncated body do not crash the server", async () => {
   const server = createServer(toNodeHandler(async () => new Response("ok")));
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;

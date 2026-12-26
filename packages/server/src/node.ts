@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 const MAX_BODY = 64 * 1024;
 
-/** Adapta `meter.handle` a `http.createServer` (o a Express). */
+/** Adapts `meter.handle` to `http.createServer` (or Express). */
 export function toNodeHandler(handle: (request: Request) => Promise<Response>) {
   async function serve(req: IncomingMessage, res: ServerResponse) {
     const chunks: Buffer[] = [];
@@ -24,7 +24,7 @@ export function toNodeHandler(handle: (request: Request) => Promise<Response>) {
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   }
-  // Un pedido que `Request` no acepta (TRACE) o un cuerpo cortado no pueden tumbar el proceso.
+  // A request `Request` rejects (TRACE) or a truncated body must not crash the process.
   return (req: IncomingMessage, res: ServerResponse) => serve(req, res).then(() => {}, () => {
     if (res.headersSent) res.destroy();
     else res.writeHead(400).end();

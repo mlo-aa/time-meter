@@ -48,6 +48,11 @@ export const llms = () => `# Maria Protocol
 
 > Metered-time payments in USDC on Stellar Testnet. The payer sets aside a maximum, the clock charges
 > full intervals, and what is not used goes back. Test money only; the contract is not audited.
+> Main use: 1:1 live sessions (mentoring, tutoring, expert consultations).
+
+## Who authorizes the money
+
+AI agents and apps create, monitor, pause and settle meters through the REST API or MCP. A person authorizes the spending cap once, in the browser, with a passkey or Varial, and starts the meter. An agent cannot pay unattended.
 
 ## Quickstart
 

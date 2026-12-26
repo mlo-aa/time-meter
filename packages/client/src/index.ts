@@ -16,44 +16,44 @@ export { rpcChain, type ClientChain } from "./chain.ts";
 export { testnetSubmit } from "./testnet.ts";
 export type { Descriptor } from "@time-meter/protocol";
 
-/** Envía `{func, auth}` ya firmados (p. ej. un relayer) y devuelve el hash. */
+/** Submits an already signed `{func, auth}` (e.g. through a relayer) and returns the hash. */
 export type Submit = (func: string, auth: string[]) => Promise<string>;
 
 export interface ClientOptions {
   wallet: Wallet;
-  /** `sessionStorage` en el navegador: ahí vive la llave de sesión. */
+  /** `sessionStorage` in the browser: the session key lives there. */
   storage?: Pick<Storage, "getItem" | "setItem">;
-  /** Si se indica, se rechaza cualquier otro cobrador o una tarifa mayor. */
+  /** When set, any other payee or a higher rate is rejected. */
   expectedPayee?: string;
   maxRatePerHour?: string;
-  /** Comisión máxima aceptada, en puntos básicos. Sale de lo que recibe el cobrador. */
+  /** Highest fee accepted, in basis points. It comes out of what the payee receives. */
   maxFeeBps?: number;
   token?: string;
   chain?: ClientChain;
   fetch?: typeof fetch;
   now?: () => number;
-  /** false: no hay temporizador propio; llamar a `run.tick()`. */
+  /** false: no internal timer; call `run.tick()`. */
   autoTick?: boolean;
   onUpdate?: (session: Descriptor) => void;
   onError?: (error: unknown) => void;
 }
 
-/** Un depósito enviado que el cobrador todavía no confirmó. No tiene nada secreto. */
+/** A submitted deposit the payee has not confirmed yet. Holds nothing secret. */
 export interface PendingDeposit {
   channel: string;
-  /** Ledger en el que vence la firma del pagador: después ya no puede salir dinero. */
+  /** Ledger where the payer signature expires: after it no money can leave. */
   expiration: number;
 }
 
 export interface JoinOptions {
-  /** Depósito sin confirmar que se conozca de antes (p. ej. de otra pestaña). */
+  /** Unconfirmed deposit known from before (e.g. from another tab). */
   pending?: PendingDeposit | null;
-  /** Se llama antes de enviar el depósito: guardarlo permite recuperarlo. */
+  /** Called before submitting the deposit: saving it allows recovery. */
   onPending?: (pending: PendingDeposit) => void;
 }
 
 interface Saved {
-  /** El mensaje de apertura, para reenviar el mismo y no depositar dos veces. */
+  /** The open message, to resend the same one and never deposit twice. */
   opening?: { expiration: number; body: object } | null;
   secret: string;
   channel: string | null;
@@ -103,7 +103,7 @@ export function createClient(options: ClientOptions) {
     return terms;
   }
 
-  /** Nada de lo que dice el servidor se firma sin contrastarlo. */
+  /** Nothing the server says gets signed without checking it. */
   function check(d: Descriptor) {
     const reject = (why: string) => {
       throw new MeterError("untrusted_session", why);
@@ -122,7 +122,7 @@ export function createClient(options: ClientOptions) {
     if (BigInt(d.deposit) !== depositFor(termsOf(d))) reject("The deposit is not rate × duration");
   }
 
-  /** true si todavía puede salir, o ya salió, dinero hacia ese canal. */
+  /** true if money can still leave, or already left, towards that channel. */
   async function atRisk({ channel, expiration }: PendingDeposit) {
     if ((await chain.latestLedger()) <= expiration) return true;
     const { result } = await chain.simulate(Operation.invokeContractFunction({
@@ -146,7 +146,7 @@ export function createClient(options: ClientOptions) {
     const key = Keypair.fromSecret(saved.secret);
 
     if (session.state === "created") {
-      // Un intento anterior cuyo depósito ya no puede llegar se descarta.
+      // An earlier attempt whose deposit can no longer arrive is discarded.
       if (saved.opening && !(await atRisk({ channel: saved.channel!, expiration: saved.opening.expiration }))) {
         saved.opening = null;
         saved.channel = null;
@@ -182,7 +182,7 @@ export function createClient(options: ClientOptions) {
           },
         };
       }
-      // Guardar antes de enviar: si se cae, el canal se puede recuperar.
+      // Save before submitting: after a crash the channel can still be recovered.
       persist();
       joining.onPending?.({ channel: saved.channel!, expiration: saved.opening.expiration });
       session = await post(`${url}/channel`, saved.opening.body);
@@ -210,10 +210,10 @@ export function createClient(options: ClientOptions) {
       saved.runningSince = null;
     };
 
-    /** El servidor solo puede frenar el reloj propio, nunca adelantarlo. */
+    /** The server may only slow down the local clock, never speed it up. */
     function sync(next: Descriptor) {
       check(next);
-      // Excepción: el cobrador reanuda SU corte. El reloj propio nunca supera el tiempo real.
+      // Exception: the payee resumes ITS OWN cut. The local clock never exceeds real time.
       if (session.state === "paused" && session.pauseReason === "payee" && next.state === "running") {
         saved.accumulatedMs = Math.min(next.runningMs, saved.accumulatedMs + (now() - lastSync));
         saved.runningSince = now();
@@ -229,11 +229,11 @@ export function createClient(options: ClientOptions) {
       return next;
     }
 
-    /** true si firmó un intervalo. */
+    /** true if it signed an interval. */
     async function heartbeat(): Promise<boolean> {
       const k = saved.signed + 1;
       if (k > session.maxDurationSec / session.granularitySec) return false;
-      if (runningMs() < k * intervalMs) return false; // según MI reloj todavía no toca
+      if (runningMs() < k * intervalMs) return false; // not due yet by MY clock
       const request = { method: "POST", headers: {} as Record<string, string> };
       const first = await http(`${url}/heartbeat`, request);
       if (first.status === 409) {
@@ -246,11 +246,11 @@ export function createClient(options: ClientOptions) {
       if ((challenge.request as { channel?: string }).channel !== saved.channel) {
         throw new MeterError("untrusted_session", "The challenge belongs to another channel");
       }
-      // El monto lo fija el cliente, no el servidor.
+      // The client sets the amount, not the server.
       const amount = price(terms, k);
       if (k * intervalMs > runningMs() + CLOCK_SKEW_MS) return false;
-      // Credencial `voucher` estándar de MPP channel, armada aquí: el cliente de
-      // @stellar/mpp usa `Buffer`, que el navegador no trae.
+      // Standard MPP channel `voucher` credential, built here: the
+      // @stellar/mpp client uses `Buffer`, which browsers lack.
       const credential = Credential.serialize({
         challenge,
         payload: {
@@ -300,7 +300,7 @@ export function createClient(options: ClientOptions) {
       get session() {
         return session;
       },
-      /** Tiempo y total según el reloj de este navegador. */
+      /** Time and total by this browser's clock. */
       get runningMs() {
         return Math.floor(runningMs());
       },
@@ -326,7 +326,7 @@ export function createClient(options: ClientOptions) {
         persist();
         return next;
       }),
-      /** Liquida lo usado y devuelve el resto. Repetirlo no hace nada más. */
+      /** Settles what was used and returns the rest. Calling it again does nothing. */
       stop: () => (stopping ??= serial(async () => {
         freeze();
         persist();
@@ -338,14 +338,14 @@ export function createClient(options: ClientOptions) {
         stopping = undefined;
         throw error;
       })),
-      /** Deja de vigilar sin cerrar nada (al desmontar la interfaz). */
+      /** Stops watching without closing anything (when the UI unmounts). */
       detach: () => clearInterval(timer),
     };
   }
 
   /**
-   * El cobrador no cierra: `close_start`, esperar el plazo y `refund`.
-   * No usa la llave de sesión ni el servidor, solo la passkey.
+   * The payee does not close: `close_start`, wait the period, then `refund`.
+   * Needs neither the session key nor the server, only the passkey.
    */
   async function reclaim(channel: string, step: "close_start" | "refund", submit: Submit) {
     const op = Operation.invokeContractFunction({ contract: channel, function: step, args: [] });

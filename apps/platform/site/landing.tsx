@@ -28,10 +28,9 @@ const client = createClient({
 
 // Iconos de puntos de 5×5; "r" es el punto rojo.
 const CASES = [
-  ["AI Agents", "Meter an agent's active runtime, with a hard cap on what it can spend.", [".###.", "#.r.#", "#####", "#...#", ".###."]],
-  ["Pay-per-minute APIs", "Replace flat monthly subscriptions with USDC billing per interval and a fixed cap.", ["..#..", ".#.#.", "#.r.#", ".#.#.", "..#.."]],
-  ["GPU & Compute", "Spin up inference or render nodes and settle only for the intervals that ran.", ["#####", "#...#", "#.r.#", "#...#", "#####"]],
-  ["Live Sessions & Coaching", "1:1 mentoring, consultations and studio time, with the unused deposit returned at close.", ["#####", ".###.", "..r..", ".###.", "#####"]],
+  ["Mentoring", "A 1:1 call billed by the minute. End early and the rest of the deposit goes back.", ["#####", ".###.", "..r..", ".###.", "#####"]],
+  ["Tutoring", "The student sees the hourly rate and the most it can cost before the class starts.", ["..#..", ".#.#.", "#.r.#", ".#.#.", "..#.."]],
+  ["Expert consultations", "Legal, technical or health questions: charge for the minutes used, not a whole hour.", ["#####", "#...#", "#.r.#", "#...#", "#####"]],
 ] as const;
 
 const Icon = ({ rows }: { rows: readonly string[] }) => (
@@ -76,6 +75,7 @@ const FAQ = [
   ["Is this real money?", "No. Maria runs on Stellar Testnet, so the USDC you use is test money you can get for free inside the app."],
   ["How am I charged?", "The payee sets an hourly rate and a maximum duration. You set aside the maximum, you are charged only for the time the clock runs, and the rest goes back to your wallet when the session settles."],
   ["Do I need a crypto wallet?", "No. You can create a passkey smart wallet with your fingerprint or face. If you already use Varial, you can pay and charge with it."],
+  ["Can an AI agent pay on its own?", "No. AI agents and apps create, monitor, pause and settle meters through the REST API or MCP. A person authorizes the spending cap once, in the browser, with a passkey or Varial, and starts the meter."],
   ["What happens if I close the tab?", "The clock pauses once your browser stops signing. Open the same link, choose Continue with my passkey, and recover your deposit."],
   ["Can I use my account on another device?", "Yes, if your passkey is synced there, for example through iCloud Keychain or Google Password Manager. Choose to sign in with your passkey."],
   ["Does Maria hold my money?", "No. The deposit sits in a payment channel contract on Stellar. That contract is our fork of a one-way channel and has not been audited."],
@@ -202,10 +202,11 @@ export function Landing() {
       <section className="usos" id="use-cases">
         <div className="ancho">
           <p className="seccion">03 · USE CASES</p>
-          <h2>Built for any metered internet session.</h2>
+          <h2>Built for 1:1 live sessions.</h2>
           <ul className="cuatro">
             {CASES.map(([name, text, rows]) => <li key={name}><Icon rows={rows} /><h3>{name}</h3><p>{text}</p></li>)}
           </ul>
+          <p className="integrar">Building a booking platform or a tool? Embed metered sessions with the <a href="/docs/api/">REST API</a>, the <a href="/docs/react/">React SDK</a> or the <a href="/docs/agents/">MCP server</a>. AI agents and apps create, monitor, pause and settle meters through the REST API or MCP. A person authorizes the spending cap once, in the browser, with a passkey or Varial, and starts the meter.</p>
         </div>
       </section>
 

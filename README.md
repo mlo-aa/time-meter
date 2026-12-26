@@ -4,18 +4,36 @@
 
 **Live:** https://maria-protocol.up.railway.app · **English** · [Español](README.es.md)
 
+[![CI](https://github.com/mlo-aa/maria-protocol/actions/workflows/ci.yml/badge.svg)](https://github.com/mlo-aa/maria-protocol/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-000000)](LICENSE)
 ![Network: Stellar Testnet](https://img.shields.io/badge/network-Stellar%20Testnet-d61f26)
 ![Node 22.23.4 or newer](https://img.shields.io/badge/node-%E2%89%A5%2022.23.4-ffc400)
 
-Metered-time payments in USDC on Stellar. The payer sets aside a maximum, the meter runs in intervals,
-and whatever is not used goes back.
+**Pay by the minute for 1:1 live sessions: mentoring, tutoring and expert consultations.** The client
+sets aside a maximum in USDC on Stellar, the meter runs while the call runs, and whatever is not used
+goes back.
+
+Booking platforms and tools embed the same meter through the REST API, the React SDK or the MCP server.
 
 > **Why Maria?** In Costa Rica, a red taxi's meter is called *la maría*. It starts when the ride
 > begins, charges only for the real trip and stops the moment you get out. Maria brings that meter to
 > internet time.
 
 > Testnet only, with test money. The payment channel contract is **not audited**.
+
+## Try it in 3 minutes
+
+You need a browser with passkeys. Everything is Testnet test money.
+
+1. **Create a session.** [Sign up](https://maria-protocol.up.railway.app/app/) with your fingerprint or
+   face, choose **New session**, set a name, an hourly rate and a maximum duration, pick the 10 second
+   interval and press **Create link**.
+2. **Fund it.** Open the link in a private window, press **Pay with fingerprint or face** (or **Pay with
+   Varial**), then **Get test USDC** and **Deposit**.
+3. **Run the meter.** Press **Start** and watch the total grow every 10 seconds. Keep the tab open.
+4. **Settle and inspect.** Press **End & settle**. Follow the transaction link on the receipt to
+   [Stellar Expert](https://stellar.expert/explorer/testnet) and see the payment, the fee and the
+   refund.
 
 ## How it works
 
@@ -27,7 +45,21 @@ and whatever is not used goes back.
    the payee stops responding, the payer can recover the deposit.
 
 The payee can lose at most one unpaid interval (plus 10 s of grace). The payer never pays more than
-they signed. Messages, states and rounding are in [SPEC.md](SPEC.md) (Spanish).
+they signed. Messages, states and rounding are in [SPEC.md](SPEC.md).
+
+## What we forked and what we built
+
+Maria's Soroban contract forks and extends
+[`one-way-channel`](https://github.com/stellar-experimental/one-way-channel) (Apache-2.0), the payment
+channel that the `@stellar/mpp` SDK works with.
+
+| Layer | What it has |
+|---|---|
+| Inherited from `one-way-channel` | deposit, signed cumulative commitments, refund of the remainder on close, `close_start` and `refund` |
+| Added by us to the contract | authorized operator (`operator_close`, `operator_settle`) and a platform fee capped at 0 to 1000 bps |
+| Added by us off chain | real time metering clock, pause and stop controls, one signed heartbeat per interval, automatic close that returns the unused deposit, webhooks, API and apps |
+
+The contract changes are **not audited**. Details in [contracts/README.md](contracts/README.md).
 
 ## Verified on Testnet
 
@@ -81,11 +113,14 @@ const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionS
 <TimeMeter client={client} url={url} refundSubmit={testnetSubmit()} />
 ```
 
-The packages keep the project's first name (`@time-meter/*`) and are not on npm yet: `npm run pack`
-builds them into `release/`. [Integration guide](docs/integration.md) and
+`@time-meter/*` is the internal package scope of Maria Protocol (its first name was Time Meter). The
+packages are not on npm yet: `npm run pack` builds them into `release/`. [Integration guide](docs/integration.md) and
 [examples](examples/README.md).
 
 ### MCP server, for AI agents
+
+AI agents and apps create, monitor, pause and settle meters through the REST API or MCP.
+A person authorizes the spending cap once, in the browser, with a passkey or Varial, and starts the meter. An agent cannot pay unattended.
 
 ```bash
 npm install --ignore-scripts && npm run build
@@ -114,7 +149,7 @@ Details in [packages/mcp](packages/mcp/README.md). Agents can also read
 | [`packages/react`](packages/react) | `<TimeMeter />` |
 | [`packages/mcp`](packages/mcp) | MCP server over the REST API |
 | [`contracts`](contracts) | the Soroban channel, a fork of [one-way-channel](https://github.com/stellar-experimental/one-way-channel) with an operator and a fee |
-| [`examples`](examples) | agent meter, mentoring and equipment rental |
+| [`examples`](examples) | mentoring, equipment rental and an agent script |
 
 ## Development
 
@@ -126,6 +161,7 @@ npm install --ignore-scripts
 |---|---|
 | `npm test` | local tests (simulated chain) |
 | `npm run typecheck` | TypeScript |
+| `cargo test -p channel` (in `contracts/`) | contract tests |
 | `npm run site` | the platform on port 4173 |
 | `npm run e2e` | SDK end to end on Testnet |
 | `npx tsx apps/platform/e2e-browser.ts` | the whole platform in a headless browser (after `npm run site:build`) |
@@ -144,7 +180,8 @@ npm install --ignore-scripts
 
 ## Known limits
 
-- The server is a single process: the clock and locks live in it.
+- The server is a single process: the clock and locks live in it. It advances 5 sessions at a time;
+  transactions from one account are still submitted one by one.
 - The session key lives in `sessionStorage`. Closing the tab loses the controls, but the deposit can
   still be recovered with the passkey or Varial.
 - The default refund window is 720 ledgers, about one hour.

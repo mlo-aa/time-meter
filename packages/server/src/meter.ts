@@ -10,34 +10,34 @@ import {
 import { type Chain, stellarChain } from "./chain.ts";
 
 export interface MeterOptions {
-  /** URL pública donde se monta el manejador, p. ej. https://ejemplo.com/time */
+  /** Public URL where the handler is mounted, e.g. https://example.com/time */
   baseUrl: string;
-  /** Modo propio: este servidor tiene la llave del cobrador y solo cobra para esa cuenta. */
+  /** Own mode: this server holds the payee key and only charges for that account. */
   payee?: Keypair;
   /**
-   * Modo plataforma: cada sesión indica su cobrador y el servidor cierra como operador,
-   * sin la llave de nadie. El operador nunca puede desviar dinero.
+   * Platform mode: each session names its payee and the server closes as operator,
+   * without anyone's key. The operator can never redirect money.
    */
   operator?: Keypair;
-  /** Comisión para las sesiones nuevas; sale de lo que recibe el cobrador. Por defecto, ninguna. */
+  /** Fee for new sessions; it comes out of the payee's share. None by default. */
   fee?: { bps: number; recipient: string };
-  /** Cuánto dura una sesión que nadie abre. Por defecto, 1 hora. */
+  /** How long a session nobody opens lasts. 1 hour by default. */
   createTtlMs?: number;
-  /** Cuenta que paga comisiones de red. Por defecto, el operador. */
+  /** Account that pays network fees. Defaults to the operator. */
   sponsor?: Keypair;
   store: Store.AtomicStore;
   token?: string;
   graceSec?: number;
   abandonSec?: number;
   refundWaitingPeriod?: number;
-  /** Cada cuánto se revisa en la cadena si el pagador inició el cierre. */
+  /** How often to check on chain whether the payer started the close. */
   chainCheckSec?: number;
   corsOrigin?: string;
   onStateChange?: (session: Descriptor) => void;
   onError?: (error: unknown, sessionId: string) => void;
   chain?: Chain;
   rpcUrl?: string;
-  /** Solo para pruebas sin red. */
+  /** Only for offline tests. */
   checkOnChainState?: boolean;
   now?: () => number;
 }
@@ -83,6 +83,8 @@ class Failure extends Error {
 const INDEX = "time-meter:index";
 const keyOf = (id: string) => `time-meter:session:${id}`;
 const RETRY_CLOSE_MS = 15_000;
+/** Sessions a single tick advances at the same time. */
+const TICK_CONCURRENCY = 5;
 
 export function createMeter(options: MeterOptions) {
   const {
@@ -169,7 +171,7 @@ export function createMeter(options: MeterOptions) {
     r.pauseReason = pauseReason;
     if (isFinal(state)) r.endedAt = now();
     await save(r, true);
-    // Una sesión terminada ya no se revisa.
+    // A finished session is no longer checked.
     if (isFinal(state)) await index((all) => all.filter((id) => id !== r.id));
   }
 
@@ -196,7 +198,7 @@ export function createMeter(options: MeterOptions) {
     });
   }
 
-  /** La firma guardada por MPP manda: cubre una caída entre aceptarla y anotarla. */
+  /** The signature stored by MPP wins: it covers a crash between accepting and recording it. */
   async function reconcile(r: Record_) {
     if (!r.channel) return;
     const latest = await getLatestCommitment({ store, channel: r.channel });
@@ -221,7 +223,7 @@ export function createMeter(options: MeterOptions) {
     if (r.state !== "closing") await move(r, "closing");
     closeTriedAt.set(r.id, now());
     try {
-      if (!r.channel) return await move(r, "expired"); // nunca hubo depósito
+      if (!r.channel) return await move(r, "expired"); // there was never a deposit
       let info = await chain.readChannel(r.channel);
       if (info && info.balance > 0n) {
         const tx = r.signedIntervals === 0
@@ -230,7 +232,7 @@ export function createMeter(options: MeterOptions) {
         if (tx) r.settlementTx = tx;
         info = await chain.readChannel(r.channel);
       }
-      if (!info || info.balance > 0n) return await save(r); // sigue en closing; se reintenta
+      if (!info || info.balance > 0n) return await save(r); // still closing; retried
       mppServers.delete(r.id);
       r.settledAmount = info.withdrawn.toString();
       await move(r, info.withdrawn > 0n ? "settled" : "refunded");
@@ -258,7 +260,7 @@ export function createMeter(options: MeterOptions) {
     } catch {
       throw new Failure("bad_request", "Invalid open message", 400);
     }
-    // El patrocinador firma la transacción: nunca credenciales de la cuenta fuente.
+    // The sponsor signs the transaction: never source account credentials.
     for (const entry of auth) {
       if (entry.credentials.type === "sorobanCredentialsSourceAccount") {
         throw new Failure("bad_channel", "The authorization must come from the payer");
@@ -266,7 +268,7 @@ export function createMeter(options: MeterOptions) {
     }
     const preimage = func.createContractV2.contractIdPreimage;
     if (preimage.type !== "contractIdPreimageFromAddress") {
-      throw new Failure("bad_channel", "Despliegue no permitido");
+      throw new Failure("bad_channel", "Deployment not allowed");
     }
     const expected = deployOperation({
       funder, payee: r.payee, token, wasmHash: CHANNEL_WASM_HASH,
@@ -285,7 +287,7 @@ export function createMeter(options: MeterOptions) {
     if (!sessionKey.verify(commitmentBytes(channel, 0n), Buffer.from(zeroSignature, "hex"))) {
       throw new Failure("bad_signature", "The zero signature is not valid");
     }
-    // Si un intento anterior ya lo desplegó, no se envía de nuevo.
+    // If an earlier attempt already deployed it, it is not sent again.
     let info = await chain.readChannel(channel).catch(() => null);
     if (!info) {
       await chain.deploy(func, auth);
@@ -295,7 +297,7 @@ export function createMeter(options: MeterOptions) {
         info.to !== r.payee || info.commitmentKey !== commitmentKey ||
         info.refundWaitingPeriod !== refundWaitingPeriod || info.balance < depositFor(t) ||
         info.withdrawn !== 0n || info.closeStarted ||
-        // El pagador podría haberlo desplegado antes con otro operador o sin comisión.
+        // The payer could have deployed it earlier with another operator or without a fee.
         info.operator !== operator.publicKey() || info.feeBps !== r.feeBps ||
         info.feeRecipient !== r.feeRecipient) {
       throw new Failure("bad_channel", "The channel on chain does not match the session");
@@ -316,7 +318,7 @@ export function createMeter(options: MeterOptions) {
         .verify(controlBytes(r.id, action, seq), Buffer.from(signature, "hex"));
     if (!valid) throw new Failure("bad_signature", "Invalid control signature", 401);
     if (action === "stop" && (r.state === "closing" || isFinal(r.state))) return;
-    if (seq <= r.seq) throw new Failure("bad_seq", "seq repetido o menor");
+    if (seq <= r.seq) throw new Failure("bad_seq", "Repeated or lower seq");
     r.seq = seq;
     if (action === "stop") return settle(r);
     if (action === "start" && r.state === "funded") {
@@ -348,7 +350,7 @@ export function createMeter(options: MeterOptions) {
     const k = r.signedIntervals + 1;
     const dueInMs = k * r.granularitySec * 1000 - runningMs(r);
     if (k > intervalCount(t) || dueInMs > 0) {
-      throw new Failure("not_due", "No hay latido pendiente", 409, { dueInMs: Math.max(0, dueInMs) });
+      throw new Failure("not_due", "No heartbeat is due", 409, { dueInMs: Math.max(0, dueInMs) });
     }
     const amount = price(t, k);
     const authorization = request.headers.get("authorization");
@@ -358,12 +360,12 @@ export function createMeter(options: MeterOptions) {
         const encoded = authorization.replace(/^Payment\s+/i, "");
         signed = JSON.parse(Buffer.from(encoded, "base64url").toString()).payload;
       } catch {
-        throw new Failure("bad_request", "Credencial ilegible", 400);
+        throw new Failure("bad_request", "Unreadable credential", 400);
       }
       const payload = signed as { amount?: string; action?: string };
-      // MPP aceptaría más de lo pedido; el protocolo exige exactamente price(k).
+      // MPP would accept more than asked; the protocol requires exactly price(k).
       if (payload?.amount !== amount.toString() || (payload.action ?? "voucher") !== "voucher") {
-        throw new Failure("bad_amount", `El latido ${k} debe firmar ${amount}`);
+        throw new Failure("bad_amount", `Heartbeat ${k} must sign ${amount}`);
       }
     }
     let mpp = mppServers.get(r.id);
@@ -374,7 +376,7 @@ export function createMeter(options: MeterOptions) {
     })(request);
     if (result.status === 402) return result.challenge as Response;
     r.signedIntervals = k;
-    if (k === intervalCount(t)) await settle(r); // depósito agotado
+    if (k === intervalCount(t)) await settle(r); // deposit used up
     else await save(r);
     return result.withReceipt(Response.json(describe(r)));
   }
@@ -400,7 +402,7 @@ export function createMeter(options: MeterOptions) {
       const k = r.signedIntervals + 1;
       const boundary = k * r.granularitySec * 1000;
       if (rawRunningMs(r) - boundary >= graceSec * 1000) {
-        if (k >= intervalCount(terms(r))) return settle(r); // agotado sin la última firma
+        if (k >= intervalCount(terms(r))) return settle(r); // used up without the last signature
         await pauseAt(r, boundary, "missed_heartbeat");
       }
     } else if (
@@ -417,13 +419,23 @@ export function createMeter(options: MeterOptions) {
     op: "set", value: change((current as string[] | null) ?? []), result: undefined,
   }));
 
+  // Sessions still being advanced by an earlier tick; later ticks skip them.
+  const advancing = new Set<string>();
+  /** A slow session holds one worker, never the rest of the list. */
   async function tick() {
-    for (const id of await ids()) {
-      await locked(id, () => advance(id)).catch((error) => options.onError?.(error, id));
-    }
+    const queue = await ids();
+    const worker = async () => {
+      for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
+        if (advancing.has(id)) continue;
+        advancing.add(id);
+        await locked(id, () => advance(id)).catch((error) => options.onError?.(error, id));
+        advancing.delete(id);
+      }
+    };
+    await Promise.all(Array.from({ length: TICK_CONCURRENCY }, worker));
   }
 
-  /** Tras un reinicio: el tiempo no firmado se pierde a favor del pagador. */
+  /** After a restart: unsigned time is lost in the payer's favor. */
   async function recover() {
     for (const id of await ids()) {
       await locked(id, async () => {
@@ -444,7 +456,7 @@ export function createMeter(options: MeterOptions) {
     const match = path.startsWith(`${basePath}/s/`)
       ? /^([A-Za-z0-9_-]{22})(?:\/(channel|control|heartbeat))?$/.exec(path.slice(basePath.length + 3))
       : null;
-    if (!match) throw new Failure("not_found", "Ruta desconocida", 404);
+    if (!match) throw new Failure("not_found", "Unknown route", 404);
     const [, id, part] = match;
     if (request.method === "GET" && !part) return Response.json(describe(await load(id)));
     if (request.method !== "POST" || !part) throw new Failure("bad_request", "Method not allowed", 405);
@@ -461,7 +473,7 @@ export function createMeter(options: MeterOptions) {
     });
   }
 
-  /** Manejador estándar Request -> Response: sirve en Node, Vercel, Hono, etc. */
+  /** Standard Request -> Response handler: works on Node, Vercel, Hono, etc. */
   async function handle(request: Request): Promise<Response> {
     let response: Response;
     if (request.method === "OPTIONS") {
@@ -473,7 +485,7 @@ export function createMeter(options: MeterOptions) {
         if (!(error instanceof Failure)) options.onError?.(error, "");
         const failure = error instanceof Failure
           ? error
-          : new Failure("bad_request", "Error interno", 500);
+          : new Failure("bad_request", "Internal error", 500);
         response = Response.json(
           { v: VERSION, error: failure.code, message: failure.message, ...failure.extra },
           { status: failure.status },
@@ -493,12 +505,8 @@ export function createMeter(options: MeterOptions) {
     recover,
     async start(intervalMs = 1000) {
       await recover();
-      let busy = false;
-      timer = setInterval(() => {
-        if (busy) return;
-        busy = true;
-        void tick().finally(() => (busy = false));
-      }, intervalMs);
+      // Ticks may overlap: waiting for the slowest session would delay all the others.
+      timer = setInterval(() => void tick().catch((error) => options.onError?.(error, "")), intervalMs);
     },
     stop() {
       clearInterval(timer);
@@ -526,7 +534,7 @@ export function createMeter(options: MeterOptions) {
       await index((all) => [...all, id]);
       return { id, url: `${baseUrl}/s/${id}` };
     },
-    /** Controles del cobrador, sin pasar por HTTP. */
+    /** Payee controls, without HTTP. */
     get: async (id: string) => describe(await load(id)),
     pause: (id: string) => locked(id, async () => {
       const r = await load(id);

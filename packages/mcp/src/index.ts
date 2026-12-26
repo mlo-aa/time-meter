@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Entrada stdio. Por stdout solo sale el protocolo.
+// Stdio entry point. Only the protocol goes to stdout.
 import { createInterface } from "node:readline";
 import { handle } from "./server.ts";
 

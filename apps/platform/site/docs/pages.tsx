@@ -56,8 +56,9 @@ const PAGES: Doc[] = [
     </>,
   },
   {
-    group: "For agents", slug: "agents", title: "For agents", summary: "llms.txt, an MCP server and a pay-per-minute example for AI agents and compute providers.",
+    group: "For agents", slug: "agents", title: "For agents", summary: "llms.txt, an MCP server and an example for AI agents and apps. A person authorizes every spending cap.",
     body: <>
+      <p className="aviso"><b>A person always authorizes the money.</b> AI agents and apps create, monitor, pause and settle meters through the REST API or MCP. A person authorizes the spending cap once, in the browser, with a passkey or Varial, and starts the meter. An agent cannot pay unattended.</p>
       <h2>Give your coding agent the docs</h2>
       <p><a href="/llms.txt">{LLMS_URL}</a></p>
       <p><button type="button" className="boton" data-copy={LLMS_URL}>Copy llms.txt URL</button></p>
@@ -67,8 +68,8 @@ const PAGES: Doc[] = [
       <Code>{MCP_CONFIG}</Code>
       <Table head={["Tool", "What it does"]} rows={MCP_TOOLS} />
       <p>The tools act for the payee. None of them can spend a payer's money.</p>
-      <h2>Agent pay-per-minute</h2>
-      <p>An agent or compute provider opens a session with 10-second intervals, watches them run, settles and prints the receipt. A person pays from the printed link.</p>
+      <h2>Example: an agent runs the meter</h2>
+      <p>The script creates a session with 10-second intervals and prints a link. A person opens it, authorizes the cap and starts the clock, and keeps the tab open so each interval gets signed. The agent watches, settles and prints the receipt.</p>
       <Code>{AGENT_COMMAND}</Code>
       <p><a href={`${REPO}/tree/main/examples/agent-meter`}>Source and instructions</a>.</p>
     </>,
@@ -89,7 +90,7 @@ const PAGES: Doc[] = [
         ["Payee", "Pause, resume and close", "Charge more than what was signed"],
         ["Operator", "Close with any signed amount", "Send money to another account"],
       ]} />
-      <p>Messages, states and rounding are in <a href={`${REPO}/blob/main/SPEC.md`}>SPEC.md</a> (Spanish); the contract changes are in <a href={`${REPO}/blob/main/contracts/README.md`}>contracts/README.md</a>.</p>
+      <p>Messages, states and rounding are in <a href={`${REPO}/blob/main/SPEC.md`}>SPEC.md</a>; the contract changes are in <a href={`${REPO}/blob/main/contracts/README.md`}>contracts/README.md</a>.</p>
     </>,
   },
   {
@@ -230,7 +231,7 @@ await run.stop(); // charges what was used and returns the rest`}</Code>
   "signedAmount": "6666666",
   "settlementTx": null
 }`}</Code>
-      <p>Amounts are integers in base units (USDC uses 7 decimals). The full format is in <a href={`${REPO}/blob/main/SPEC.md`}>SPEC.md</a> (Spanish).</p>
+      <p>Amounts are integers in base units (USDC uses 7 decimals). The full format is in <a href={`${REPO}/blob/main/SPEC.md`}>SPEC.md</a>.</p>
       <h2>Control</h2>
       <Code>{`{ "v": "time-meter/2", "action": "pause", "seq": 2, "signature": "<128 hex>" }`}</Code>
     </>,

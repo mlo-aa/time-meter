@@ -1,4 +1,4 @@
-// Modo plataforma: el servidor cierra como operador y no tiene la llave del cobrador.
+// Platform mode: the server closes as operator and does not hold the payee key.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -16,7 +16,7 @@ function platform(bps = 250) {
 const session = (t: ReturnType<typeof platform>, payee = Keypair.random().publicKey()) =>
   t.context.meter.createSession({ payee, ratePerHour: "20.00", granularitySec: 60, maxDurationSec: 3600 });
 
-test("cada sesión paga a su cobrador, con la comisión fijada al crearla", async () => {
+test("each session pays its own payee, with the fee fixed at creation", async () => {
   const t = platform();
   const payee = Keypair.random().publicKey();
   const { id, url } = await session(t, payee);
@@ -36,13 +36,13 @@ test("cada sesión paga a su cobrador, con la comisión fijada al crearla", asyn
   assert.equal(feeOf(BigInt(end.settledAmount!), end.feeBps), 250_000n);
 });
 
-test("el pagador puede poner un tope a la comisión", async () => {
+test("the payer can cap the fee", async () => {
   const t = platform(500);
   const { url } = await session(t);
   await assert.rejects(createClient({ ...t.clientOptions, maxFeeBps: 100 }).join(url), /Fee higher/);
 });
 
-test("no se acepta un canal ya desplegado con otro operador o sin comisión", async () => {
+test("a channel predeployed with another operator or without fee is rejected", async () => {
   for (const change of [{ operator: "otro" }, { feeBps: 0 }, { feeRecipient: "otro" }]) {
     const t = platform();
     const deploy = t.fake.chain.deploy;
@@ -57,12 +57,12 @@ test("no se acepta un canal ya desplegado con otro operador o sin comisión", as
   }
 });
 
-test("comisión sobre el tope y medidor sin llave: no arrancan", () => {
+test("fee above the cap or meter without a key: neither starts", () => {
   assert.throws(() => platform(1001), /fee/);
   assert.throws(() => createMeter({ baseUrl: "http://x.test", store: {} as never }), /payee|operator/);
 });
 
-test("en modo propio solo se cobra para la cuenta de la llave", async () => {
+test("own mode only charges for the account of the key", async () => {
   const t = setup();
   await assert.rejects(t.context.meter.createSession({
     payee: Keypair.random().publicKey(), ratePerHour: "20.00", granularitySec: 60, maxDurationSec: 3600,

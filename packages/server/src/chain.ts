@@ -1,4 +1,4 @@
-// Todo lo que el medidor le pide a la cadena. Reemplazable en pruebas.
+// Everything the meter asks of the chain. Replaceable in tests.
 import {
   Account, Address, BASE_FEE, Contract, Keypair, Operation, TransactionBuilder,
   rpc, nativeToScVal, scValToNative, xdr,
@@ -23,21 +23,21 @@ export interface ChannelInfo {
 
 export interface Chain {
   checkPayee(payee: string, token: string): Promise<void>;
-  /** Simula el despliegue (sin firmas) y devuelve la dirección que tendrá el canal. */
+  /** Simulates the deploy (unsigned) and returns the address the channel will have. */
   channelAddress(func: xdr.HostFunction): Promise<string>;
-  /** Patrocina y envía el despliegue firmado por el pagador. */
+  /** Sponsors and submits the deploy signed by the payer. */
   deploy(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<string>;
   readChannel(channel: string): Promise<ChannelInfo | null>;
-  /** Cierra sin cobrar, con el compromiso de 0. */
+  /** Closes without charging, with the 0 commitment. */
   closeZero(channel: string, signature: Buffer): Promise<string>;
-  /** Cierra con el compromiso más alto guardado. `null` si no había nada que enviar. */
+  /** Closes with the highest stored commitment. `null` if there was nothing to send. */
   closeLatest(channel: string, store: Store.AtomicStore): Promise<string | null>;
 }
 
 export function stellarChain(options: {
-  /** Autorizado en cada canal a cerrar (`operator_close`). Puede ser el propio cobrador. */
+  /** Authorized on every channel to close (`operator_close`). May be the payee. */
   operator: Keypair;
-  /** Paga las comisiones de red. Por defecto, el operador. */
+  /** Pays network fees. Defaults to the operator. */
   sponsor?: Keypair;
   rpcUrl?: string;
   maxFeeStroops?: number;
@@ -45,7 +45,7 @@ export function stellarChain(options: {
   const { operator, sponsor = operator, rpcUrl = RPC_URL, maxFeeStroops = 20_000_000 } = options;
   const server = new rpc.Server(rpcUrl);
 
-  // Un envío a la vez: dos transacciones de la misma cuenta chocan por la secuencia.
+  // One submission at a time: two transactions from one account collide on the sequence number.
   let queue: Promise<unknown> = Promise.resolve();
   const serial = <T>(task: () => Promise<T>): Promise<T> => {
     const next = queue.then(task, task);
@@ -62,7 +62,7 @@ export function stellarChain(options: {
     return sim.result!.retval;
   };
 
-  /** Simula, firma con `source`, envía y espera. */
+  /** Simulates, signs with `source`, submits and waits. */
   const send = (source: Keypair, op: xdr.Operation) => serial(async () => {
     const account = await server.getAccount(source.publicKey());
     const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
@@ -78,14 +78,14 @@ export function stellarChain(options: {
     if (done.status !== "SUCCESS") throw new Error(`Transaction ${done.status}: ${sent.hash}`);
     return sent.hash;
   });
-  // La cuenta operadora es la fuente de la transacción: eso satisface su autorización.
+  // The operator account is the transaction source: that satisfies its authorization.
   const operatorClose = (channel: string, amount: bigint, signature: Uint8Array) => send(operator,
     new Contract(channel).call("operator_close",
       nativeToScVal(amount, { type: "i128" }), nativeToScVal(Buffer.from(signature), { type: "bytes" })));
 
   return {
     async checkPayee(address, token) {
-      // Falla si la cuenta no existe o no tiene trustline del token.
+      // Fails if the account does not exist or has no trustline for the token.
       await simulate(new Contract(token).call("balance", new Address(address).toScVal()));
     },
 

@@ -1,6 +1,8 @@
 # Agent pay-per-minute
 
-An agent or compute provider opens a session with 10-second intervals through `/api/v1`, watches the
+AI agents and apps create, monitor, pause and settle meters through the REST API or MCP. A person authorizes the spending cap once, in the browser, with a passkey or Varial, and starts the meter. This script never pays on its own.
+
+The agent opens a session with 10-second intervals through `/api/v1`, watches the
 intervals run, settles and prints the receipt. Stellar Testnet, test money only.
 
 1. Create a project and an API key at https://maria-protocol.up.railway.app/dashboard/.

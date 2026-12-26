@@ -6,23 +6,23 @@ import { type RefundPhase, TimeMeterView } from "./view.tsx";
 export { TimeMeterView, type RefundPhase, type ViewProps } from "./view.tsx";
 
 export interface TimeMeterProps {
-  /** `createClient(...)`: la wallet del pagador y sus límites. */
+  /** `createClient(...)`: the payer's wallet and limits. */
   client: Client;
-  /** URL de la sesión, la que devuelve `meter.createSession`. */
+  /** Session URL returned by `meter.createSession`. */
   url: string;
-  /** Quién paga la comisión al recuperar el depósito. En Testnet: `testnetSubmit()`. */
+  /** Who pays the fee when recovering the deposit. On Testnet: `testnetSubmit()`. */
   refundSubmit: Submit;
-  /** La sesión terminó (liquidada, reembolsada o vencida). */
+  /** The session ended (settled, refunded or expired). */
   onEnd?: (session: Descriptor) => void;
   className?: string;
 }
 
-/** Lo necesario para recuperar el depósito aunque el servidor ya no exista. */
+/** What is needed to recover the deposit even if the server is gone. */
 interface Cache {
   session: Descriptor;
-  /** Cuándo se puede reclamar (ms desde 1970); 0 = no se ha pedido. */
+  /** When it can be claimed (ms since 1970); 0 = not requested. */
   refundAt: number;
-  /** Depósito enviado que el cobrador no ha confirmado. */
+  /** Submitted deposit the payee has not confirmed. */
   pending?: PendingDeposit | null;
 }
 
@@ -75,7 +75,7 @@ export function TimeMeter({ client, url, refundSubmit, onEnd, className }: TimeM
         const current = await get();
         if (cancelled) return;
         setSession(current);
-        // Ya tiene canal: retomar no pide la passkey.
+        // It already has a channel: resuming does not ask for the passkey.
         if (current.state !== "created" && !isFinal(current.state)) {
           const joined = await client.join(url);
           if (cancelled) joined.detach();
@@ -89,7 +89,7 @@ export function TimeMeter({ client, url, refundSubmit, onEnd, className }: TimeM
     const timer = setInterval(async () => {
       setNow(Date.now());
       if (run.current && !isFinal(run.current.session.state)) setSession(run.current.session);
-      // Cada 5 s se comprueba que el cobrador siga ahí.
+      // Every 5 s, check that the payee is still there.
       if (++polls % 10 !== 0) return;
       try {
         const current = await get();
@@ -153,7 +153,7 @@ export function TimeMeter({ client, url, refundSubmit, onEnd, className }: TimeM
       pending={!!pending && !session?.channel}
       onDeposit={() => act(async () => attach(await client.join(url, {
         pending,
-        // Se escribe ya, por si se recarga antes del siguiente render.
+        // Written right away, in case of a reload before the next render.
         onPending: (next) => {
           localStorage.setItem(key, JSON.stringify({ session, refundAt: 0, pending: next }));
           setPending(next);
@@ -173,7 +173,7 @@ export function TimeMeter({ client, url, refundSubmit, onEnd, className }: TimeM
         } catch (error) {
           throw new Error(`The network does not allow the refund yet; try again in a few minutes. (${reason(error).slice(0, 120)})`);
         }
-        // Volvió todo el depósito; no hay que esperar a que el servidor lo diga.
+        // The whole deposit came back; no need to wait for the server to say so.
         run.current?.detach();
         run.current = null;
         setRefundAt(0);

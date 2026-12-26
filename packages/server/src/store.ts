@@ -2,8 +2,8 @@ import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { Store } from "mppx/server";
 
 /**
- * Almacén en un archivo JSON con escritura atómica. Sirve para UN solo proceso;
- * con varias instancias hay que usar un almacén con `update()` atómico de verdad.
+ * JSON file store with atomic writes. Works for ONE process only;
+ * with several instances use a store with a truly atomic `update()`.
  */
 export function fileStore(path: string): Store.AtomicStore {
   let data: Record<string, unknown> = {};

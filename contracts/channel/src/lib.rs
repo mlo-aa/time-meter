@@ -1,6 +1,6 @@
-// Modificado por Time Meter (2026) a partir de stellar-experimental/one-way-channel,
-// commit 25dea1b, licencia Apache-2.0 (ver ../../LICENSE y ../../README.md).
-// Agrega un operador autorizado a cerrar y una comisión con tope. SIN AUDITAR.
+// Modified by Maria Protocol (2026) from stellar-experimental/one-way-channel,
+// commit 25dea1b, Apache-2.0 license (see ../../LICENSE and ../../README.md).
+// Adds an operator allowed to close and a capped fee. NOT AUDITED.
 //! # Channel
 //!
 //! A unidirectional payment channel contract for Soroban (Stellar).
@@ -226,10 +226,10 @@ pub enum DataKey {
     FeeRecipient,
 }
 
-/// Tope de la comisión: 10 %.
+/// Fee cap: 10%.
 pub const MAX_FEE_BPS: u32 = 1_000;
 
-/// `floor(amount * fee_bps / 10000)` sin desbordar. Se calcula siempre sobre el ACUMULADO.
+/// `floor(amount * fee_bps / 10000)` without overflow. Always computed on the CUMULATIVE.
 pub fn fee_of(amount: i128, fee_bps: u32) -> i128 {
     let bps = fee_bps as i128;
     (amount / 10_000) * bps + (amount % 10_000) * bps / 10_000
@@ -586,7 +586,7 @@ impl Contract {
         Self::pay(env, amount);
     }
 
-    /// Paga lo que falte hasta el acumulado `amount`, repartido entre cobrador y comisión.
+    /// Pays what is missing up to the cumulative `amount`, split between recipient and fee.
     fn pay(env: &Env, amount: i128) {
         let withdrawn = Self::withdrawn(env);
         let payout = amount - withdrawn;
@@ -600,8 +600,8 @@ impl Contract {
         let mut fee = fee_of(amount, bps) - fee_of(withdrawn, bps);
         if fee > 0 {
             let recipient = Self::fee_recipient(env);
-            // Si la comisión no se puede entregar (p. ej. sin trustline), va al cobrador:
-            // el cierre nunca se traba por culpa de la plataforma.
+            // If the fee cannot be delivered (e.g. no trustline), it goes to the recipient:
+            // the platform can never block a close.
             if tc.try_transfer(&contract, &recipient, &fee).is_ok() {
                 env.events().publish_event(&event::Fee { recipient, amount: fee });
             } else {

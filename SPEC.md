@@ -1,61 +1,74 @@
-# time-meter/2: cobro por tiempo sobre canales de pago de Stellar
+# time-meter/2: metered-time payments over Stellar payment channels
 
-Estado: **versión 2**. Alcance: Testnet.
+Status: **version 2**. Scope: Testnet.
 
-Es una capa de tiempo (reloj, pausa, corte, devolución) sobre MPP `channel` y una copia modificada
-del contrato [one-way-channel](https://github.com/stellar-experimental/one-way-channel), que agrega
-un operador y una comisión ([contracts/](contracts/README.md), sin auditar).
-La versión 2 no lee sesiones de la versión 1: antes de actualizar hay que cerrar las abiertas.
+This is a time layer (clock, pause, cut off, refund) over MPP `channel` and a modified copy of the
+[one-way-channel](https://github.com/stellar-experimental/one-way-channel) contract.
+Version 2 does not read version 1 sessions: close the open ones before upgrading.
 
-## 1. Partes
+`time-meter` was the first name of Maria Protocol. The identifier stays on the wire and in the
+`@time-meter/*` packages.
 
-- **Pagador**: navegador con una smart wallet (passkey). Es el `from` del canal.
-- **Cobrador**: el `to` del canal. Presta el servicio.
-- **Servidor**: lleva el reloj oficial, verifica, guarda y liquida.
-- **Operador**: cuenta del servidor fijada al abrir el canal; cierra con `operator_close`. No puede
-  cobrar más de lo firmado ni mandar dinero a otra cuenta; sí podría cerrar por menos.
-  En **modo propio** el operador es el mismo cobrador. En **modo plataforma** cada sesión tiene su
-  cobrador y el servidor no tiene su llave.
-- **Patrocinador**: cuenta que paga las comisiones de red. Por defecto, el operador.
+## 0. What is forked and what is new
 
-### Comisión
-
-`feeBps` (0 a 1000) y `feeRecipient` se fijan al abrir y los cubre la autorización del pagador.
-La comisión es `floor(acumulado × feeBps / 10000)` y sale de lo que recibe el cobrador; la
-devolución al pagador no la paga. Si no se puede entregar, va al cobrador.
-
-## 2. Dinero y redondeo
-
-Todo monto es un entero en unidades base del token (USDC: 7 decimales), enviado como texto decimal.
-No se usan números de coma flotante.
-
-| Símbolo | Significado |
+| Part | Origin |
 |---|---|
-| `R` | tarifa por hora en unidades base (`"20.00"` → `200000000`) |
+| One way channel contract: deposit, signed cumulative commitments, `close` with refund of the remainder, `close_start` and `refund` | forked from `stellar-experimental/one-way-channel` |
+| Authorized operator (`operator_close`, `operator_settle`) and platform fee capped at 0 to 1000 bps | added by us to the contract |
+| Real time metering clock, pause and stop controls, one signed heartbeat per interval, automatic close that returns the unused deposit, abandonment and restart handling | added by us off chain (this document) |
+| MPP `channel` challenge and credential verification | `@stellar/mpp`, unchanged |
+
+The contract changes are described in [contracts/](contracts/README.md). They are **not audited**.
+
+## 1. Parties
+
+- **Payer**: a browser with a smart wallet (passkey) or a Varial account. It is the channel `from`.
+- **Payee**: the channel `to`. Provides the service.
+- **Server**: keeps the official clock, verifies, stores and settles.
+- **Operator**: server account fixed when the channel opens; closes with `operator_close`. It cannot
+  charge more than what was signed or send money to another account; it could close for less.
+  In **own mode** the operator is the payee. In **platform mode** each session has its own payee and
+  the server does not hold that key.
+- **Sponsor**: account that pays network fees. Defaults to the operator.
+
+### Fee
+
+`feeBps` (0 to 1000) and `feeRecipient` are fixed at open and covered by the payer's authorization.
+The fee is `floor(cumulative × feeBps / 10000)` and comes out of what the payee receives; the refund
+to the payer does not pay it. If it cannot be delivered, it goes to the payee.
+
+## 2. Money and rounding
+
+Every amount is an integer in token base units (USDC: 7 decimals), sent as a decimal string.
+Floating point is never used.
+
+| Symbol | Meaning |
+|---|---|
+| `R` | hourly rate in base units (`"20.00"` → `200000000`) |
 | `G` | `granularitySec` |
-| `D` | `maxDurationSec`, múltiplo de `G`; `N = D / G` |
+| `D` | `maxDurationSec`, a multiple of `G`; `N = D / G` |
 
-- **Acumulado** tras `k` intervalos completos: `price(k) = floor(R × k × G / 3600)`.
-- Se redondea el acumulado, nunca cada incremento: no hay deriva y `price(N)` es el depósito.
-- **Depósito** = `price(N)` = tarifa × duración máxima.
-- Se exige `price(1) ≥ 1`.
-- **Solo se cobran intervalos completos** de tiempo corriendo. El intervalo en curso no se cobra.
-  El tiempo corriendo se acumula a través de las pausas.
+- **Cumulative** after `k` full intervals: `price(k) = floor(R × k × G / 3600)`.
+- The cumulative is rounded, never each increment: there is no drift and `price(N)` is the deposit.
+- **Deposit** = `price(N)` = rate × maximum duration.
+- `price(1) ≥ 1` is required.
+- **Only full intervals** of running time are charged. The interval in progress is not.
+  Running time accumulates across pauses.
 
-Ejemplo (`R` = 20 USDC, `G` = 60): `price(1..3)` = `3333333`, `6666666`, `10000000`.
+Example (`R` = 20 USDC, `G` = 60): `price(1..3)` = `3333333`, `6666666`, `10000000`.
 
-## 3. Estados
+## 3. States
 
-| Estado | Significado |
+| State | Meaning |
 |---|---|
-| `created` (creada) | existe la sesión, sin canal |
-| `funded` (financiada) | canal verificado en la cadena, con depósito |
-| `running` (corriendo) | el reloj avanza |
-| `paused` (pausada) | reloj detenido; `pauseReason`: `payer`, `payee`, `missed_heartbeat`, `server_restart` |
-| `closing` (cerrando) | no acepta compromisos; hay un cierre en curso |
-| `settled` (liquidada) | cerrado; el cobrador recibió más de 0 y el resto volvió al pagador |
-| `refunded` (reembolsada) | cerrado; todo el depósito volvió al pagador |
-| `expired` | nunca se financió |
+| `created` | the session exists, without a channel |
+| `funded` | channel verified on chain, with the deposit |
+| `running` | the clock advances |
+| `paused` | clock stopped; `pauseReason`: `payer`, `payee`, `missed_heartbeat`, `server_restart` |
+| `closing` | accepts no commitments; a close is in progress |
+| `settled` | closed; the payee received more than 0 and the rest returned to the payer |
+| `refunded` | closed; the whole deposit returned to the payer |
+| `expired` | never funded |
 
 ```
 created → funded → running ⇄ paused
@@ -63,14 +76,14 @@ created → expired
 funded | running | paused → closing → settled | refunded
 ```
 
-`settled`, `refunded` y `expired` son finales.
+`settled`, `refunded` and `expired` are final.
 
-## 4. Mensajes
+## 4. Messages
 
-HTTP con JSON. `url` = `https://<host>/time/s/<sessionId>`, con `sessionId` de 128 bits aleatorios.
-Todo cuerpo lleva `"v": "time-meter/2"`; una versión desconocida se rechaza.
+HTTP with JSON. `url` = `https://<host>/time/s/<sessionId>`, where `sessionId` is 128 random bits.
+Every body carries `"v": "time-meter/2"`; an unknown version is rejected.
 
-### 4.1 Consultar: `GET url`
+### 4.1 Read: `GET url`
 
 ```json
 {
@@ -103,29 +116,29 @@ Todo cuerpo lleva `"v": "time-meter/2"`; una versión desconocida se rechaza.
 }
 ```
 
-### 4.2 Abrir el canal: `POST url/channel`
+### 4.2 Open the channel: `POST url/channel`
 
-El navegador arma el despliegue (el servidor no decide qué firma la passkey), calcula la
-dirección del canal y envía:
+The browser builds the deployment (the server does not decide what the passkey signs), computes the
+channel address and sends:
 
 ```json
 {
   "v": "time-meter/2",
   "funder": "C…",
-  "commitmentKey": "<ed25519 pública, 64 hex>",
+  "commitmentKey": "<ed25519 public key, 64 hex>",
   "func": "<HostFunction XDR, base64>",
   "auth": ["<SorobanAuthorizationEntry XDR, base64>"],
-  "zeroSignature": "<firma del compromiso de 0, 128 hex>"
+  "zeroSignature": "<signature of the 0 commitment, 128 hex>"
 }
 ```
 
-Antes de patrocinar, el servidor exige que `func` sea exactamente el despliegue de
-`channelWasmHash` con los datos de la sesión. Después verifica **en la cadena**: hash del WASM,
-`token`, `from`, `to`, `commitment_key`, operador, comisión y su destino, plazo de reembolso, `balance ≥ deposit`,
-`withdrawn = 0` y que no haya cierre iniciado. Solo entonces pasa a `funded`.
+Before sponsoring it, the server requires `func` to be exactly the deployment of `channelWasmHash`
+with the session data. Then it verifies **on chain**: WASM hash, `token`, `from`, `to`,
+`commitment_key`, operator, fee and its recipient, refund period, `balance ≥ deposit`,
+`withdrawn = 0` and that no close has started. Only then does the session become `funded`.
 
-`zeroSignature` permite cerrar y devolver todo aunque no se cobre nada. Va fuera de MPP porque
-MPP rechaza montos de 0; el contrato sí los acepta (probado en Testnet).
+`zeroSignature` allows closing and returning everything even if nothing is charged. It travels
+outside MPP because MPP rejects 0 amounts; the contract accepts them (tested on Testnet).
 
 ### 4.3 Control: `POST url/control`
 
@@ -133,91 +146,94 @@ MPP rechaza montos de 0; el contrato sí los acepta (probado en Testnet).
 { "v": "time-meter/2", "action": "start", "seq": 1, "signature": "<128 hex>" }
 ```
 
-`action`: `start` | `pause` | `resume` | `stop`. La llave de sesión firma el texto UTF-8:
+`action`: `start` | `pause` | `resume` | `stop`. The session key signs the UTF-8 text:
 
 ```
 time-meter/2\n<sessionId>\n<action>\n<seq>
 ```
 
-`seq` es un entero estrictamente creciente. Un `seq` repetido o menor se rechaza.
-`stop` sobre una sesión que ya está en `closing` o es final responde el mismo resultado, sin
-enviar otra transacción. El cobrador pausa o cierra desde el SDK de servidor, no por HTTP.
-La respuesta es el objeto de 4.1.
+`seq` is a strictly increasing integer. A repeated or lower `seq` is rejected.
+`stop` on a session already `closing` or final returns the same result without sending another
+transaction. The payee pauses or closes from the server SDK, not through this route.
+The response is the object in 4.1.
 
-### 4.4 Latido: `POST url/heartbeat`
+### 4.4 Heartbeat: `POST url/heartbeat`
 
-Es el flujo estándar de MPP `channel`, sin cambios:
+The standard MPP `channel` flow, unchanged:
 
-1. Sin credencial → `402` con el reto en `WWW-Authenticate: Payment …`;
-   `amount = price(k) − price(k−1)`, más `channel` y `methodDetails.cumulativeAmount`.
-2. Con `Authorization: Payment …` (`action: "voucher"`, `amount` = acumulado, `signature`)
-   → `200` con el recibo y el objeto de 4.1.
+1. Without credential → `402` with the challenge in `WWW-Authenticate: Payment …`;
+   `amount = price(k) − price(k−1)`, plus `channel` and `methodDetails.cumulativeAmount`.
+2. With `Authorization: Payment …` (`action: "voucher"`, `amount` = cumulative, `signature`)
+   → `200` with the receipt and the object in 4.1.
 
-Si no hay latido pendiente: `409` `{ "v", "error": "not_due", "dueInMs" }`.
+If no heartbeat is due: `409` `{ "v", "error": "not_due", "dueInMs" }`.
 
-El compromiso firmado son los bytes XDR de `ScVal::Map`
-`{ amount: i128, channel: Address, domain: "chancmmt", network: BytesN<32> }`, con firma ed25519.
+The signed commitment is the XDR bytes of the `ScVal::Map`
+`{ amount: i128, channel: Address, domain: "chancmmt", network: BytesN<32> }`, with an ed25519
+signature.
 
-### 4.5 Errores
+### 4.5 Errors
 
-`{ "v", "error": "<código>", "message" }` con códigos `bad_version`, `bad_signature`, `bad_seq`,
-`bad_state`, `bad_channel`, `bad_amount` (el latido no firma exactamente `price(k)`), `bad_request`,
-`not_found`, `not_due`.
+`{ "v", "error": "<code>", "message" }` with codes `bad_version`, `bad_signature`, `bad_seq`,
+`bad_state`, `bad_channel`, `bad_amount` (the heartbeat does not sign exactly `price(k)`),
+`bad_request`, `not_found`, `not_due`.
 
-## 5. Latidos y reloj
+## 5. Heartbeats and clock
 
-- El reloj oficial es el del servidor (monótono). El intervalo `k` termina en `runningMs = k × G`.
-- Al terminar cada intervalo el cliente firma `price(k)`.
-- El cliente lleva su propio reloj y **se niega a firmar** un monto mayor que
-  `price(floor((su tiempo corriendo + 2 s) / G))`.
-- Si la firma de `k` no llega en `graceSec`, el servidor pasa a `paused`
-  (`missed_heartbeat`), congela el reloj en `k × G` y avisa al cobrador (`onStateChange`),
-  que corta el servicio. Para reanudar, primero debe llegar esa firma.
-- Con `k = N` el depósito está agotado: el reloj se detiene y el servidor cierra.
+- The official clock is the server's (monotonic). Interval `k` ends at `runningMs = k × G`.
+- At the end of each interval the client signs `price(k)`.
+- The client keeps its own clock and **refuses to sign** more than
+  `price(floor((its running time + 2 s) / G))`.
+- If the signature for `k` does not arrive within `graceSec`, the server moves to `paused`
+  (`missed_heartbeat`), freezes the clock at `k × G` and tells the payee (`onStateChange`), who cuts
+  the service. To resume, that signature must arrive first.
+- At `k = N` the deposit is used up: the clock stops and the server closes.
+- The server advances sessions 5 at a time, so a slow network call for one does not hold the others.
+  Transactions from one account are still submitted one at a time.
 
-Una pausa solo la levanta quien la puso: el cobrador reanuda la suya (`payee`) desde el SDK, y el
-pagador las demás. Cuando el cobrador reanuda, el cliente vuelve a arrancar su reloj.
+A pause is lifted only by whoever set it: the payee resumes its own (`payee`) from the SDK, the payer
+resumes the rest. When the payee resumes, the client restarts its clock.
 
-## 6. Riesgo de cada parte
+## 6. Risk for each party
 
-| Parte | Máximo que puede perder |
+| Party | Most it can lose |
 |---|---|
-| Pagador | lo que firmó; el contrato no paga más. No firma más que su propio reloj |
-| Cobrador | un intervalo más `graceSec` de servicio sin firma |
+| Payer | what it signed; the contract pays no more. It does not sign beyond its own clock |
+| Payee | one interval plus `graceSec` of unsigned service |
 
-Supuestos que rompen el límite del cobrador:
+Assumptions that break the payee's limit:
 
-- Si el pagador inicia `close_start` y el servidor está caído durante **todo** el plazo de
-  reembolso, el pagador puede recuperar el depósito completo, incluido lo firmado.
-- Si el cobrador pierde su almacenamiento, pierde las firmas y por lo tanto el cobro.
+- If the payer starts `close_start` and the server is down for the **whole** refund period, the payer
+  can recover the full deposit, including what was signed.
+- If the payee loses its storage, it loses the signatures and therefore the charge.
 
-La llave de sesión vive en `sessionStorage`. Si la roban, solo sirve para autorizar pagos al
-cobrador, hasta el depósito.
+The session key lives in `sessionStorage`. If stolen, it can only authorize payments to the payee,
+up to the deposit.
 
-## 7. Cierres
+## 7. Closing
 
-| Caso | Qué pasa |
+| Case | What happens |
 |---|---|
-| Normal | el cliente firma los intervalos completos que falten y envía `stop`; el servidor cierra con el último compromiso (o el de 0) |
-| Pestaña cerrada | falta el latido → `paused`; tras `abandonSec`, el servidor cierra. Aplica a `missed_heartbeat` y `server_restart`; una pausa manual o una sesión financiada sin iniciar no se cierran solas (las cierra el cobrador, o el pagador con `close_start`) |
-| Depósito agotado | el servidor cierra por `price(N)`; si falta la última firma, por `price(N−1)` |
-| Cobrador que no cierra | el pagador llama `close_start` con su passkey, espera `refundWaitingPeriod` ledgers y llama `refund`. No necesita la llave de sesión ni el servidor, pero sí una cuenta que pague la comisión (en Testnet, una temporal de Friendbot; el relayer público no admite estas llamadas) |
-| `close_start` con servidor activo | el servidor lo detecta y cierra de inmediato con lo firmado |
-| Falla el envío del cierre | queda en `closing` y reintenta; `close` se puede repetir sin pagar dos veces |
+| Normal | the client signs any missing full intervals and sends `stop`; the server closes with the latest commitment (or the 0 one) |
+| Closed tab | the heartbeat is missing → `paused`; after `abandonSec` the server closes. Applies to `missed_heartbeat` and `server_restart`; a manual pause or a funded session never started does not close on its own (the payee closes it, or the payer with `close_start`) |
+| Deposit used up | the server closes for `price(N)`; without the last signature, for `price(N−1)` |
+| Payee never closes | the payer calls `close_start` with its passkey or Varial, waits `refundWaitingPeriod` ledgers and calls `refund`. It needs neither the session key nor the server, but it does need an account that pays the fee (on Testnet, a temporary Friendbot one; the public relayer does not accept these calls) |
+| `close_start` with the server up | the server detects it and closes right away with what was signed |
+| Close submission fails | stays `closing` and retries; `close` can be repeated without paying twice |
 
-## 8. Persistencia y reinicio
+## 8. Persistence and restart
 
-El almacenamiento es una interfaz reemplazable con actualización atómica. Guarda la sesión, el
-`seq`, el acumulado más alto y su firma, y la firma de 0.
-Al reiniciar, las sesiones `running` pasan a `paused` (`server_restart`) con el reloj en el
-último intervalo firmado; las `closing` reintentan el cierre.
+Storage is a replaceable interface with atomic update. It keeps the session, the `seq`, the highest
+cumulative amount with its signature, and the 0 signature.
+On restart, `running` sessions become `paused` (`server_restart`) with the clock at the last signed
+interval; `closing` ones retry the close.
 
-## 9. Pruebas obligatorias
+## 9. Required tests
 
-0 minutos · depósito agotado · firma repetida o menor · doble `stop` · pestaña cerrada ·
-servidor reiniciado · cobrador que no cierra.
+0 minutes · deposit used up · repeated or lower signature · double `stop` · closed tab ·
+server restart · payee never closes.
 
-## 10. Fuera de alcance
+## 10. Out of scope
 
-Perfiles, búsqueda, agenda, calificaciones, video, mainnet, recargas (`top_up`) y liquidaciones
-parciales (`settle` / `operator_settle`: el contrato las tiene, el medidor no las usa).
+Profiles, search, scheduling, ratings, video, mainnet, top ups (`top_up`) and partial settlements
+(`settle` / `operator_settle`: the contract has them, the meter does not use them).

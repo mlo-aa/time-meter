@@ -1,4 +1,4 @@
-// time-meter/2: lo que comparten servidor y cliente (ver SPEC.md).
+// time-meter/2: what server and client share (see SPEC.md).
 import { Address, Asset, Networks, Operation, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 
 export const VERSION = "time-meter/2";
@@ -9,11 +9,11 @@ export const CHANNEL_WASM_HASH = "a3189d09941a506dc59d282fac987645f3fc96b175521e
 export const USDC = new Asset("USDC", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
 export const USDC_CONTRACT = USDC.contractId(PASSPHRASE);
 export const DECIMALS = 7;
-/** Margen que el cliente tolera entre su reloj y el del servidor. */
+/** Drift the client tolerates between its clock and the server's. */
 export const CLOCK_SKEW_MS = 2000;
-/** Tope de la comisión que acepta el contrato: 10 %. */
+/** Fee cap accepted by the contract: 10%. */
 export const MAX_FEE_BPS = 1000;
-/** Comisión de un acumulado; sale de lo que recibe el cobrador (misma cuenta que el contrato). */
+/** Fee on a cumulative amount; it comes out of the payee's share (same math as the contract). */
 export const feeOf = (amount: bigint, feeBps: number): bigint => (amount * BigInt(feeBps)) / 10_000n;
 
 export type State =
@@ -28,7 +28,7 @@ export const isFinal = (state: State) =>
   state === "settled" || state === "refunded" || state === "expired";
 
 export interface Terms {
-  /** Unidades base por hora. */
+  /** Base units per hour. */
   ratePerHour: bigint;
   granularitySec: number;
   maxDurationSec: number;
@@ -39,9 +39,9 @@ export interface Descriptor {
   sessionId: string;
   network: typeof NETWORK;
   payee: string;
-  /** Puede cerrar además del cobrador; nunca desviar dinero. */
+  /** May close besides the payee; can never redirect money. */
   operator: string;
-  /** Comisión en puntos básicos (100 = 1 %) y quién la recibe. La paga el cobrador. */
+  /** Fee in basis points (100 = 1%) and who receives it. The payee pays it. */
   feeBps: number;
   feeRecipient: string;
   token: string;
@@ -60,20 +60,20 @@ export interface Descriptor {
   signedIntervals: number;
   signedAmount: string;
   settlementTx: string | null;
-  /** Lo que salió del depósito al cerrar (comisión incluida). `null` mientras no termine. */
+  /** What left the deposit on close (fee included). `null` until it ends. */
   settledAmount: string | null;
   createdAt: number;
   endedAt: number | null;
 }
 
-// Sin `Buffer`: esto también corre en el navegador.
+// No `Buffer`: this also runs in the browser.
 export const toHex = (bytes: Uint8Array) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 export const fromHex = (hex: string) =>
   Uint8Array.from(hex.match(/../g) ?? [], (pair) => parseInt(pair, 16));
 export const utf8 = (text: string) => new TextEncoder().encode(text);
 
-/** "20.00" -> 200000000n. Sin coma flotante. */
+/** "20.00" -> 200000000n. No floating point. */
 export function parseUnits(value: string): bigint {
   const match = /^(\d{1,20})(?:\.(\d{1,7}))?$/.exec(value);
   if (!match) throw new Error(`Invalid amount: "${value}"`);
@@ -85,7 +85,7 @@ export function formatUnits(units: bigint): string {
   return `${digits.slice(0, -DECIMALS)}.${digits.slice(-DECIMALS)}`;
 }
 
-/** Acumulado tras `k` intervalos completos. Se redondea el acumulado, nunca el incremento. */
+/** Cumulative amount after `k` full intervals. The total is rounded, never the increment. */
 export const price = (terms: Terms, k: number): bigint =>
   (terms.ratePerHour * BigInt(k) * BigInt(terms.granularitySec)) / 3600n;
 
@@ -101,7 +101,7 @@ export function validateTerms(terms: Terms): void {
   if (price(terms, 1) < 1n) throw new Error("The rate is too low for this interval");
 }
 
-/** Bytes que firma la llave de sesión para autorizar un acumulado (formato del contrato). */
+/** Bytes the session key signs to authorize a cumulative amount (contract format). */
 export function commitmentBytes(channel: string, amount: bigint): Uint8Array {
   const entry = (key: string, val: xdr.ScVal) =>
     new xdr.ScMapEntry({ key: nativeToScVal(key, { type: "symbol" }), val });
@@ -130,7 +130,7 @@ export interface ChannelSetup {
   feeRecipient: string;
 }
 
-/** La única operación de despliegue que el protocolo acepta para una sesión. */
+/** The only deploy operation the protocol accepts for a session. */
 export function deployOperation(setup: ChannelSetup): xdr.Operation {
   return Operation.createCustomContract({
     address: new Address(setup.funder),
