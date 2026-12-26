@@ -2,12 +2,14 @@
 
 # Maria Protocol
 
-**Live:** https://maria-protocol.up.railway.app · **English** · [Español](README.es.md)
+**Live:** https://maria-protocol.up.railway.app · **Demo video:** https://youtu.be/rE6e1CELMEs · **English** · [Español](README.es.md)
 
 [![CI](https://github.com/mlo-aa/maria-protocol/actions/workflows/ci.yml/badge.svg)](https://github.com/mlo-aa/maria-protocol/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-000000)](LICENSE)
 ![Network: Stellar Testnet](https://img.shields.io/badge/network-Stellar%20Testnet-d61f26)
 ![Node 22.23.4 or newer](https://img.shields.io/badge/node-%E2%89%A5%2022.23.4-ffc400)
+
+[![Watch the demo video](https://img.youtube.com/vi/rE6e1CELMEs/maxresdefault.jpg)](https://youtu.be/rE6e1CELMEs)
 
 **Pay by the minute for 1:1 live sessions: mentoring, tutoring and expert consultations.** The client
 sets aside a maximum in USDC on Stellar, the meter runs while the call runs, and whatever is not used

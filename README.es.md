@@ -2,7 +2,9 @@
 
 # <img src="apps/platform/brand/maria-isotype-32.svg" alt="" width="28"> Maria Protocol
 
-[English](README.md) · **Español**
+**En vivo:** https://maria-protocol.up.railway.app · **Video demo:** https://youtu.be/rE6e1CELMEs · [English](README.md) · **Español**
+
+[![Ver el video demo](https://img.youtube.com/vi/rE6e1CELMEs/maxresdefault.jpg)](https://youtu.be/rE6e1CELMEs)
 
 **Pagos por minuto para sesiones 1:1 en vivo: mentorías, clases y consultas con especialistas.**
 La persona que paga aparta un máximo en USDC sobre Stellar Testnet, el medidor corre mientras dura la
