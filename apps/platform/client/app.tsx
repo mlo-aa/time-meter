@@ -25,9 +25,10 @@ const after = () => {
 function Login() {
   const { busy, error, run } = useAction();
   const dashboard = after().startsWith("/dashboard");
-  const title = dashboard ? "Sign in to the dashboard" : "Sign in to charge";
+  const [nuevo, setNuevo] = useState(false);
+  const title = nuevo ? "Create your account" : dashboard ? "Sign in to the dashboard" : "Welcome back!";
   useEffect(() => {
-    if (dashboard) document.title = `${title} · Maria`;
+    document.title = dashboard ? "Sign in to the dashboard · Maria" : "Sign in · Maria";
   }, []);
   // Si el diálogo de la passkey no se abre solo (Safari en iOS), se completa con otro toque.
   const [finish, setFinish] = useState<{ sign: () => Promise<void> } | null>(null);
@@ -68,23 +69,38 @@ function Login() {
     location.assign(after());
   });
   return (
-    <div className="angosto">
-      <h1>{title}</h1>
-      <p>Your account is a wallet you open with your fingerprint or face. The money arrives there; Maria does not hold it.</p>
-      <div className="pila">
-        <button type="button" className="boton" disabled={!!busy} onClick={() => enter(true)}>Create my account</button>
-        <button type="button" className="boton claro" disabled={!!busy} onClick={() => enter(false)}>I have an account</button>
-        <button type="button" className="boton claro" disabled={!!busy} onClick={freighter}>Sign in with Freighter</button>
-      </div>
-      {finish && (
-        <div className="aviso">
-          <p>One more step: confirm with your passkey to finish signing in.</p>
-          <button type="button" className="boton" disabled={!!busy} onClick={finishSignIn}>Finish signing in</button>
+    <div className="acceso">
+      <section className="lado">
+        <img className="isotipo" src="/maria-isotype.svg" alt="" width="40" height="40" />
+        <h1>{title}</h1>
+        <p className="sub">Your wallet opens with your fingerprint or face. The money arrives there; Maria does not hold it.</p>
+        <div className="pila">
+          {nuevo
+            ? <button type="button" className="boton rojo-lleno" disabled={!!busy} onClick={() => enter(true)}>Create my account</button>
+            : <button type="button" className="boton rojo-lleno" disabled={!!busy} onClick={() => enter(false)}>Sign in with passkey</button>}
+          <span className="o">or</span>
+          <button type="button" className="boton claro" disabled={!!busy} onClick={freighter}>
+            {nuevo ? "Sign up with Freighter" : "Sign in with Freighter"}
+          </button>
         </div>
-      )}
-      <p role="status">{busy}</p>
-      {error && <p className="aviso" role="alert">{error}</p>}
-      {!window.PublicKeyCredential && <p className="aviso">This browser does not support passkeys. Try an up-to-date Chrome or Safari.</p>}
+        {finish && (
+          <div className="aviso">
+            <p>One more step: confirm with your passkey to finish signing in.</p>
+            <button type="button" className="boton" disabled={!!busy} onClick={finishSignIn}>Finish signing in</button>
+          </div>
+        )}
+        <p role="status">{busy}</p>
+        {error && <p className="aviso" role="alert">{error}</p>}
+        {!window.PublicKeyCredential && <p className="aviso">This browser does not support passkeys. Try an up-to-date Chrome or Safari.</p>}
+        <p className="cambiar">
+          {nuevo ? "Already have an account? " : "Don’t have an account? "}
+          <button type="button" className="enlace" disabled={!!busy} onClick={() => { setNuevo(!nuevo); setFinish(null); }}>
+            {nuevo ? "Log in" : "Sign up"}
+          </button>
+        </p>
+        <p className="ayuda"><a href="/#faq">FAQ</a><a href="/docs/">Docs</a></p>
+      </section>
+      <div className="arte" aria-hidden="true" />
     </div>
   );
 }

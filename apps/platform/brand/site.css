@@ -29,9 +29,25 @@ a{color:inherit;text-underline-offset:.18em}
 .tenue{color:var(--gris)}
 .rojo{color:var(--rojo)}
 .marca{white-space:nowrap;display:flex;align-items:center;gap:.6rem;font-weight:700;font-size:1.35rem;letter-spacing:-.03em;text-decoration:none}
-header.sitio .ancho{display:flex;align-items:center;justify-content:space-between;gap:.6rem 1.2rem;padding:.9rem 0;flex-wrap:wrap}
-header.sitio nav{display:flex;gap:1.8rem;font-size:.93rem;margin-inline:auto}
-header.sitio nav a{padding:.45rem 0;text-decoration:none;color:#000b}
+header.sitio .barra{display:flex;align-items:stretch;justify-content:center;gap:6px;padding:.9rem 0}
+/* Tres gotas de tinta unidas por cuellos, con un anillo adentro. */
+.globo{position:relative;display:flex;align-items:center;min-height:3.6rem;border-radius:99px;background:#1d1d1d;color:#fff;text-decoration:none;white-space:nowrap}
+.globo::after{content:"";position:absolute;inset:7px;border:1px solid #ffffff1f;border-radius:99px;pointer-events:none}
+.enlaces::before,.accion::before{content:"";position:absolute;right:calc(100% - 6px);top:calc(50% - 13px);width:18px;height:26px;background:#1d1d1d;
+  -webkit-mask:radial-gradient(circle at 50% 0,#0000 8px,#000 8.5px) top/100% 51% no-repeat,radial-gradient(circle at 50% 100%,#0000 8px,#000 8.5px) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle at 50% 0,#0000 8px,#000 8.5px) top/100% 51% no-repeat,radial-gradient(circle at 50% 100%,#0000 8px,#000 8.5px) bottom/100% 51% no-repeat}
+.logo{padding:0 1.5rem 0 1.2rem}
+.logo .marca{color:#fff;font-size:1.1rem}
+.logo .marca img{filter:brightness(0) invert(1);width:26px;height:26px}
+.enlaces{padding:0 1rem;font-size:.93rem}
+.enlaces a{position:relative;z-index:1;padding:.55rem 1.05rem;color:#ffffffc4;text-decoration:none}
+.enlaces a+a{border-left:1px solid #ffffff26}
+.enlaces a:hover,.enlaces a[aria-current=page]{color:#fff}
+.enlaces a[aria-current=page]{text-decoration:underline;text-decoration-color:var(--rojo);text-decoration-thickness:2px;text-underline-offset:.5em}
+.accion{padding:0 1.9rem;font-size:.93rem;font-weight:600}
+.accion:hover{color:#fff;background:var(--rojo)}
+.accion:hover::before{background:var(--rojo)}
+.globo :focus-visible,.accion:focus-visible{outline-color:#ff6b70}
 .pildora{display:inline-block;padding:.65rem 1.25rem;border:1px solid var(--tinta);border-radius:99px;background:var(--tinta);color:var(--blanco);font-size:.9rem;font-weight:500;text-decoration:none;white-space:nowrap}
 .pildora.blanca{background:#fff;border-color:#fff;color:#000;font-weight:600}
 .pildora.vidrio{background:#000000b3;border-color:#fff4;color:#fff}
@@ -49,11 +65,19 @@ header.sitio nav a{padding:.45rem 0;text-decoration:none;color:#000b}
 details{border-top:1px solid var(--linea);padding:.9rem 0}
 summary{font-weight:600;cursor:pointer}
 details p{margin:.7rem 0 0}
-footer{border-top:1px solid var(--linea);margin-top:3rem;padding:1.8rem 0;font:500 .78rem var(--cifra);color:var(--gris)}
-footer .ancho{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem 1.5rem}
-footer .marca{font:700 1.05rem var(--titulo);color:var(--tinta)}
-footer nav a{display:inline-flex;align-items:center;min-height:2rem}
-footer nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:.6rem 1.5rem}
+footer{margin-top:4rem;padding:0 0 1rem;font-size:.92rem}
+.pie{display:grid;gap:2rem 1.5rem;grid-template-columns:1.6fr repeat(3,1fr);background:#1d1d1d;color:#fff;border-radius:28px;padding:2.5rem}
+.pie .marca{color:#fff;font-size:1.25rem}
+.pie .marca img{filter:brightness(0) invert(1)}
+.pie-marca p{color:#ffffffa8;max-width:17rem;margin:.9rem 0 0}
+.pie h2{font-size:.92rem;letter-spacing:0;color:#ff8a80;margin:0 0 .4rem}
+.pie nav{display:flex;flex-direction:column;align-items:flex-start}
+.pie nav a{display:inline-flex;align-items:center;min-height:2rem;color:#ffffffc4;text-decoration:none}
+.pie nav a:hover,.firma a:hover{color:#fff;text-decoration:underline}
+.firma{grid-column:1/-1;margin:0;padding-top:1.2rem;border-top:1px solid #ffffff1f;color:#ffffffa8}
+.firma a{display:inline-flex;align-items:center;min-height:2rem;color:#fff;font-weight:600}
+.pie :focus-visible{outline-color:#ff6b70}
+@media(max-width:48rem){.pie{grid-template-columns:1fr 1fr;padding:1.6rem;border-radius:22px}.pie-marca{grid-column:1/-1}}
 /* portada */
 .heroe{width:min(100% - 2rem,86rem);margin-inline:auto;border-radius:24px;background:#0b0b0b url(/v5-hero-dome-red.png) center bottom/cover no-repeat;color:#fff;text-align:center;padding:4.5rem 1.25rem 7rem}
 .heroe h1{max-width:52rem;margin:1.2rem auto .5em;font-size:clamp(2.3rem,6vw,4.1rem);text-wrap:balance}
@@ -149,9 +173,15 @@ footer nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:.6rem 1.5rem}
 
 
 @media(max-width:40rem){
-  header .marca{font-size:1.15rem;gap:.45rem}
   .largo{display:none!important}
-  header.sitio nav{order:3;width:100%;justify-content:space-between;gap:.8rem;font-size:.85rem}
+  header.sitio .barra{flex-wrap:wrap;justify-content:space-between;row-gap:8px}
+  .globo{min-height:3.1rem}
+  .logo{padding:0 1.1rem 0 .9rem}
+  .logo .marca{font-size:1rem;gap:.45rem}
+  .accion{padding:0 1.4rem}
+  .enlaces{order:3;width:100%;justify-content:center;padding:0 .5rem;font-size:.85rem}
+  .enlaces a{padding:.55rem .65rem}
+  .enlaces::before,.accion::before{display:none}
   .heroe{width:min(100% - 1.5rem,86rem);padding:2.8rem 1rem 4rem}
   .contador{padding:2.5rem 0 0}
   .taxi{padding:1.2rem}
@@ -259,3 +289,62 @@ button.enlace{font:inherit;background:none;border:0;text-decoration:underline;cu
 .saldo-grande{margin:.1rem 0 1rem;font:600 2rem "IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
 .direccion{font-family:"IBM Plex Mono",ui-monospace,monospace;overflow-wrap:anywhere;margin:.2rem 0}
 .billetera .nota{margin:0}
+
+/* Entrada: formulario a un lado, reloj de arena tramado al otro. */
+.acceso{display:grid;grid-template-columns:1fr 1fr;min-height:40rem;border:1px solid var(--linea);border-radius:24px;overflow:hidden;background:#fff}
+.acceso .lado{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:3rem 1.5rem}
+.acceso .lado>*{width:100%;max-width:22rem}
+.acceso .isotipo{width:40px;height:40px;margin-bottom:1.5rem}
+.acceso h1{margin-bottom:.3em}
+.acceso .sub{color:var(--gris);margin:0}
+.acceso .pila{max-width:22rem;margin:1.6rem 0 1rem}
+.acceso .boton.rojo-lleno{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.acceso .o{display:flex;align-items:center;gap:1rem;color:var(--gris);font-size:.85rem}
+.acceso .o::before,.acceso .o::after{content:"";flex:1;height:1px;background:var(--linea)}
+.acceso .cambiar{margin:.8rem 0 0;font-size:.92rem;color:var(--gris)}
+.acceso .cambiar button{font-weight:600;color:var(--tinta)}
+.acceso .ayuda{margin:2rem 0 0;font-size:.82rem;color:var(--gris)}
+.acceso .ayuda a{display:inline-block;padding:.4rem .7rem}
+.acceso [role=status]:empty{display:none}
+.arte{background:#2d0308 url(/reloj-rojo.png) center/cover;image-rendering:pixelated}
+@media(max-width:52rem){.acceso{grid-template-columns:1fr;min-height:0}.arte{order:-1;height:11rem;background-position:center 52%}.acceso .lado{padding:2rem 1.2rem}}
+/* Preguntas */
+.preguntas{padding:5rem 0;border-top:1px solid var(--linea)}
+.preguntas .ancho{display:grid;gap:2rem;align-items:start}
+@media(min-width:56rem){.preguntas .ancho{grid-template-columns:1fr 1.8fr}}
+.preguntas summary{font-size:1.1rem;min-height:2.75rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;list-style:none}
+.preguntas summary::-webkit-details-marker{display:none}
+.preguntas summary::after{content:"+";font-size:1.5rem;color:var(--rojo);line-height:1}
+.preguntas details[open] summary::after{content:"−"}
+.preguntas details p{color:var(--gris);max-width:38rem}
+/* Consola de integraciones */
+.consola{display:grid;gap:2rem;grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:56rem){.consola{grid-template-columns:14rem minmax(0,1fr)}}
+.consola>aside{background:var(--suave);border-radius:18px;padding:1rem;display:flex;flex-direction:column;gap:.2rem}
+.consola aside h2{font-size:.85rem;letter-spacing:0;color:var(--gris);margin:.8rem .6rem .2rem}
+.consola aside h2:first-child{margin-top:0}
+.consola aside a{display:block;padding:.5rem .7rem;border-radius:10px;text-decoration:none;overflow-wrap:anywhere}
+.consola aside a:hover{background:#fff}
+.consola aside a[aria-current=page]{background:#1d1d1d;color:#fff}
+.consola>div{min-width:0}
+.pestanas{display:flex;gap:.3rem;overflow-x:auto;border-bottom:1px solid var(--linea);margin:1.2rem 0 1.6rem;padding-bottom:.5rem}
+.pestanas button{font:inherit;font-weight:500;white-space:nowrap;background:none;border:0;border-radius:99px;padding:.5rem .95rem;cursor:pointer;color:var(--gris)}
+.pestanas button[aria-pressed=true]{background:#1d1d1d;color:#fff}
+.cifras{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));margin:0 0 2rem}
+.cifras div{border:1px solid var(--linea);border-radius:14px;padding:1rem}
+.cifras dt{color:var(--gris);font-size:.85rem}
+.cifras dd{margin:.3rem 0 0;font:600 1.3rem var(--cifra)}
+.tareas{padding:0;margin:0;list-style:none;counter-reset:tarea}
+.tareas li{counter-increment:tarea;display:flex;gap:.9rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.8rem 0;border-top:1px solid var(--linea)}
+.tareas li>span::before{content:counter(tarea);display:inline-grid;place-items:center;width:1.7rem;height:1.7rem;margin-right:.7rem;border-radius:50%;border:1px solid var(--linea);font:600 .8rem var(--cifra)}
+.tareas li[data-hecho]>span::before{content:"✓";background:var(--rojo);border-color:var(--rojo);color:#fff}
+.guia{margin-bottom:2rem}
+.guia pre{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:1rem}
+/* En el celular la barra lateral se compacta y las pestañas bajan de renglón. */
+@media(max-width:55.99rem){
+  .consola{gap:1.2rem}
+  .consola>aside{flex-direction:row;flex-wrap:wrap;align-items:center}
+  .consola aside h2{width:100%;margin:.3rem .6rem 0}
+  .consola aside a{background:#fff;font-size:.9rem}
+  .pestanas{flex-wrap:wrap;overflow:visible}
+}

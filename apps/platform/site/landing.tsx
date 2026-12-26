@@ -70,6 +70,17 @@ const Fader = () => (
   </svg>
 );
 
+const FAQ = [
+  ["Is this real money?", "No. Maria runs on Stellar Testnet, so the USDC you use is test money you can get for free inside the app."],
+  ["How am I charged?", "The payee sets an hourly rate and a maximum duration. You set aside the maximum, you are charged only for the time the clock runs, and the rest goes back to your wallet when the session settles."],
+  ["Do I need a crypto wallet?", "No. You create a passkey smart wallet with your fingerprint or face. If you charge, you can also sign in with Freighter."],
+  ["What happens if I close the tab?", "The clock pauses once your browser stops signing. Open the same link, choose Continue with my passkey, and recover your deposit."],
+  ["Can I use my account on another device?", "Yes, if your passkey is synced there, for example through iCloud Keychain or Google Password Manager. Choose to sign in with your passkey."],
+  ["Does Maria hold my money?", "No. The deposit sits in a payment channel contract on Stellar. That contract is our fork of a one-way channel and has not been audited."],
+  ["What does it cost?", "The fee is shown before you accept a session and comes out of what the payee receives."],
+  ["How do I integrate it?", "Create a project in the developer console, get an API key, create sessions from your server and receive signed webhooks."],
+];
+
 export function Landing() {
   const filled = Math.round((START / 3600) * DOTS);
   return (
@@ -157,7 +168,7 @@ export function Landing() {
               <li data-paso="2">
                 <h3>Instant Settle</h3>
                 <p>Close the session. The unused USDC goes back to your wallet.</p>
-                <p className="tenue">What you see is an example. The live demo does it on Testnet.</p>
+                <p className="tenue">What you see is an example. Sign up to run a real one on Testnet.</p>
               </li>
             </ol>
           </div>
@@ -194,6 +205,16 @@ export function Landing() {
         </div>
       </section>
 
+      <section className="preguntas" id="faq">
+        <div className="ancho">
+          <h2>Questions people ask</h2>
+          <div>
+            {FAQ.map(([question, answer]) => (
+              <details key={question}><summary>{question}</summary><p>{answer}</p></details>
+            ))}
+          </div>
+        </div>
+      </section>
     </Page>
   );
 }

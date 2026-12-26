@@ -176,50 +176,129 @@ function Webhook({ base, url, onChange }: { base: string; url: string | null; on
   );
 }
 
+const TABS = [["overview", "Overview"], ["keys", "API keys"], ["webhooks", "Webhooks"], ["sessions", "Sessions"], ["quickstart", "Quickstart"]] as const;
+type Tab = (typeof TABS)[number][0];
+
+function Sessions({ sessions, empty }: { sessions: SessionView[]; empty: string }) {
+  return (
+    <Table empty={empty} head={["Session", "Status", "Time", "Total", "Transaction"]}
+      rows={sessions.map((s) => [
+        <>
+          {s.name}<br /><span className="nota">{date(s.createdAt)} · </span>
+          {isFinal(s.state) && s.state !== "expired"
+            ? <a href={`/r/${s.id}`}>Receipt</a>
+            : <a href={s.url}>Payer link ↗</a>}
+        </>,
+        STATE[s.state], clock(s.runningMs), `${money(BigInt(s.total))} USDC`,
+        s.tx ? <a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer">{s.tx.slice(0, 8)}…</a> : "—",
+      ])} />
+  );
+}
+
+function Snippet({ title, code }: { title: string; code: string }) {
+  return (
+    <div className="guia">
+      <div className="encabezado"><h3>{title}</h3><CopyButton text={code} label="Copy" /></div>
+      <pre>{code}</pre>
+    </div>
+  );
+}
+
+/** Lo mínimo para integrar, con la dirección de este sitio ya puesta. */
+function Quickstart() {
+  const base = `${location.origin}/api/v1`;
+  return (
+    <section aria-label="Quickstart">
+      <p>Keep the key on your server. It never belongs in a browser or a repository.</p>
+      <Snippet title="1. Set your key" code={`export TIME_METER_KEY="tm_test_..."`} />
+      <Snippet title="2. Create a session" code={`curl ${base}/sessions \\
+  -H "authorization: Bearer $TIME_METER_KEY" \\
+  -d '{"name":"Meeting room","rate":"6","minutes":60,"granularitySec":60}'`} />
+      <p className="nota">The answer includes a <code>url</code>: send it to your customer so they can pay.</p>
+      <Snippet title="3. Read it, pause it, charge it" code={`curl ${base}/sessions/SESSION_ID -H "authorization: Bearer $TIME_METER_KEY"
+curl -X POST ${base}/sessions/SESSION_ID/pause -H "authorization: Bearer $TIME_METER_KEY"
+curl -X POST ${base}/sessions/SESSION_ID/close -H "authorization: Bearer $TIME_METER_KEY"`} />
+      <p><a href="/docs/api/">Full API reference</a> · <a href="/docs/webhooks/">Verify webhook signatures</a> · <a href="/docs/react/">React component</a></p>
+    </section>
+  );
+}
+
 function ProjectScreen({ id }: { id: string }) {
   const base = `/api/projects/${encodeURIComponent(id)}`;
   const project = useLoad(() => api<Project>(base));
   const income = useLoad(() => api<Income>(`${base}/income`), 10_000);
   const sessions = useLoad(() => api<SessionView[]>(`${base}/sessions`), 5000);
+  const keys = useLoad(() => api<Key[]>(`${base}/keys`), 10_000);
+  const [tab, setTab] = useState<Tab>(() => TABS.find(([t]) => t === new URLSearchParams(location.search).get("tab"))?.[0] ?? "overview");
+  const open = (next: Tab) => {
+    setTab(next);
+    history.replaceState(null, "", next === "overview" ? location.pathname : `?tab=${next}`);
+  };
   const p = project.data;
   if (!p) return project.error ? <Failed error={project.error} retry={project.reload} /> : <Loading />;
+  const tasks: [string, boolean, Tab][] = [
+    ["Create an API key", !!keys.data?.some((k) => !k.revoked_at), "keys"],
+    ["Add a webhook URL", !!p.webhookUrl, "webhooks"],
+    ["Create your first session", !!sessions.data?.length, "quickstart"],
+  ];
   return (
     <>
-      <p><a href="/dashboard/">← Projects</a></p>
       <h1>{p.name}</h1>
       <p className="nota">Paid to <span className="link">{p.payee}</span></p>
-      <section className="bloque" aria-label="Income">
-        <h2>Income</h2>
+      <div className="pestanas" role="group" aria-label="Project sections">
+        {TABS.map(([t, label]) => (
+          <button key={t} type="button" aria-pressed={tab === t} onClick={() => open(t)}>{label}</button>
+        ))}
+      </div>
+      {/* Todas quedan montadas: cambiar de pestaña no borra una llave que se muestra una sola vez. */}
+      <div hidden={tab !== "overview"}>
         {income.error && <Failed error={income.error} retry={income.reload} />}
         {income.data && (
-          <dl className="recibo angosto izquierda">
+          <dl className="cifras" aria-label="Income">
             <div><dt>Sessions charged</dt><dd>{income.data.charged}</dd></div>
             <div><dt>Charged</dt><dd>{usdc(income.data.volume)}</dd></div>
             <div><dt>Fee</dt><dd>{usdc(income.data.fees)}</dd></div>
             <div><dt>Received</dt><dd>{usdc(income.data.net)}</dd></div>
           </dl>
         )}
-      </section>
-      <Keys base={base} />
-      <section className="bloque" aria-label="Sessions">
+        <h2>Set up your integration</h2>
+        <ol className="tareas">
+          {tasks.map(([label, done, target]) => (
+            <li key={label} data-hecho={done ? "" : undefined}>
+              <span>{label}{done && <span className="nota"> · done</span>}</span>
+              <button type="button" className="enlace" onClick={() => open(target)}>{done ? "View" : "Set up"}</button>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div hidden={tab !== "keys"}><Keys base={base} /></div>
+      <div hidden={tab !== "webhooks"}><Webhook base={base} url={p.webhookUrl ?? null} onChange={project.reload} /></div>
+      <section hidden={tab !== "sessions"} aria-label="Sessions">
         <h2>Sessions</h2>
         <p className="nota">"Payer link" is the page your customer opens to pay. You manage these sessions with the API.</p>
         {sessions.error && <Failed error={sessions.error} retry={sessions.reload} />}
-        {sessions.data && <Table empty="No sessions yet. Create the first one with the API."
-          head={["Session", "Status", "Time", "Total", "Transaction"]}
-          rows={sessions.data.map((s) => [
-            <>
-              {s.name}<br /><span className="nota">{date(s.createdAt)} · </span>
-              {isFinal(s.state) && s.state !== "expired"
-                ? <a href={`/r/${s.id}`}>Receipt</a>
-                : <a href={s.url}>Payer link ↗</a>}
-            </>,
-            STATE[s.state], clock(s.runningMs), `${money(BigInt(s.total))} USDC`,
-            s.tx ? <a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer">{s.tx.slice(0, 8)}…</a> : "—",
-          ])} />}
+        {sessions.data && <Sessions sessions={sessions.data} empty="No sessions yet. Create the first one from Quickstart." />}
       </section>
-      <Webhook base={base} url={p.webhookUrl ?? null} onChange={project.reload} />
+      <div hidden={tab !== "quickstart"}><Quickstart /></div>
     </>
+  );
+}
+
+function Sidebar({ current, admin }: { current?: string; admin: boolean }) {
+  const { data } = useLoad(() => api<Project[]>("/api/projects"));
+  const path = location.pathname.replace(/\/+$/, "");
+  const at = (here: boolean) => (here ? "page" as const : undefined);
+  return (
+    <aside aria-label="Developer console">
+      <h2>Projects</h2>
+      {data?.map((p) => <a key={p.id} href={`/dashboard/p/${p.id}`} aria-current={at(p.id === current)}>{p.name}</a>)}
+      <a href="/dashboard/" aria-current={at(path === "/dashboard")}>All projects and new</a>
+      <h2>Resources</h2>
+      <a href="/docs/api/">API reference</a>
+      <a href="/docs/webhooks/">Webhooks guide</a>
+      <a href="https://github.com/mlo-aa/time-meter">GitHub repo</a>
+      {admin && <a href="/dashboard/admin" aria-current={at(path === "/dashboard/admin")}>Admin</a>}
+    </aside>
   );
 }
 
@@ -264,19 +343,22 @@ function Dashboard({ address, admin }: { address: string; admin: boolean }) {
   return (
     <>
       <nav className="cuenta" aria-label="Your account">
-        <a href="/dashboard/">Projects</a>
-        {admin && <a href="/dashboard/admin">Admin</a>}
-        <a href="/docs/api/">API</a>
+        <strong>Developer console</strong>
         <WalletChip address={address} funds={funds} />
         <button type="button" onClick={async () => {
           await fetch("/api/auth/logout", { method: "POST" }).catch((e) => console.warn(reason(e)));
           location.assign("/app/entrar/?volver=/dashboard/");
         }}>Sign out</button>
       </nav>
-      {id ? <ProjectScreen id={id} />
-        : path === "/dashboard/admin" ? <Admin />
-          : path === "/dashboard" ? <Projects address={address} />
-            : <Empty title="This page does not exist"><a href="/dashboard/">Go to your projects</a></Empty>}
+      <div className="consola">
+        <Sidebar current={id} admin={admin} />
+        <div>
+          {id ? <ProjectScreen id={id} />
+            : path === "/dashboard/admin" ? <Admin />
+              : path === "/dashboard" ? <Projects address={address} />
+                : <Empty title="This page does not exist"><a href="/dashboard/">Go to your projects</a></Empty>}
+        </div>
+      </div>
     </>
   );
 }

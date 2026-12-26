@@ -11,6 +11,14 @@ export const Brand = ({ name = "maria" }) => (
   <a className="marca" href="/"><img src="/maria-isotype-32.svg" alt="" width="32" height="32" />{name}</a>
 );
 
+const LANDING_NAV = [["#how", "How it works"], ["#developers", "Developers"], ["#use-cases", "Use cases"], ["#faq", "FAQ"]];
+const APP_NAV = [["/app/", "Charge"], ["/dashboard/", "Developers"], ["/docs/", "Docs"], ["/#faq", "FAQ"]];
+const FOOTER: [string, string[][]][] = [
+  ["Product", [["/app/", "Open the app"], ["/#how", "How it works"], ["/#faq", "FAQ"]]],
+  ["Developers", [["/docs/", "Documentation"], ["/docs/api/", "REST API"], ["/dashboard/", "Developer console"], [REPO, "GitHub repo"]]],
+  ["Platform", [["/dashboard/admin", "Admin"], [PROOF, "Stellar Expert (Testnet)"]]],
+];
+
 export function Page(p: { title: string; description: string; path: string; script?: string; landing?: boolean; children: ReactNode }) {
   return (
     <html lang="en">
@@ -40,37 +48,30 @@ export function Page(p: { title: string; description: string; path: string; scri
         <a className="salto" href="#contenido">Skip to content</a>
         {!p.landing && <div className="testnet">Test version: it uses Stellar Testnet test money. Not real money.</div>}
         <header className="sitio">
-          <div className="ancho">
-            <Brand name="maria protocol" />
-            <nav aria-label="Main">
-              {p.landing ? (
-                <>
-                  <a href="#how">How it works</a>
-                  <a href="#developers">Developers</a>
-                  <a href="#use-cases">Use cases</a>
-                </>
-              ) : (
-                <>
-                  <a href="/app/">Charge</a>
-                  <a href="/dashboard/">Dashboard</a>
-                  <a href="/docs/">Docs</a>
-                </>
-              )}
-              <a href={REPO}>GitHub</a>
+          <div className="ancho barra">
+            <span className="globo logo"><Brand name="maria protocol" /></span>
+            <nav className="globo enlaces" aria-label="Main">
+              {(p.landing ? LANDING_NAV : APP_NAV).map(([href, label]) => (
+                <a key={href} href={href} aria-current={href !== "/" && p.path.startsWith(href) ? "page" : undefined}>{label}</a>
+              ))}
             </nav>
-            <a className="pildora" href="/app/"><span className="largo">Sign up / </span>Log in</a>
+            <a className="globo accion" href="/app/"><span><span className="largo">Sign up / </span>Log in</span></a>
           </div>
         </header>
         <main id="contenido">{p.children}</main>
         <footer>
-          <div className="ancho">
-            <Brand />
-            <nav aria-label="Footer">
-              <a className="rojo" href={PROOF}>Stellar Expert Testnet ↗</a>
-              <a href={REPO}>github.com/mlo-aa/time-meter ↗</a>
-              <a href="/app/">Open the app</a>
-              <a href={`${REPO}/blob/main/LICENSE`}>MIT License</a>
-            </nav>
+          <div className="ancho pie">
+            <div className="pie-marca">
+              <Brand name="maria protocol" />
+              <p>Pay by the minute in USDC on Stellar. Testnet only: no real money.</p>
+            </div>
+            {FOOTER.map(([title, links]) => (
+              <nav key={title} aria-label={title}>
+                <h2>{title}</h2>
+                {links.map(([href, label]) => <a key={label} href={href}>{label}</a>)}
+              </nav>
+            ))}
+            <p className="firma">Built by <a href="https://nirostudio.vercel.app/" target="_blank" rel="noopener">Niro Studio</a></p>
           </div>
         </footer>
         {p.script && <script type="module" src={p.script} />}

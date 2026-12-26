@@ -169,8 +169,11 @@ try {
   await payee.go("/app/entrar/?volver=/dashboard/");
   await payee.sees("Sign in to the dashboard");
   await payee.go("/app/");
-  await payee.sees("Sign in to charge");
+  await payee.sees("Welcome back!");
   await payee.shot("app-entrar");
+  await payee.click("Sign up");
+  await payee.sees("Create your account");
+  await payee.shot("app-registro");
   await payee.click("Create my account");
   await payee.sees("Create your first session");
   await payee.shot("app-vacio");
@@ -319,11 +322,11 @@ try {
   await payee.sees("Finished");
   await payee.shot("app-inicio");
   await payee.click("Sign out").catch(() => payee.run(`document.querySelector(".cuenta button").click()`));
-  await payee.sees("Sign in to charge", 20);
+  await payee.sees("Welcome back!", 20);
   // Como Safari en iOS cuando no abre la passkey sin un toque directo: falla la primera vez.
   await payee.run(`(()=>{const real=navigator.credentials.get.bind(navigator.credentials);let first=true;
     navigator.credentials.get=(o)=>{if(first){first=false;return Promise.reject(new DOMException("blocked","NotAllowedError"))}return real(o)}})()`);
-  await payee.click("I have an account");
+  await payee.click("Sign in with passkey");
   await payee.sees("Finish signing in");
   await payee.shot("app-entrar-segundo-toque");
   await payee.click("Finish signing in");
@@ -338,16 +341,16 @@ try {
 
   const bare = await person("sin-passkey", other);
   await bare.go("/app/");
-  await bare.click("I have an account");
+  await bare.click("Sign in with passkey");
   await bare.sees("No passkey was chosen", 60);
   step("dispositivo nuevo sin la passkey: no entra");
 
   const fresh = await person("cobrador-nuevo", other);
   await fresh.receive(mine);
   await fresh.go("/app/");
-  await fresh.sees("Sign in to charge");
+  await fresh.sees("Welcome back!");
   assert.equal(await fresh.run("localStorage.length"), 0);
-  await fresh.click("I have an account");
+  await fresh.click("Sign in with passkey");
   await fresh.sees("Tutoría de cálculo", 90);
   await fresh.shot("app-otro-dispositivo");
   step("cobrador en un perfil limpio: entra y ve sus cobros");
@@ -376,7 +379,7 @@ try {
       ...record, birthConstructorArgsHash: "00".repeat(32), isPrimary: true }))},{headers:{"content-type":"application/json"}}))
     :real(u,o)}` });
   await thief.go("/app/");
-  await thief.click("I have an account");
+  await thief.click("Sign in with passkey");
   await thief.sees("We could not verify", 90);
   assert.equal(await thief.run("localStorage.length"), 0);
   step("con el registro de otra cuenta no entra, ni aunque el servidor lo marque como aprobado");
@@ -431,18 +434,25 @@ try {
   await dev.sees("You have no projects yet", 30);
   await dev.shot("panel-vacio");
   await dev.run(`(()=>{const f=document.querySelector("form");f.name.value="Coworking";f.requestSubmit()})()`);
-  await dev.sees("API keys", 30);
-  await dev.sees("No keys");
+  await dev.sees("Set up your integration", 30);
+  await dev.shot("panel-resumen");
+  await dev.click("Webhooks");
   await dev.shot("panel-proyecto-vacio");
   await dev.run(`(()=>{const f=document.querySelector('[aria-label="Webhook"] form');
     f.url.value=${JSON.stringify(hookUrl)};f.requestSubmit()})()`);
   await dev.sees("Signing secret");
   const secret = await dev.run(`document.querySelector('[aria-label="Webhook"] .secreto').textContent`) as string;
+  await dev.click("API keys");
+  await dev.sees("No keys");
   await dev.click("Create key");
   await dev.sees("Your new key");
   const key = await dev.run(`document.querySelector('[aria-label="API keys"] .secreto').textContent`) as string;
   assert.match(secret, /^whsec_/);
   assert.match(key, /^tm_test_/);
+  await dev.shot("panel-llaves");
+  await dev.click("Quickstart");
+  await dev.sees("Create a session");
+  await dev.shot("panel-guia");
   step("panel: entrada desde /dashboard, proyecto, webhook y llave");
 
   const v1 = async (path: string, body?: object) => {
@@ -476,11 +486,15 @@ try {
   const types = [...new Set(hooks.map((h) => JSON.parse(h.body).type))];
   step(`webhooks: ${hooks.length} envíos firmados, el que falló se reintentó · ${types.join(", ")}`);
 
+  await dev.click("Sessions");
   await dev.sees("Sala por API", 20);
-  await dev.sees("Delivered (200)", 20);
   await dev.sees("Charged", 20);
-  await dev.sees("0.975 USDC", 20);
   await dev.shot("panel-proyecto");
+  await dev.click("Webhooks");
+  await dev.sees("Delivered (200)", 20);
+  await dev.click("Overview");
+  await dev.sees("0.975 USDC", 20);
+  await dev.click("API keys");
   await dev.run("window.confirm=()=>true");
   await dev.click("Revoke");
   await dev.sees("Revoked", 20);

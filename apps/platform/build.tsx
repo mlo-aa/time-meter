@@ -45,7 +45,7 @@ writeFileSync(`${out}/search.json`, JSON.stringify(DOCS.map((d) => ({
 }))));
 
 cpSync(`${root}brand/site.css`, `${out}/site.css`);
-for (const file of ["maria-isotype-16.svg", "maria-isotype-32.svg", "maria-isotype.svg", "v5-hero-dome-red.png", "og.png"]) {
+for (const file of ["maria-isotype-16.svg", "maria-isotype-32.svg", "maria-isotype.svg", "v5-hero-dome-red.png", "og.png", "reloj-rojo.png"]) {
   cpSync(`${root}brand/${file}`, `${out}/${file}`);
 }
 // Tipografías con licencia OFL, servidas desde nuestro dominio junto con su licencia.
