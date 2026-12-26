@@ -311,7 +311,7 @@ export function verify(secret, header, rawBody) {
       ]} />
       <h2>Security notes</h2>
       <ul>
-        <li>The server is a single process: the clock and locks live in it.</li>
+        <li>The hosted platform runs as a single instance; scaling to several instances is on the roadmap.</li>
         <li>If the payee loses their storage, they lose what they had not collected.</li>
         <li>If the payer asks for a refund and the server is down for the whole window, they can recover everything.</li>
         <li>The temporary key lives in <code>sessionStorage</code>; if stolen, it can only pay that payee, up to the deposit.</li>

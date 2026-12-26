@@ -150,7 +150,7 @@ ${agentSource.trim()}
 
 ## Deployment notes
 
-- Single server process: the clock and locks live in it.
+- The hosted platform runs as a single instance; scaling to several instances is on the roadmap.
 - The contract does not extend its own TTL; a channel abandoned for long may need to be restored.
 - The temporary signing key lives in sessionStorage; after closing the tab the payer recovers the
   deposit with their passkey.
