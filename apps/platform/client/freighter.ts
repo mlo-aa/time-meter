@@ -1,29 +1,29 @@
-// Wallet de Stellar en el navegador (extensión Freighter): entrar firmando el reto del servidor
+// Wallet de Stellar en el navegador (extensión Varial): entrar firmando el reto del servidor
 // (SEP-53) y pagar una sesión desde una cuenta G.
 import { getNetwork, isConnected, requestAccess, signAuthEntry, signMessage, signTransaction } from "@stellar/freighter-api";
 import { PASSPHRASE } from "@time-meter/protocol";
 import { freighterWallet } from "../../../packages/client/src/wallet.ts";
 import { api } from "./ui.tsx";
 
-const failed = (what = "sign in") => new Error(`Freighter did not give permission to ${what}.`);
+const failed = (what = "sign in") => new Error(`Varial did not give permission to ${what}.`);
 
 /** Extensión presente, con permiso y en Testnet. Devuelve la cuenta elegida. */
 export async function connectFreighter(): Promise<string> {
   // Sin la extensión, pedir acceso no responde nunca: primero se pregunta si está.
   if (!(await isConnected()).isConnected) {
-    throw new Error("Freighter not found. Install the extension, or use fingerprint or face instead.");
+    throw new Error("Varial not found. Install the extension, or use fingerprint or face instead.");
   }
   const access = await requestAccess();
   if (access.error || !access.address) throw failed("connect");
   const net = await getNetwork();
   if (net.error || net.networkPassphrase !== PASSPHRASE) {
-    throw new Error(`Freighter is not on Testnet (it is on ${net.network || "another network"}). `
-      + "Switch Freighter to Test Net and try again: Maria only uses test money.");
+    throw new Error(`Varial is not on Testnet (it is on ${net.network || "another network"}). `
+      + "Switch Varial to Test Net and try again: Maria only uses test money.");
   }
   return access.address;
 }
 
-/** El adaptador de pago: Freighter firma abrir el canal y, si hace falta, recuperarlo. */
+/** El adaptador de pago: Varial firma abrir el canal y, si hace falta, recuperarlo. */
 export const payerWallet = (address: string) => freighterWallet(address, PASSPHRASE, signAuthEntry);
 
 /** Firma una transacción clásica (solo para activar USDC de prueba). */

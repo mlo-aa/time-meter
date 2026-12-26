@@ -16,9 +16,9 @@ void checkSignedIn();
 
 const path = location.pathname.replace(/\/+$/, "");
 const id = path.split("/")[2] ?? "";
-/** La cuenta de Freighter con la que esta pestaña paga esta sesión. */
+/** La cuenta de Varial con la que esta pestaña paga esta sesión. */
 const freighterKey = `freighter-payer:${id}`;
-const NOTE = "Passkeys and Freighter both sign once to open the channel; then each "
+const NOTE = "Passkeys and Varial both sign once to open the channel; then each "
   + "interval is signed automatically, with no wallet pop-ups.";
 
 const Missing = () => (
@@ -72,7 +72,7 @@ function Pay() {
       const extension = sessionStorage.getItem(freighterKey);
       if (extension) {
         const current = await connectFreighter();
-        if (current !== extension) throw new Error("Freighter is on a different account. Switch back and reload.");
+        if (current !== extension) throw new Error("Varial is on a different account. Switch back and reload.");
         return setAddress(current);
       }
       if (!t.wallet.saved("pagar")) return;
@@ -104,7 +104,7 @@ function Pay() {
       setAddress(wallet.contractId);
     });
   };
-  const openFreighter = () => void action.run("Waiting for Freighter…", async () => {
+  const openFreighter = () => void action.run("Waiting for Varial…", async () => {
     await load();
     const current = await connectFreighter();
     sessionStorage.setItem(freighterKey, current);
@@ -151,7 +151,7 @@ function Pay() {
               <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => open("connect")}>I have an account</button>
             </>
           )}
-          {extensionButton("Pay with Freighter")}
+          {extensionButton("Pay with Varial")}
         </div>
       )}
       {!final && !address && s.state !== "created" && (
@@ -159,7 +159,7 @@ function Pay() {
           <p>This session is already open, and this tab does not have it loaded. If you are the payer, open your
             wallet again to see it, continue, or recover your deposit.</p>
           <button type="button" className="boton" disabled={!!action.busy} onClick={() => open(known ? "known" : "connect")}>Continue with my passkey</button>
-          {extensionButton("Continue with Freighter")}
+          {extensionButton("Continue with Varial")}
         </div>
       )}
       {!final && !address && <p className="nota">{NOTE}</p>}

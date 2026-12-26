@@ -121,7 +121,7 @@ No hay ninguno: solo `console.error`. Mínimo, con alerta a una persona:
 
 ## 8. Lo que no está probado ni en Testnet
 
-Teléfono y huella reales, Safari y Firefox, la extensión Freighter real, webhooks
+Teléfono y huella reales, Safari y Firefox, la extensión Varial real, webhooks
 a un servidor en internet, carga con muchas sesiones a la vez, lector de pantalla y contraste.
 
 ## Orden propuesto

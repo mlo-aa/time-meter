@@ -65,7 +65,7 @@ export function createAuth(db: Db, config: Config, passkeys: WalletPasskeys) {
 
   return {
     challenge,
-    /** Firma SEP-53 (lo que hace `signMessage` de Freighter), en base64. */
+    /** Firma SEP-53 (lo que hace `signMessage` de Varial), en base64. */
     async wallet(body: { challengeId?: unknown; signature?: unknown }) {
       const { address, value } = await take(body.challengeId);
       if (!StrKey.isValidEd25519PublicKey(address)) throw rejected();

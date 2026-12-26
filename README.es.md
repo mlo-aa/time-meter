@@ -45,7 +45,7 @@ no paga más de lo que firmó. Los mensajes, estados y redondeo están en [SPEC.
 
 `npm run site` levanta en `http://localhost:4173` la portada, los docs y:
 
-- `/app`: quien cobra entra con passkey o con Freighter, crea sesiones, comparte link y QR, pausa, corta, y ve el
+- `/app`: quien cobra entra con passkey o con Varial, crea sesiones, comparte link y QR, pausa, corta, y ve el
   historial con CSV.
 - `/s/:id`: quien paga ve tarifa, máximo y comisión antes de aceptar; taxímetro y recuperación.
 - `/r/:id`: recibo compartible.
@@ -69,7 +69,7 @@ registro tiene que entrar una vez desde su dispositivo original; una sesión en 
 desde otro dispositivo (su llave vive en la pestaña); las passkeys quedan atadas al dominio; probado
 con passkey virtual, no con huella.
 
-**Con Freighter** se puede cobrar y pagar. Para cobrar, la cuenta `G…` tiene que tener USDC activado;
+**Con Varial** se puede cobrar y pagar. Para cobrar, la cuenta `G…` tiene que tener USDC activado;
 a quien paga, "Get test USDC" le crea la cuenta y la trustline. Quien paga firma una vez para abrir el
 canal. Probado en Testnet con una extensión simulada que firma con una llave real, no con la real. `@stellar/freighter-api` está marcada
 como obsoleta en npm, y `package.json` le fija `semver` 7.8.6 por la alerta GHSA-rfgr-cjwv-66j6.

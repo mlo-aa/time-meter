@@ -49,7 +49,7 @@ Two ways, depending on who runs the server.
 No Stellar code and no keys on your side.
 
 1. Open the [dashboard](https://maria-protocol.up.railway.app/dashboard/), sign in with a
-   passkey or Freighter, create a project and an API key.
+   passkey or Varial, create a project and an API key.
 2. Create a session from your server:
 
 ```bash
@@ -58,7 +58,7 @@ curl https://maria-protocol.up.railway.app/api/v1/sessions \
   -d '{"name":"Room 2","rate":"20.00","minutes":60,"granularitySec":60}'
 ```
 
-3. Send the returned `url` to the payer. That page handles the passkey or Freighter, the deposit and the clock.
+3. Send the returned `url` to the payer. That page handles the passkey or Varial, the deposit and the clock.
 4. Set a webhook URL in the project to get signed events (`session.funded`, `session.running`,
    `session.settled`, …). Verify the `Time-Meter-Signature` header over the raw body:
 
@@ -156,7 +156,7 @@ deployments.
 
 `npm run site` serves the landing page, docs and:
 
-- `/app`: the payee signs in with a passkey or Freighter, creates sessions, shares a link and QR
+- `/app`: the payee signs in with a passkey or Varial, creates sessions, shares a link and QR
   code, pauses, cuts off and sees the history with CSV export.
 - `/s/:id`: the payer sees rate, maximum and fee before accepting; live meter and deposit recovery.
 - `/r/:id`: shareable receipt.
@@ -181,7 +181,7 @@ deployments.
 phone via the browser's QR code. Without the passkey the account cannot be recovered, a running
 session cannot be continued on another device, and passkeys are tied to the domain.
 
-**Freighter** works on both sides. A payee needs a `G…` account with a USDC trustline; a payer's "Get
+**Varial** works on both sides. A payee needs a `G…` account with a USDC trustline; a payer's "Get
 test USDC" creates the account and adds the trustline. A payer signs once to open the channel. Tested
 on Testnet with a simulated extension that signs with a real key, not with the real extension.
 

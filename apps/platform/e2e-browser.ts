@@ -22,7 +22,7 @@ const shots = join(root, "docs/capturas");
 const temp = mkdtempSync(join(tmpdir(), "tm-e2e-"));
 
 const feeAccount = await newAccount();
-// La cuenta G de Freighter; también es la administradora.
+// La cuenta G de Varial; también es la administradora.
 const gKey = await newAccount();
 
 /** El servidor del integrador: falla el primer aviso para probar el reintento. */
@@ -120,13 +120,13 @@ try {
           throw new Error(`${error.message}\n--- pantalla ---\n${(await text()).slice(0, 1500)}`);
         });
     const signatures: string[] = [];
-    /** Una extensión Freighter de mentira: el mismo protocolo de mensajes, firmando con una llave real. */
+    /** Una extensión Varial de mentira: el mismo protocolo de mensajes, firmando con una llave real. */
     async function freighter(key: Keypair) {
       bindings.set(sessionId, (payload) => {
         const { id, type, blob, entryXdr, transactionXdr } = JSON.parse(payload);
         let answer: object;
         if (type === "SUBMIT_AUTH_ENTRY") {
-          // Freighter firma el hash de la preimagen que recibe.
+          // Varial firma el hash de la preimagen que recibe.
           answer = { signedAuthEntry: Buffer.from(key.sign(hash(Buffer.from(entryXdr, "base64")))).toString("base64") };
         } else if (type === "SUBMIT_TRANSACTION") {
           const tx = TransactionBuilder.fromXDR(transactionXdr, PASSPHRASE);
@@ -413,18 +413,18 @@ try {
   assert.equal(await thief.run("localStorage.length"), 0);
   step("con el registro de otra cuenta no entra, ni aunque el servidor lo marque como aprobado");
 
-  // Freighter: primero sin la extensión, después con una cuenta que no puede recibir USDC.
+  // Varial: primero sin la extensión, después con una cuenta que no puede recibir USDC.
   const none = await person("sin-freighter");
   await none.go("/app/");
-  await none.click("Sign in with Freighter");
-  await none.sees("Freighter not found", 20);
+  await none.click("Sign in with Varial");
+  await none.sees("Varial not found", 20);
 
   const bareKey = Keypair.random();
   assert.ok((await fetch(`https://friendbot.stellar.org/?addr=${bareKey.publicKey()}`)).ok);
   const untrusted = await person("freighter-sin-usdc");
   await untrusted.freighter(bareKey);
   await untrusted.go("/app/");
-  await untrusted.click("Sign in with Freighter");
+  await untrusted.click("Sign in with Varial");
   await untrusted.sees("Create your first session", 30);
   await untrusted.go("/app/nueva");
   await untrusted.sees("New session");
@@ -433,13 +433,13 @@ try {
   await untrusted.click("Create link");
   await untrusted.sees("can receive USDC", 30);
   await untrusted.shot("app-nueva-error");
-  step("Freighter: sin extensión avisa; una cuenta sin USDC activado no puede crear sesiones");
+  step("Varial: sin extensión avisa; una cuenta sin USDC activado no puede crear sesiones");
 
   const gPayee = await person("cobrador-freighter");
   await gPayee.freighter(gKey);
   await gPayee.go("/app/");
   await gPayee.shot("app-entrar-freighter");
-  await gPayee.click("Sign in with Freighter");
+  await gPayee.click("Sign in with Varial");
   await gPayee.sees("Create your first session", 30);
   const sixth = await newSession("Clase de inglés", gPayee);
   await deposit(sixth);
@@ -452,15 +452,15 @@ try {
   const paid = await (await fetch(`${BASE}/api/public/sessions/${sixth}`)).json();
   assert.equal(paid.payee, gKey.publicKey());
   assert.equal(await units(gKey.publicKey()), BigInt(paid.net));
-  step(`cobrador con Freighter: cobró ${paid.net} en su cuenta G · tx ${paid.tx}`);
+  step(`cobrador con Varial: cobró ${paid.net} en su cuenta G · tx ${paid.tx}`);
 
-  // Quien paga con Freighter: cuenta G nueva, sin XLM ni trustline; la prepara el botón de saldo.
+  // Quien paga con Varial: cuenta G nueva, sin XLM ni trustline; la prepara el botón de saldo.
   const payerKey = Keypair.random();
   const gPayer = await person("pagador-freighter");
   await gPayer.freighter(payerKey);
   const seventh = await newSession("Clase de guitarra", gPayee);
   await gPayer.go(`/s/${seventh}`);
-  await gPayer.click("Pay with Freighter");
+  await gPayer.click("Pay with Varial");
   await gPayer.sees("are needed", 60);
   await gPayer.shot("pagar-freighter");
   await gPayer.click("Get test USDC");
@@ -481,11 +481,11 @@ try {
   assert.ok(BigInt(g.total) > 0n);
   assert.equal(await units(payerKey.publicKey()), funded - BigInt(g.total));
   assert.equal(await units(gKey.publicKey()), before + BigInt(g.net));
-  step(`pagador con Freighter (G): 1 firma, cobrado ${g.total}, devuelto ${g.returned} · tx ${g.tx}`);
+  step(`pagador con Varial (G): 1 firma, cobrado ${g.total}, devuelto ${g.returned} · tx ${g.tx}`);
 
   const eighth = await newSession("Sala de ensayo", gPayee);
   await gPayer.go(`/s/${eighth}`);
-  await gPayer.click("Pay with Freighter");
+  await gPayer.click("Pay with Varial");
   // Le quedan 10 de la sesión anterior: hay que recargar.
   await gPayer.sees("are needed", 90);
   await gPayer.click("Get test USDC");
@@ -495,19 +495,19 @@ try {
   await gPayer.sees("Recover my deposit", 90);
   await gPayer.run("sessionStorage.clear()");
   await gPayer.go(`/s/${eighth}`);
-  await gPayer.click("Continue with Freighter");
+  await gPayer.click("Continue with Varial");
   await gPayer.sees("Recover my deposit", 90);
   await gPayer.click("Recover my deposit");
   await gPayer.sees("Refunded", 90);
   assert.equal(await units(payerKey.publicKey()), held);
-  step("pagador con Freighter: “Recover” devolvió el depósito completo a la cuenta G");
+  step("pagador con Varial: “Recover” devolvió el depósito completo a la cuenta G");
 
   // Integrador: entra al panel, crea proyecto, webhook y llave, y cobra una sesión por la API.
   const dev = await person("integrador");
   await dev.freighter(gKey);
   await dev.go("/dashboard/");
   await dev.sees("Sign in to the dashboard", 20);
-  await dev.click("Sign in with Freighter");
+  await dev.click("Sign in with Varial");
   await dev.sees("You have no projects yet", 30);
   await dev.shot("panel-vacio");
   await dev.run(`(()=>{const f=document.querySelector("form");f.name.value="Coworking";f.requestSubmit()})()`);

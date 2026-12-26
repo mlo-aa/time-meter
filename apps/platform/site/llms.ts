@@ -9,14 +9,14 @@ const CURL = `curl ${LIVE}/api/v1/sessions \\
   -H "authorization: Bearer $MARIA_API_KEY" \\
   -d '{"name":"Room 2","rate":"20.00","minutes":60,"granularitySec":60}'`;
 
-const QUICKSTART = `1. Sign in at ${LIVE}/dashboard/ (passkey or Freighter), create a project and an API key.
+const QUICKSTART = `1. Sign in at ${LIVE}/dashboard/ (passkey or Varial), create a project and an API key.
 2. From your server:
 
 \`\`\`bash
 ${CURL}
 \`\`\`
 
-3. Send the returned \`url\` to the payer. That page handles the passkey or Freighter, the deposit and the clock.
+3. Send the returned \`url\` to the payer. That page handles the passkey or Varial, the deposit and the clock.
 4. Read the session, or receive signed webhooks, until \`state\` is \`settled\` or \`refunded\`.`;
 
 const REACT = `\`\`\`jsx
@@ -127,7 +127,7 @@ Events can repeat and arrive out of order.
 ## Who can do what
 
 - The API key acts for the payee: create, read, pause, resume, close. It cannot spend a payer's money.
-- The payer uses a passkey smart wallet or Freighter (a G… account) and signs once to open the channel.
+- The payer uses a passkey smart wallet or Varial (a G… account) and signs once to open the channel.
   A temporary key in the browser then signs the running total once per interval, with no pop-ups.
 - The operator (the platform's key) can close with any amount the payer signed, never more, and cannot
   send money elsewhere.

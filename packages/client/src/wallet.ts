@@ -38,7 +38,7 @@ export type FreighterSign = (
 ) => Promise<{ signedAuthEntry: unknown; signerAddress?: string; error?: unknown }>;
 
 /**
- * Adaptador para una cuenta G con Freighter. La extensión firma el hash de la preimagen de cada
+ * Adaptador para una cuenta G con Varial. La extensión firma el hash de la preimagen de cada
  * autorización (abrir el canal o recuperarlo); los intervalos los firma la llave de sesión.
  * Se le pasa `signAuthEntry` de `@stellar/freighter-api`, así este paquete no depende de ella.
  */
@@ -47,9 +47,9 @@ export function freighterWallet(address: string, networkPassphrase: string, sign
     address,
     signAuthEntry: (entry, { expiration }) => authorizeEntry(entry, async (preimage) => {
       const signed = await sign(preimage.toXdr("base64"), { networkPassphrase, address });
-      if (signed.error || !signed.signedAuthEntry) throw new Error("Freighter did not sign the authorization.");
+      if (signed.error || !signed.signedAuthEntry) throw new Error("Varial did not sign the authorization.");
       if (signed.signerAddress && signed.signerAddress !== address) {
-        throw new Error("Freighter is on a different account. Switch back to the one you connected.");
+        throw new Error("Varial is on a different account. Switch back to the one you connected.");
       }
       // Las versiones viejas de la extensión devuelven los bytes en vez de base64.
       const value = signed.signedAuthEntry as string | { data?: number[] } | Uint8Array;

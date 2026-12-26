@@ -47,7 +47,7 @@ const PAGES: Doc[] = [
       <h2>1. Charge</h2>
       <p><a href="/app/">Sign up</a> with your fingerprint or face. Choose <b>New session</b>, set a name, an hourly rate and a maximum duration, pick the 10-second interval and press <b>Create link</b>.</p>
       <h2>2. Pay</h2>
-      <p>Open the link in a private window. Press <b>Pay with fingerprint or face</b> (or <b>Pay with Freighter</b>), then <b>Get test USDC</b>, <b>Deposit</b> and <b>Start</b>.</p>
+      <p>Open the link in a private window. Press <b>Pay with fingerprint or face</b> (or <b>Pay with Varial</b>), then <b>Get test USDC</b>, <b>Deposit</b> and <b>Start</b>.</p>
       <h2>3. Settle</h2>
       <p>Press <b>End &amp; settle</b>. The receipt shows what was charged, the fee, what went back and the transaction.</p>
       <h2>Or from your server</h2>
@@ -96,7 +96,7 @@ const PAGES: Doc[] = [
     body: <>
       <h2>Scoring criteria</h2>
       <Table head={["Criterion", "Points", "Evidence"]} rows={[
-        ["Working product", "30", "Passkey or Freighter payer, live meter, settlement, recovery and receipt, on Testnet"],
+        ["Working product", "30", "Passkey or Varial payer, live meter, settlement, recovery and receipt, on Testnet"],
         ["Innovation", "25", "A time layer on payment channels, a contract with operator and fee, agent tools"],
         ["Market fit", "25", "REST API, webhooks, React component and MCP server for metered work; no production users yet"],
         ["Code quality", "20", "Typed end to end, small dependency set, tests and documented limits"],

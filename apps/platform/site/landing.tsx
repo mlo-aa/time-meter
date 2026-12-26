@@ -100,7 +100,7 @@ const FAQ = [
   ["Why is it called Maria?", "In Costa Rica, a red taxi's meter is called \"la maría\". It starts when the ride begins, charges only for the real trip, and stops the moment you get out. Maria Protocol brings that same honest, transparent meter to internet time, using USDC on Stellar."],
   ["Is this real money?", "No. Maria runs on Stellar Testnet, so the USDC you use is test money you can get for free inside the app."],
   ["How am I charged?", "The payee sets an hourly rate and a maximum duration. You set aside the maximum, you are charged only for the time the clock runs, and the rest goes back to your wallet when the session settles."],
-  ["Do I need a crypto wallet?", "No. You can create a passkey smart wallet with your fingerprint or face. If you already use Freighter, you can pay and charge with it."],
+  ["Do I need a crypto wallet?", "No. You can create a passkey smart wallet with your fingerprint or face. If you already use Varial, you can pay and charge with it."],
   ["What happens if I close the tab?", "The clock pauses once your browser stops signing. Open the same link, choose Continue with my passkey, and recover your deposit."],
   ["Can I use my account on another device?", "Yes, if your passkey is synced there, for example through iCloud Keychain or Google Password Manager. Choose to sign in with your passkey."],
   ["Does Maria hold my money?", "No. The deposit sits in a payment channel contract on Stellar. That contract is our fork of a one-way channel and has not been audited."],

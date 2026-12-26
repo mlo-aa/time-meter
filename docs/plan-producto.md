@@ -43,7 +43,7 @@ Integrador        ─ API key   ─▶  API v1
 | Llave | La guarda | Firma | Si la roban |
 |---|---|---|---|
 | Passkey (cobrador o pagador) | El dispositivo de la persona | Acceso, depósito, recuperación, cierre manual | La cuenta de esa persona |
-| Wallet Stellar (Freighter u otra) | La extensión de la persona | Lo mismo que la passkey | La cuenta de esa persona |
+| Wallet Stellar (Varial u otra) | La extensión de la persona | Lo mismo que la passkey | La cuenta de esa persona |
 | Llave de sesión ed25519 | `sessionStorage` del pagador | Latidos y controles | Pagos a ese cobrador, hasta el depósito |
 | Operador | Servidor, cifrada | `operator_close` / `operator_settle` | Cierres por menos de lo firmado. No desvía plata |
 | Patrocinador | Servidor, cifrada, solo XLM | Comisiones de red | El XLM de esa cuenta |
@@ -136,7 +136,7 @@ Se puede cortar al final de cualquier fase y queda algo presentable.
 
 - Descargar paquetes (con `--ignore-scripts`): `pg` (MIT), `@electric-sql/pglite` (Apache-2.0,
   Postgres para desarrollo sin instalar nada en el sistema), `@simplewebauthn/server` (MIT),
-  `@creit.tech/stellar-wallets-kit` (MIT, incluye Freighter), `qrcode` (MIT), `marked` (MIT), las
+  `@creit.tech/stellar-wallets-kit` (MIT, incluye Varial), `qrcode` (MIT), `marked` (MIT), las
   dos tipografías elegidas (OFL). Sus dependencias las reviso al instalar.
 - Instalar Rust y `stellar-cli` dentro de `.tools/` para compilar el contrato.
 - Subir el WASM nuevo a Testnet, hacer push, desplegar y crear el Postgres en el hosting: pido

@@ -10,7 +10,7 @@ Stellar Hacks: Full Orbit. **Stellar Testnet only, test money only.** The paymen
 
 | Criterion | What to look at | Live | Code | Tests |
 |---|---|---|---|---|
-| **Working product (30)** | Passkey sign-up, payer with passkey or Freighter, session link, deposit, live meter, settlement, recovery, receipt, history | [/app/](https://maria-protocol.up.railway.app/app/) · [fee transaction](https://stellar.expert/explorer/testnet/tx/e54d8739f9e5134c6a0c4e4c41da169e8d775e79db60433b5a63f949878e2b38) | [`apps/platform/client`](apps/platform/client) · [`apps/platform/server`](apps/platform/server) | [`e2e-browser.ts`](apps/platform/e2e-browser.ts) (whole platform on Testnet) · [`sesiones.test.ts`](apps/platform/test/sesiones.test.ts) |
+| **Working product (30)** | Passkey sign-up, payer with passkey or Varial, session link, deposit, live meter, settlement, recovery, receipt, history | [/app/](https://maria-protocol.up.railway.app/app/) · [fee transaction](https://stellar.expert/explorer/testnet/tx/e54d8739f9e5134c6a0c4e4c41da169e8d775e79db60433b5a63f949878e2b38) | [`apps/platform/client`](apps/platform/client) · [`apps/platform/server`](apps/platform/server) | [`e2e-browser.ts`](apps/platform/e2e-browser.ts) (whole platform on Testnet) · [`sesiones.test.ts`](apps/platform/test/sesiones.test.ts) |
 | **Innovation (25)** | A time layer on payment channels: clock, pause, heartbeat per interval, cut-off; operator and fee in the contract; agent tools | [/docs/architecture/](https://maria-protocol.up.railway.app/docs/architecture/) | [`SPEC.md`](SPEC.md) · [`packages/server`](packages/server) · [`contracts/`](contracts/README.md) · [`packages/mcp`](packages/mcp) | [`packages/server/test`](packages/server/test) · [`mcp.test.ts`](packages/mcp/test/mcp.test.ts) |
 | **Market fit (25)** | Metered work: agents and compute, per-minute APIs, coaching, rentals. REST API, webhooks, React component and MCP for integrators | [/dashboard/](https://maria-protocol.up.railway.app/dashboard/) · [/docs/api/](https://maria-protocol.up.railway.app/docs/api/) | [`examples/agent-meter`](examples/agent-meter) · [`examples/`](examples) · [`packages/react`](packages/react) | [`integradores.test.ts`](apps/platform/test/integradores.test.ts) (keys, webhooks) |
 | **Code quality (20)** | Typed end to end, small dependency set, documented limits | [/docs/mainnet/](https://maria-protocol.up.railway.app/docs/mainnet/) | [`packages/`](packages) · [`docs/mainnet.md`](docs/mainnet.md) | `npm run typecheck` · `npm test` |
@@ -91,7 +91,7 @@ payee. It can never charge more or send money elsewhere.
 **One server process.** The clock and locks live in memory, which keeps the metering logic simple and
 testable. Cost: no horizontal scaling, and a restart pauses running sessions.
 
-**A session key signs the intervals.** Payers use a passkey or Freighter once to open the channel, then
+**A session key signs the intervals.** Payers use a passkey or Varial once to open the channel, then
 a temporary key in the tab signs each interval without pop-ups. Cost: that key lives in
 `sessionStorage`, so closing the tab means recovering the deposit; passkeys are tied to the domain.
 

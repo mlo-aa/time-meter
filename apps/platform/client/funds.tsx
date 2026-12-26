@@ -62,7 +62,7 @@ export function WalletPanel({ address, funds, give, prepare, children }: {
     } catch (error) {
       console.warn(error);
       throw new Error(address.startsWith("G")
-        ? "Could not add test USDC. A G… account needs a USDC trustline: approve it in Freighter and try again."
+        ? "Could not add test USDC. A G… account needs a USDC trustline: approve it in Varial and try again."
         : "Could not add test USDC. Try again in a moment.");
     }
     await funds.refresh();

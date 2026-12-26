@@ -65,7 +65,7 @@ function Login() {
     }
     location.assign(after());
   });
-  const freighter = () => run("Waiting for Freighter…", async () => {
+  const freighter = () => run("Waiting for Varial…", async () => {
     await (await import("./freighter.ts")).signInWithFreighter();
     location.assign(after());
   });
@@ -81,7 +81,7 @@ function Login() {
             : <button type="button" className="boton rojo-lleno" disabled={!!busy} onClick={() => enter(false)}>Sign in with passkey</button>}
           <span className="o">or</span>
           <button type="button" className="boton claro" disabled={!!busy} onClick={freighter}>
-            {nuevo ? "Sign up with Freighter" : "Sign in with Freighter"}
+            {nuevo ? "Sign up with Varial" : "Sign in with Varial"}
           </button>
         </div>
         {finish && (
