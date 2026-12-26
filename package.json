@@ -14,7 +14,7 @@
     "web": "npm run web:build && tsx web/dev.ts",
     "web:vercel": "web/build-vercel.sh",
     "smoke": "tsx scripts/smoke-deploy.ts",
-    "build": "tsc -p packages/protocol && tsc -p packages/server && tsc -p packages/client && tsc -p packages/react",
+    "build": "tsc -p packages/protocol && tsc -p packages/server && tsc -p packages/client && tsc -p packages/react && tsc -p packages/mcp",
     "pack": "npm run build && mkdir -p release && npm pack --workspaces --pack-destination release && cp vendor/*.tgz release/",
     "pretest": "npm run build",
     "pretypecheck": "npm run build",

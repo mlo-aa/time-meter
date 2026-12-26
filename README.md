@@ -3,6 +3,9 @@
 **English** · [Español](README.es.md)
 
 > 🎬 **Demo video:** _link coming soon_
+>
+> **Judging?** Start with [JUDGES.md](JUDGES.md). **AI agents:** [docs](https://maria-protocol.up.railway.app/docs/agents/) ·
+> [llms.txt](https://maria-protocol.up.railway.app/llms.txt) · [MCP server](packages/mcp/README.md)
 
 **The metered-time payment protocol on Stellar.** Named after *la maría*, what Costa Ricans call a
 taxi meter. Pay in USDC for the time that runs: AI agents, pay-per-minute APIs and GPU or compute
@@ -15,7 +18,7 @@ payer sets aside a maximum, the meter runs in intervals, and whatever is not use
 **Try it now (Stellar Testnet, test money only):**
 
 - **Platform:** https://maria-protocol.up.railway.app — charge, pay, receipts, dashboard and
-  REST API, with a 2.5 % platform fee.
+  REST API. The live deployment runs `FEE_BPS=250` (2.5 % platform fee); the code default is 0.
 
 > Hosted on Railway's free plan: the first load after a quiet period can take about 10 seconds.
 > If you get a 502, reload.
@@ -26,7 +29,7 @@ payer sets aside a maximum, the meter runs in intervals, and whatever is not use
 
 Channel payments are not new: we build on `MPP channel` and the
 [one-way-channel](https://github.com/stellar-experimental/one-way-channel) contract, to which we added
-an operator and a fee ([contracts/](contracts/README.md), unaudited; both live sites use it). What we
+an operator and a fee ([contracts/](contracts/README.md), unaudited; the live platform uses it). What we
 contribute is the **time layer between two people**:
 
 - a clock with pause, resume and cut-off from the payee side;
@@ -108,6 +111,7 @@ const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionS
 | [`packages/server`](packages/server) | Node SDK: sessions, verification, storage, settlement and relayer proxy |
 | [`packages/client`](packages/client) | browser SDK: opens the channel, runs the clock and signs |
 | [`packages/react`](packages/react) | `<TimeMeter />` |
+| [`packages/mcp`](packages/mcp) | MCP server over the REST API, for AI agents |
 
 ## Related projects
 
@@ -123,7 +127,7 @@ We did not copy code from either.
 | Real, on Testnet | Simulated |
 |---|---|
 | smart wallet, channel, deposit, signatures, settlement and refund | the value of the money: test USDC bought on the Testnet DEX with Friendbot XLM |
-| passkey with fingerprint or face on the demo (tested on a computer and a phone) | automated tests use a software passkey |
+| passkey with fingerprint or face (tested by hand on a computer and a phone, on an earlier deployment) | automated tests use a software passkey |
 | | in the examples, "start the call" and "turn on the projector" only change a state and write a log line |
 
 Network fees are paid by temporary accounts funded by **Friendbot**, which **does not exist on
@@ -138,7 +142,7 @@ deployments.
 | Deploy and fund channel | [`157c5be9019042a3855606162d1ea41598847977961fa4ab4c41cd40be732836`](https://stellar.expert/explorer/testnet/tx/157c5be9019042a3855606162d1ea41598847977961fa4ab4c41cd40be732836) |
 | Close with 3 commitments | [`a85e7c969f2e139a8d0223e54f35e8a9363065e3e52b3d25a011e3b27da88269`](https://stellar.expert/explorer/testnet/tx/a85e7c969f2e139a8d0223e54f35e8a9363065e3e52b3d25a011e3b27da88269) |
 | Hosted platform: charge with fee | [`e54d8739f9e5134c6a0c4e4c41da169e8d775e79db60433b5a63f949878e2b38`](https://stellar.expert/explorer/testnet/tx/e54d8739f9e5134c6a0c4e4c41da169e8d775e79db60433b5a63f949878e2b38) |
-| Hosted demo: 2 heartbeats | [`de627a0e41f943a0d4dd8c0c8215cd66b83e8d1bcc2a6b2099e324f710bbce54`](https://stellar.expert/explorer/testnet/tx/de627a0e41f943a0d4dd8c0c8215cd66b83e8d1bcc2a6b2099e324f710bbce54) |
+| Minimal page (`web/`): 2 heartbeats | [`de627a0e41f943a0d4dd8c0c8215cd66b83e8d1bcc2a6b2099e324f710bbce54`](https://stellar.expert/explorer/testnet/tx/de627a0e41f943a0d4dd8c0c8215cd66b83e8d1bcc2a6b2099e324f710bbce54) |
 | Mentoring example | [`c3c6118969aa3d1875bc699f05efdd341271081f23a1e86a4b7a7a0bff54740d`](https://stellar.expert/explorer/testnet/tx/c3c6118969aa3d1875bc699f05efdd341271081f23a1e86a4b7a7a0bff54740d) |
 | Equipment example | [`481dc85440b2a2e02165375f4a859a0f80da013a03cda5d449f37e2466021df6`](https://stellar.expert/explorer/testnet/tx/481dc85440b2a2e02165375f4a859a0f80da013a03cda5d449f37e2466021df6) |
 | After restarting the hosted service | [`b62e2384741c743dca331a4046e7c37ea52a0a561acd10b3a822a4784ca3ad4d`](https://stellar.expert/explorer/testnet/tx/b62e2384741c743dca331a4046e7c37ea52a0a561acd10b3a822a4784ca3ad4d) |
@@ -159,7 +163,7 @@ deployments.
 - `/dashboard`: projects, API keys (shown once, stored hashed), sessions, income and signed webhooks
   with retries.
 - `/dashboard/admin`: volume and fees, only for `ADMIN_ADDRESSES`.
-- `/health`: `200 {"ok":true}`, without touching the network or the database. Both services have it.
+- `/health`: `200 {"ok":true}`, without touching the network or the database.
 
 ### Configuration
 
@@ -169,7 +173,7 @@ deployments.
 | `DATABASE_URL` | Postgres; required outside localhost |
 | `MASTER_KEY` | 32 bytes in base64, encrypts server keys; required outside localhost |
 | `DATABASE_CA_CERT` | optional: CA certificate (PEM text or file path). When set, the Postgres certificate is verified and any `ssl*` parameter in `DATABASE_URL` is ignored |
-| `FEE_BPS`, `FEE_RECIPIENT` | platform fee in basis points and the address that receives it |
+| `FEE_BPS`, `FEE_RECIPIENT` | platform fee in basis points (default 0; the live deployment uses 250) and the address that receives it |
 | `ADMIN_ADDRESSES` | comma-separated addresses that see the admin view |
 | `HOST`, `PORT`, `TRUST_PROXY` | `0.0.0.0` and `1` behind a hosting proxy |
 

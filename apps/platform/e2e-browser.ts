@@ -171,6 +171,9 @@ try {
   for (const [path, expected, screen] of [
     ["/", "Questions people ask", "portada"],
     ["/docs/react/", "TimeMeter", "docs-react"],
+    ["/docs/", "For agents", "docs-inicio"],
+    ["/docs/agents/", "Copy llms.txt URL", "docs-agentes"],
+    ["/docs/judges/", "Proof on chain", "docs-jueces"],
   ]) {
     await visitor.go(path);
     await visitor.sees(expected);
@@ -270,7 +273,7 @@ try {
   step(`terminó el pagador: cobrado ${receipt.total}, comisión ${receipt.fee}, cuadra en la red · tx ${receipt.tx}`);
 
   /** Con la cuenta ya creada: recarga si no alcanza y aparta. */
-  async function deposit(id: string, payer_ = payer) {
+  async function deposit(id: string, payer_ = payer, amount = "12.00") {
     const payer = payer_;
     await payer.go(`/s/${id}`);
     // Con la passkey ya guardada en este navegador el botón cambia de nombre.
@@ -279,12 +282,12 @@ try {
       if(!b)return false;b.click();return true})()`) as Promise<boolean>);
     const offer = await until("saldo", async () => {
       const screen = await payer.text();
-      return screen.includes("are needed") ? "recargar" : screen.includes("Deposit 12.00") && "listo";
+      return screen.includes("are needed") ? "recargar" : screen.includes(`Deposit ${amount}`) && "listo";
     }, 90).catch(async (error) => {
       throw new Error(`${error.message}\n--- pantalla ---\n${await payer.text()}`);
     });
     if (offer === "recargar") await payer.click("Get test USDC");
-    await payer.sees("Deposit 12.00", 180);
+    await payer.sees(`Deposit ${amount}`, 180);
     await payer.click("Deposit");
     await payer.sees("Start", 90);
   }
@@ -507,6 +510,39 @@ try {
   await dev.sees("Delivered (200)", 20);
   await dev.click("Overview");
   await dev.sees("0.975 USDC", 20);
+  // El ejemplo del agente, tal cual lo corre una persona, y el servidor MCP ya compilado.
+  const env = { ...process.env, MARIA_API_URL: BASE, MARIA_API_KEY: key, RUN_SECONDS: "12" };
+  const agent = spawn(process.execPath, ["examples/agent-meter/agent.ts"], { cwd: root, env });
+  let printed = "";
+  agent.stdout.on("data", (d) => (printed += d));
+  agent.stderr.on("data", (d) => (printed += d));
+  const agentId = await until("el agente imprime el link", async () => /\/s\/([A-Za-z0-9_-]{22})/.exec(printed)?.[1], 60);
+  await deposit(agentId, payer, "3.00");
+  await payer.click("Start");
+  await until("recibo del agente", async () => printed.includes("stellar.expert"), 120);
+  assert.match(printed, /Receipt \(settled\)/);
+  step("el ejemplo agent-meter cobró y liquidó contra la API");
+
+  const mcp = spawn(process.execPath, ["packages/mcp/dist/index.js"], { cwd: root, env });
+  let answers = "";
+  mcp.stdout.on("data", (d) => (answers += d));
+  const rpc = async (id: number, method: string, params: object) => {
+    mcp.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
+    return until(`MCP ${method}`, async () => answers.split("\n").filter((l) => l.endsWith("}")).map((l) => JSON.parse(l)).find((m) => m.id === id), 60);
+  };
+  await rpc(1, "initialize", { protocolVersion: "2025-06-18" });
+  const viaMcp = async (id: number, name: string, args: object) => {
+    const { result } = await rpc(id, "tools/call", { name, arguments: args }) as any;
+    assert.equal(result.isError, false, result.content[0].text);
+    return JSON.parse(result.content[0].text);
+  };
+  const created = await viaMcp(2, "create_session", { name: "Via MCP", rate: "6.00", minutes: 1 });
+  assert.equal((await viaMcp(3, "get_session", { session_id: created.id })).state, "created");
+  assert.ok((await viaMcp(4, "list_sessions", {})).data.length > 1);
+  assert.equal((await viaMcp(5, "stop_and_settle", { session_id: created.id })).state, "expired");
+  mcp.kill();
+  step("el servidor MCP creó, leyó, listó y cerró contra la API real");
+
   await dev.click("API keys");
   await dev.run("window.confirm=()=>true");
   await dev.click("Revoke");

@@ -24,6 +24,19 @@ for (const pre of document.querySelectorAll("pre")) {
   pre.append(button);
 }
 
+for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+  const label = button.textContent;
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy!);
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Failed";
+    }
+    setTimeout(() => (button.textContent = label), 1500);
+  });
+}
+
 interface Entry { title: string; url: string; text: string }
 const input = document.getElementById("buscar") as HTMLInputElement;
 const list = document.getElementById("resultados")!;

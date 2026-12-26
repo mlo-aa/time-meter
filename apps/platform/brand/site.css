@@ -436,3 +436,7 @@ button.enlace{font:inherit;background:none;border:0;text-decoration:underline;cu
 .cierre+*{margin-top:0}
 #app section[aria-label]>h2{font-size:1.15rem;letter-spacing:-.01em;margin-top:1.6rem}
 #app .bloque>.encabezado h2,#app .bloque>h2{font-size:1.4rem}
+/* Barra lateral de la documentación, por grupos. */
+.lateral .grupo p{margin:1rem 0 0;padding:0 .6rem;font-size:.8rem;font-weight:600;color:var(--gris)}
+.lateral .grupo ul{margin-top:.2rem}
+article [data-copy]{font:600 .9rem var(--titulo);cursor:pointer}

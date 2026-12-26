@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
-import { REPO } from "../layout.tsx";
+import { AGENT_COMMAND, ENDPOINTS, LLMS_URL, MCP_CONFIG, MCP_TOOLS } from "../agents.ts";
+import { PROOF, REPO } from "../layout.tsx";
+
+export const GROUPS = ["Start", "Build", "For agents", "Protocol"] as const;
 
 export interface Doc {
+  group: (typeof GROUPS)[number];
   slug: string;
   title: string;
   summary: string;
@@ -19,25 +23,94 @@ const Table = ({ head, rows }: { head: string[]; rows: string[][] }) => (
   </div>
 );
 
-export const DOCS: Doc[] = [
+const PAGES: Doc[] = [
   {
-    slug: "", title: "Documentation", summary: "Where to start.",
+    group: "Start", slug: "", title: "Documentation",
+    summary: "Charge by the minute in USDC on Stellar: quickstart, REST API, React component, agent tools and protocol.",
     body: <>
       <p>Maria charges by time in USDC on Stellar. The payer sets aside a maximum, the amount runs in intervals and what is not used goes back.</p>
-      <p>There are two ways to integrate it:</p>
-      <ul>
-        <li><a href="/docs/api/">Hosted REST API</a>: an API key and webhooks, with no Stellar code.</li>
-        <li><a href="/docs/inicio/">Self-hosted SDK</a>: from an empty project to a charged session.</li>
-      </ul>
-      <ul>
-        <li><a href="/docs/conceptos/">Concepts</a>: the ideas, without jargon.</li>
-        <li><a href="/app/">Sign up or log in</a> and <a href={REPO}>source code</a>.</li>
-      </ul>
+      <h2>Start</h2>
+      <p><a href="/docs/quickstart/">Quickstart</a>: a live session from sign-up to receipt in about 5 minutes.</p>
+      <h2>Build</h2>
+      <p><a href="/docs/api/">REST API</a>, the <a href="/docs/react/">React component</a>, <a href="/docs/webhooks/">webhooks</a> or the <a href="/docs/inicio/">self-hosted SDK</a>.</p>
+      <h2>For agents</h2>
+      <p><a href="/docs/agents/">llms.txt, the MCP server and a pay-per-minute example</a>.</p>
+      <h2>Protocol</h2>
+      <p><a href="/docs/architecture/">Architecture</a>, <a href="/docs/mainnet/">mainnet and security</a> and the <a href="/docs/judges/">judges guide</a>. Source: <a href={REPO}>GitHub</a>.</p>
       <p className="aviso">Stellar Testnet only. The payment contract is not audited: do not use it with real money.</p>
     </>,
   },
   {
-    slug: "inicio", title: "SDK quickstart", summary: "Install, start the server and charge the first session.",
+    group: "Start", slug: "quickstart", title: "Quickstart", summary: "A live session on Testnet in about 5 minutes: charge, pay and get the receipt.",
+    body: <>
+      <p>You need a browser with passkeys. Everything uses Testnet test money.</p>
+      <h2>1. Charge</h2>
+      <p><a href="/app/">Sign up</a> with your fingerprint or face. Choose <b>New session</b>, set a name, an hourly rate and a maximum duration, pick the 10-second interval and press <b>Create link</b>.</p>
+      <h2>2. Pay</h2>
+      <p>Open the link in a private window. Press <b>Pay with fingerprint or face</b>, then <b>Get test USDC</b>, <b>Deposit</b> and <b>Start</b>.</p>
+      <h2>3. Settle</h2>
+      <p>Press <b>End &amp; settle</b>. The receipt shows what was charged, the fee, what went back and the transaction.</p>
+      <h2>Or from your server</h2>
+      <p>Create a project and a key in the <a href="/dashboard/">developer console</a> and follow the <a href="/docs/api/">REST API</a>.</p>
+    </>,
+  },
+  {
+    group: "For agents", slug: "agents", title: "For agents", summary: "llms.txt, an MCP server and a pay-per-minute example for AI agents and compute providers.",
+    body: <>
+      <h2>Give your coding agent the docs</h2>
+      <p><a href="/llms.txt">{LLMS_URL}</a></p>
+      <p><button type="button" className="boton" data-copy={LLMS_URL}>Copy llms.txt URL</button></p>
+      <p>The complete reference is at <a href="/llms-full.txt">/llms-full.txt</a>.</p>
+      <h2>MCP server for Claude and Cursor</h2>
+      <p>Clone the <a href={REPO}>repository</a>, run <code>npm install --ignore-scripts &amp;&amp; npm run build</code> and add:</p>
+      <Code>{MCP_CONFIG}</Code>
+      <Table head={["Tool", "What it does"]} rows={MCP_TOOLS} />
+      <p>The tools act for the payee. None of them can spend a payer's money.</p>
+      <h2>Agent pay-per-minute</h2>
+      <p>An agent or compute provider opens a session with 10-second intervals, watches them run, settles and prints the receipt. A person pays from the printed link.</p>
+      <Code>{AGENT_COMMAND}</Code>
+      <p><a href={`${REPO}/tree/main/examples/agent-meter`}>Source and instructions</a>.</p>
+    </>,
+  },
+  {
+    group: "Protocol", slug: "architecture", title: "Architecture", summary: "The time layer, the Soroban payment channel and who can do what.",
+    body: <>
+      <h2>Layers</h2>
+      <ul>
+        <li><b>Soroban channel</b>: one contract per session holds the deposit. A fork of <code>one-way-channel</code> that adds an operator and a fee.</li>
+        <li><b>MPP channel</b>: the payer signs a running total off chain; only the close goes on chain.</li>
+        <li><b>Time layer</b>: the clock, pause, one signed heartbeat per interval, close and recovery.</li>
+        <li><b>Platform</b>: accounts, projects, API keys, webhooks and receipts.</li>
+      </ul>
+      <h2>Who can do what</h2>
+      <Table head={["Party", "Can", "Cannot"]} rows={[
+        ["Payer", "Start, pause, stop and recover the deposit", "Take back what was already signed"],
+        ["Payee", "Pause, resume and close", "Charge more than what was signed"],
+        ["Operator", "Close with any signed amount", "Send money to another account"],
+      ]} />
+      <p>Messages, states and rounding are in <a href={`${REPO}/blob/main/SPEC.md`}>SPEC.md</a> (Spanish); the contract changes are in <a href={`${REPO}/blob/main/contracts/README.md`}>contracts/README.md</a>.</p>
+    </>,
+  },
+  {
+    group: "Protocol", slug: "judges", title: "Judges guide", summary: "Stellar Hacks: Full Orbit: evidence, walkthrough and design decisions.",
+    body: <>
+      <h2>3-minute walkthrough</h2>
+      <ol>
+        <li><a href="/app/">Sign up</a> with a passkey.</li>
+        <li>In <b>Wallet</b>, press <b>Get test USDC</b>.</li>
+        <li>Create a session with the 10-second interval and pay it from a private window.</li>
+        <li>Close the payer's tab, open the link again and choose <b>Continue with my passkey</b>, then <b>Recover my deposit</b>.</li>
+        <li>Open the receipt.</li>
+        <li>In the <a href="/dashboard/">developer console</a>, create a key and try the <a href="/docs/agents/">API or MCP server</a>.</li>
+      </ol>
+      <h2>Proof on chain</h2>
+      <p><a href={PROOF}>A live charge</a>: of 2.00 USDC, 0.05 went to the platform fee (2.5%), 1.95 to the payee, and the unused 10.00 went back to the payer.</p>
+      <p>Channel WASM SHA-256: <code>a3189d09…a482</code>.</p>
+      <p>The full evidence table, 13 transactions and architecture decisions are in <a href={`${REPO}/blob/main/JUDGES.md`}>JUDGES.md</a>.</p>
+    </>,
+  },
+  {
+    group: "Build", slug: "inicio", title: "SDK quickstart", summary: "Install, start the server and charge the first session.",
     body: <>
       <p>You need Node 22.23.4 or newer and a browser with passkeys. The packages are <b>not on npm yet</b>: they are built from the repository.</p>
       <h2>1. Pack</h2>
@@ -87,7 +160,7 @@ await run.stop(); // charges what was used and returns the rest`}</Code>
     </>,
   },
   {
-    slug: "conceptos", title: "Concepts", summary: "Session, deposit, interval, pause and return.",
+    group: "Protocol", slug: "conceptos", title: "Concepts", summary: "Session, deposit, interval, pause and return.",
     body: <>
       <h2>Session</h2><p>One charge by time, with its hourly rate, interval and maximum duration. Each has a link.</p>
       <h2>Deposit</h2><p>The most it can cost: rate times maximum duration. It is set aside before starting and sits in a contract on the network, not with Maria.</p>
@@ -98,7 +171,7 @@ await run.stop(); // charges what was used and returns the rest`}</Code>
     </>,
   },
   {
-    slug: "sdk", title: "SDK reference", summary: "createMeter, createClient and their methods.",
+    group: "Build", slug: "sdk", title: "SDK reference", summary: "createMeter, createClient and their methods.",
     body: <>
       <h2>Server: <code>createMeter(options)</code></h2>
       <Table head={["Option", "What it is", "Default"]} rows={[
@@ -144,18 +217,11 @@ await run.stop(); // charges what was used and returns the rest`}</Code>
     </>,
   },
   {
-    slug: "api", title: "HTTP API", summary: "Hosted REST API, and the time-meter/2 protocol.",
+    group: "Build", slug: "api", title: "REST API", summary: "Hosted REST API, and the time-meter/2 protocol.",
     body: <>
       <h2>Project API (hosted)</h2>
       <p>Create a project and a key in the <a href="/dashboard/">dashboard</a>. The key belongs on your server only: never in the browser or the code.</p>
-      <Table head={["Request", "What for"]} rows={[
-        ["POST /api/v1/sessions", "Create a session"],
-        ["GET /api/v1/sessions", "The last 100 of the project"],
-        ["GET /api/v1/sessions/:id", "One session"],
-        ["POST /api/v1/sessions/:id/pause", "Pause (payee)"],
-        ["POST /api/v1/sessions/:id/resume", "Resume what you paused"],
-        ["POST /api/v1/sessions/:id/close", "Cut off and charge; if unopened, disables the link"],
-      ]} />
+      <Table head={["Request", "What for"]} rows={ENDPOINTS} />
       <Code>{`curl https://maria-protocol.up.railway.app/api/v1/sessions \\
   -H "authorization: Bearer $TIME_METER_KEY" \\
   -d '{"name":"Room 2","rate":"20.00","minutes":60,"granularitySec":60}'`}</Code>
@@ -187,7 +253,7 @@ await run.stop(); // charges what was used and returns the rest`}</Code>
     </>,
   },
   {
-    slug: "react", title: "React component", summary: "<TimeMeter /> with a preview of each state.", script: "/preview.js",
+    group: "Build", slug: "react", title: "React <TimeMeter />", summary: "<TimeMeter /> with a preview of each state.", script: "/preview.js",
     body: <>
       <Code>{`import { createClient, smartAccountWallet, testnetSubmit } from "@time-meter/client";
 import { TimeMeter } from "@time-meter/react";
@@ -201,7 +267,7 @@ const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionS
     </>,
   },
   {
-    slug: "webhooks", title: "Webhooks", summary: "Signed events to your server, with retries.",
+    group: "Build", slug: "webhooks", title: "Webhooks", summary: "Signed events to your server, with retries.",
     body: <>
       <p>Save an <code>https</code> URL in the project, in the <a href="/dashboard/">dashboard</a>. You get a secret, once. We send the changes of the sessions created with that project's API.</p>
       <Table head={["Type", "When"]} rows={[
@@ -233,7 +299,7 @@ export function verify(secret, header, rawBody) {
     </>,
   },
   {
-    slug: "errores", title: "Errors", summary: "Server and client codes.",
+    group: "Build", slug: "errores", title: "Errors", summary: "Server and client codes.",
     body: <>
       <p>The server answers <code>{`{ "v", "error", "message" }`}</code>.</p>
       <h2>Server</h2>
@@ -258,7 +324,7 @@ export function verify(secret, header, rawBody) {
     </>,
   },
   {
-    slug: "seguridad", title: "Security and limits", summary: "What each side can lose and what is not covered.",
+    group: "Protocol", slug: "seguridad", title: "Limits and risk", summary: "What each side can lose and what is not covered.",
     body: <>
       <Table head={["Side", "Most it can lose"]} rows={[
         ["Payer", "What they authorized, never more than the deposit"],
@@ -276,7 +342,7 @@ export function verify(secret, header, rawBody) {
     </>,
   },
   {
-    slug: "mainnet", title: "Going to mainnet", summary: "What is missing before using real money.",
+    group: "Protocol", slug: "mainnet", title: "Mainnet and security", summary: "What is missing before using real money.",
     body: <>
       <p className="aviso"><b>Not possible today.</b> The network is fixed to Testnet.</p>
       <ul>
@@ -289,3 +355,7 @@ export function verify(secret, header, rawBody) {
     </>,
   },
 ];
+
+const ORDER = ["", "quickstart", "api", "react", "webhooks", "inicio", "sdk", "errores", "agents",
+  "architecture", "conceptos", "seguridad", "mainnet", "judges"];
+export const DOCS: Doc[] = ORDER.map((slug) => PAGES.find((page) => page.slug === slug)!);

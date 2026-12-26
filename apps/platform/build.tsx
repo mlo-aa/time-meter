@@ -1,5 +1,5 @@
 // Genera el sitio estático en apps/platform/dist.
-import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import type { ReactElement } from "react";
@@ -8,6 +8,7 @@ import { DocPage, href } from "./site/docs/layout.tsx";
 import { DOCS } from "./site/docs/pages.tsx";
 import { Landing } from "./site/landing.tsx";
 import { Page } from "./site/layout.tsx";
+import { llms, llmsFull } from "./site/llms.ts";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const out = `${root}dist`;
@@ -43,6 +44,9 @@ const textOf = (element: ReactElement) => renderToStaticMarkup(element)
 writeFileSync(`${out}/search.json`, JSON.stringify(DOCS.map((d) => ({
   title: d.title, url: href(d.slug), text: `${d.summary} ${textOf(<>{d.body}</>)}`,
 }))));
+
+writeFileSync(`${out}/llms.txt`, llms());
+writeFileSync(`${out}/llms-full.txt`, llmsFull(readFileSync(`${root}../../examples/agent-meter/agent.ts`, "utf8")));
 
 cpSync(`${root}brand/site.css`, `${out}/site.css`);
 for (const file of ["maria-isotype-16.svg", "maria-isotype-32.svg", "maria-isotype.svg", "v5-hero-dome-red.png", "og.png", "reloj-rojo.png"]) {

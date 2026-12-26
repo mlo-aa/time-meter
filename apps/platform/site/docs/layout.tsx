@@ -1,5 +1,5 @@
 import { Page } from "../layout.tsx";
-import { DOCS, type Doc } from "./pages.tsx";
+import { DOCS, GROUPS, type Doc } from "./pages.tsx";
 
 export const href = (slug: string) => (slug ? `/docs/${slug}/` : "/docs/");
 
@@ -13,14 +13,19 @@ export function DocPage({ doc }: { doc: Doc }) {
           <ul id="resultados" aria-live="polite" />
           <p id="sin-resultados" role="status" hidden>Nothing matches those words.</p>
           <details className="menu">
-          <summary>Sections: {doc.slug ? doc.title : "Home"}</summary>
-          <ul>
-            {DOCS.map((d) => (
-              <li key={d.slug}>
-                <a href={href(d.slug)} aria-current={d === doc ? "page" : undefined}>{d.slug ? d.title : "Home"}</a>
-              </li>
-            ))}
-          </ul>
+          <summary>Sections: {doc.slug ? doc.title : "Overview"}</summary>
+          {GROUPS.map((group) => (
+            <div className="grupo" key={group}>
+              <p>{group}</p>
+              <ul>
+                {DOCS.filter((d) => d.group === group).map((d) => (
+                  <li key={d.slug}>
+                    <a href={href(d.slug)} aria-current={d === doc ? "page" : undefined}>{d.slug ? d.title : "Overview"}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
           </details>
         </nav>
         <article><h1>{doc.title}</h1>{doc.body}</article>

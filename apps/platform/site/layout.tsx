@@ -15,7 +15,7 @@ const LANDING_NAV = [["#how", "How it works"], ["#developers", "Developers"], ["
 const APP_NAV = [["/app/", "Charge"], ["/dashboard/", "Developers"], ["/docs/", "Docs"], ["/#faq", "FAQ"]];
 const FOOTER: [string, string[][]][] = [
   ["Product", [["/app/", "Open the app"], ["/#how", "How it works"], ["/#faq", "FAQ"]]],
-  ["Developers", [["/docs/", "Documentation"], ["/docs/api/", "REST API"], ["/dashboard/", "Developer console"], [REPO, "GitHub repo"]]],
+  ["Developers", [["/docs/", "Documentation"], ["/docs/api/", "REST API"], ["/dashboard/", "Developer console"], ["/docs/agents/", "For AI agents"], ["/llms.txt", "llms.txt"], [REPO, "GitHub repo"]]],
   ["Platform", [["/dashboard/admin", "Admin"], [PROOF, "Stellar Expert (Testnet)"]]],
 ];
 
