@@ -213,7 +213,7 @@ export function TimeMeterView(p: ViewProps) {
             <>
               <button type="button" disabled={p.busy} onClick={p.onStartRefund}>Recover my deposit</button>
               <p className="tm-note">
-                Use this if the payee does not respond. It takes two passkey confirmations, about
+                Use this if the payee does not respond. It takes two wallet confirmations, about
                 {" "}{waitMinutes(s.refundWaitingPeriod)} min apart.
                 {p.controllable && !p.unreachable &&
                   " If the payee responds, “End & settle” returns the unused amount right away."}

@@ -29,6 +29,23 @@ export async function newAccount() {
   return account;
 }
 
+/**
+ * Deja una cuenta G lista para recibir USDC: la crea con Friendbot si no existe y, si le falta la
+ * trustline, la agrega con la firma de su dueño.
+ */
+export async function prepareAccount(address: string, sign: (xdr: string) => Promise<string>) {
+  if (await usdcOf(address).then(() => true, () => false)) return;
+  // Friendbot rechaza las cuentas que ya existen; con esas se sigue igual.
+  await fetch(`https://friendbot.stellar.org/?addr=${address}`);
+  const tx = new TransactionBuilder(await server.getAccount(address), {
+    fee: "10000", networkPassphrase: PASSPHRASE,
+  }).addOperation(Operation.changeTrust({ asset: USDC })).setTimeout(120).build();
+  const sent = await server.sendTransaction(TransactionBuilder.fromXDR(await sign(tx.toXDR()), PASSPHRASE));
+  if (sent.status !== "PENDING") throw new Error(`Submission rejected: ${sent.status}`);
+  const done = await server.pollTransaction(sent.hash, { attempts: 30 });
+  if (done.status !== "SUCCESS") throw new Error(`Transaction ${done.status}: ${sent.hash}`);
+}
+
 /** Compra USDC de prueba en el DEX y lo manda a la smart wallet. */
 export async function fundWallet(wallet: string, usdc: number) {
   const operator = await newAccount();

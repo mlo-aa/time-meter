@@ -1,7 +1,7 @@
-import { xdr } from "@stellar/stellar-sdk";
+import { authorizeEntry, xdr } from "@stellar/stellar-sdk";
 
 export interface Wallet {
-  /** Contrato de la smart wallet (C...). */
+  /** Contrato de la smart wallet (C...) o cuenta de Stellar (G...). */
   address: string;
   signAuthEntry(
     entry: xdr.SorobanAuthorizationEntry,
@@ -28,5 +28,35 @@ export function smartAccountWallet(kit: {
       expiration,
       contextRuleIds: Array(countContexts(entry.rootInvocation)).fill(0),
     }),
+  };
+}
+
+/** La parte de `signAuthEntry` de `@stellar/freighter-api` que se usa. */
+export type FreighterSign = (
+  preimage: string,
+  options: { networkPassphrase: string; address: string },
+) => Promise<{ signedAuthEntry: unknown; signerAddress?: string; error?: unknown }>;
+
+/**
+ * Adaptador para una cuenta G con Freighter. La extensión firma el hash de la preimagen de cada
+ * autorización (abrir el canal o recuperarlo); los intervalos los firma la llave de sesión.
+ * Se le pasa `signAuthEntry` de `@stellar/freighter-api`, así este paquete no depende de ella.
+ */
+export function freighterWallet(address: string, networkPassphrase: string, sign: FreighterSign): Wallet {
+  return {
+    address,
+    signAuthEntry: (entry, { expiration }) => authorizeEntry(entry, async (preimage) => {
+      const signed = await sign(preimage.toXdr("base64"), { networkPassphrase, address });
+      if (signed.error || !signed.signedAuthEntry) throw new Error("Freighter did not sign the authorization.");
+      if (signed.signerAddress && signed.signerAddress !== address) {
+        throw new Error("Freighter is on a different account. Switch back to the one you connected.");
+      }
+      // Las versiones viejas de la extensión devuelven los bytes en vez de base64.
+      const value = signed.signedAuthEntry as string | { data?: number[] } | Uint8Array;
+      const signature = typeof value === "string" ? Uint8Array.from(atob(value), (c) => c.charCodeAt(0))
+        : Uint8Array.from((value as { data?: number[] }).data ?? (value as Uint8Array));
+      // `authorizeEntry` comprueba la firma contra esta cuenta antes de usarla.
+      return { signature, publicKey: address };
+    }, expiration, networkPassphrase),
   };
 }

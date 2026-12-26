@@ -211,14 +211,14 @@ function Quickstart() {
   return (
     <section aria-label="Quickstart">
       <p>Keep the key on your server. It never belongs in a browser or a repository.</p>
-      <Snippet title="1. Set your key" code={`export TIME_METER_KEY="tm_test_..."`} />
+      <Snippet title="1. Set your key" code={`export MARIA_API_KEY="tm_test_..."`} />
       <Snippet title="2. Create a session" code={`curl ${base}/sessions \\
-  -H "authorization: Bearer $TIME_METER_KEY" \\
+  -H "authorization: Bearer $MARIA_API_KEY" \\
   -d '{"name":"Meeting room","rate":"6","minutes":60,"granularitySec":60}'`} />
       <p className="nota">The answer includes a <code>url</code>: send it to your customer so they can pay.</p>
-      <Snippet title="3. Read it, pause it, charge it" code={`curl ${base}/sessions/SESSION_ID -H "authorization: Bearer $TIME_METER_KEY"
-curl -X POST ${base}/sessions/SESSION_ID/pause -H "authorization: Bearer $TIME_METER_KEY"
-curl -X POST ${base}/sessions/SESSION_ID/close -H "authorization: Bearer $TIME_METER_KEY"`} />
+      <Snippet title="3. Read it, pause it, charge it" code={`curl ${base}/sessions/SESSION_ID -H "authorization: Bearer $MARIA_API_KEY"
+curl -X POST ${base}/sessions/SESSION_ID/pause -H "authorization: Bearer $MARIA_API_KEY"
+curl -X POST ${base}/sessions/SESSION_ID/close -H "authorization: Bearer $MARIA_API_KEY"`} />
       <p><a href="/docs/api/">Full API reference</a> · <a href="/docs/webhooks/">Verify webhook signatures</a> · <a href="/docs/react/">React component</a></p>
     </section>
   );

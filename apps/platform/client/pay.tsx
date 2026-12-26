@@ -10,11 +10,16 @@ import {
 import { WalletPanel, useBalance } from "./funds.tsx";
 import { saved } from "./saved.ts";
 import { checkSignedIn } from "./signedin.ts";
+import { connectFreighter, payerWallet, signWithFreighter } from "./freighter.ts";
 
 void checkSignedIn();
 
 const path = location.pathname.replace(/\/+$/, "");
 const id = path.split("/")[2] ?? "";
+/** La cuenta de Freighter con la que esta pestaña paga esta sesión. */
+const freighterKey = `freighter-payer:${id}`;
+const NOTE = "Passkeys and Freighter both sign once to open the channel; then each "
+  + "interval is signed automatically, with no wallet pop-ups.";
 
 const Missing = () => (
   <Empty title="This link does not exist"><p>Ask whoever is charging you for a new one.</p></Empty>
@@ -36,7 +41,7 @@ function Meter({ s, tools, address, onEnd }: {
   const { sdk, react, wallet } = tools;
   // Los límites son lo que esta persona vio en pantalla: el SDK rechaza otra cosa.
   const client = useMemo(() => sdk.createClient({
-    wallet: sdk.smartAccountWallet(wallet.kit()), storage: sessionStorage, expectedPayee: s.payee,
+    wallet: address.startsWith("G") ? payerWallet(address) : sdk.smartAccountWallet(wallet.kit()), storage: sessionStorage, expectedPayee: s.payee,
     maxRatePerHour: money(BigInt(s.ratePerHour)), maxFeeBps: s.feeBps,
   }), [address]);
   const submit = useMemo(() => sdk.testnetSubmit(), []);
@@ -64,6 +69,12 @@ function Pay() {
     if (!started || address) return;
     void action.run("Resuming…", async () => {
       const t = await load();
+      const extension = sessionStorage.getItem(freighterKey);
+      if (extension) {
+        const current = await connectFreighter();
+        if (current !== extension) throw new Error("Freighter is on a different account. Switch back and reload.");
+        return setAddress(current);
+      }
       if (!t.wallet.saved("pagar")) return;
       setAddress((await t.wallet.connectWallet("pagar")).contractId);
     });
@@ -93,6 +104,15 @@ function Pay() {
       setAddress(wallet.contractId);
     });
   };
+  const openFreighter = () => void action.run("Waiting for Freighter…", async () => {
+    await load();
+    const current = await connectFreighter();
+    sessionStorage.setItem(freighterKey, current);
+    setAddress(current);
+  });
+  const extensionButton = (label: string) => (
+    <button type="button" className="boton claro" disabled={!!action.busy} onClick={openFreighter}>{label}</button>
+  );
   const need = BigInt(s.deposit);
   const final = isFinal(s.state);
   if (address && tools && balance !== null && (s.state !== "created" || balance >= need)) metering.current = true;
@@ -131,6 +151,7 @@ function Pay() {
               <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => open("connect")}>I have an account</button>
             </>
           )}
+          {extensionButton("Pay with Freighter")}
         </div>
       )}
       {!final && !address && s.state !== "created" && (
@@ -138,22 +159,21 @@ function Pay() {
           <p>This session is already open, and this tab does not have it loaded. If you are the payer, open your
             wallet again to see it, continue, or recover your deposit.</p>
           <button type="button" className="boton" disabled={!!action.busy} onClick={() => open(known ? "known" : "connect")}>Continue with my passkey</button>
+          {extensionButton("Continue with Freighter")}
         </div>
       )}
-      {!final && !address && (
-        <p className="nota">
-          You pay from a passkey smart wallet so each minute is signed automatically, with no wallet pop-ups.
-        </p>
-      )}
+      {!final && !address && <p className="nota">{NOTE}</p>}
 
       {address && (
-        <WalletPanel address={address} funds={funds} give={Number((need + 9_999_999n) / 10_000_000n)}>
+        <WalletPanel address={address} funds={funds} give={Number((need + 9_999_999n) / 10_000_000n)}
+          prepare={address.startsWith("G") ? async () => {
+            const { prepareAccount } = await import("../../../web/testnet.ts");
+            await prepareAccount(address, (xdr) => signWithFreighter(address, xdr));
+          } : undefined}>
           {s.state === "created" && !metering.current && balance !== null && balance < need && (
             <p className="aviso">Your wallet has <Amount units={balance} /> and <Amount units={need} /> are needed. Use "Get test USDC".</p>
           )}
-          <p className="nota">
-            You pay from a passkey smart wallet so each minute is signed automatically, with no wallet pop-ups.
-          </p>
+          <p className="nota">{NOTE}</p>
         </WalletPanel>
       )}
       {address && tools && metering.current && (

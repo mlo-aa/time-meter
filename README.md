@@ -54,11 +54,11 @@ No Stellar code and no keys on your side.
 
 ```bash
 curl https://maria-protocol.up.railway.app/api/v1/sessions \
-  -H "authorization: Bearer $TIME_METER_KEY" \
+  -H "authorization: Bearer $MARIA_API_KEY" \
   -d '{"name":"Room 2","rate":"20.00","minutes":60,"granularitySec":60}'
 ```
 
-3. Send the returned `url` to the payer. That page handles the passkey, the deposit and the clock.
+3. Send the returned `url` to the payer. That page handles the passkey or Freighter, the deposit and the clock.
 4. Set a webhook URL in the project to get signed events (`session.funded`, `session.running`,
    `session.settled`, …). Verify the `Time-Meter-Signature` header over the raw body:
 
@@ -181,8 +181,9 @@ deployments.
 phone via the browser's QR code. Without the passkey the account cannot be recovered, a running
 session cannot be continued on another device, and passkeys are tied to the domain.
 
-**Freighter** (payee side only; payers use a passkey) needs a `G…` account with a USDC trustline. It
-was tested with a simulated extension, not the real one.
+**Freighter** works on both sides. A payee needs a `G…` account with a USDC trustline; a payer's "Get
+test USDC" creates the account and adds the trustline. A payer signs once to open the channel. Tested
+on Testnet with a simulated extension that signs with a real key, not with the real extension.
 
 ## Development
 

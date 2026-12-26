@@ -11,7 +11,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { Keypair, hash } from "@stellar/stellar-sdk";
+import { Keypair, TransactionBuilder, hash } from "@stellar/stellar-sdk";
+import { PASSPHRASE } from "@time-meter/protocol";
 import { newAccount, usdcOf } from "../../web/testnet.ts";
 
 const BROWSER = process.env.BROWSER_PATH ?? "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
@@ -118,28 +119,40 @@ try {
         .catch(async (error) => {
           throw new Error(`${error.message}\n--- pantalla ---\n${(await text()).slice(0, 1500)}`);
         });
+    const signatures: string[] = [];
     /** Una extensión Freighter de mentira: el mismo protocolo de mensajes, firmando con una llave real. */
     async function freighter(key: Keypair) {
       bindings.set(sessionId, (payload) => {
-        const { id, blob } = JSON.parse(payload);
-        const signature = Buffer.from(key.sign(hash(Buffer.from(`Stellar Signed Message:\n${blob}`)))).toString("base64");
-        void run(`window.__firmado(${id}, ${JSON.stringify(signature)})`);
+        const { id, type, blob, entryXdr, transactionXdr } = JSON.parse(payload);
+        let answer: object;
+        if (type === "SUBMIT_AUTH_ENTRY") {
+          // Freighter firma el hash de la preimagen que recibe.
+          answer = { signedAuthEntry: Buffer.from(key.sign(hash(Buffer.from(entryXdr, "base64")))).toString("base64") };
+        } else if (type === "SUBMIT_TRANSACTION") {
+          const tx = TransactionBuilder.fromXDR(transactionXdr, PASSPHRASE);
+          tx.sign(key);
+          answer = { signedTransaction: tx.toXDR() };
+        } else {
+          answer = { signedBlob: Buffer.from(key.sign(hash(Buffer.from(`Stellar Signed Message:\n${blob}`)))).toString("base64") };
+        }
+        signatures.push(type);
+        void run(`window.__firmado(${id}, ${JSON.stringify(answer)})`);
       });
       await cdp("Runtime.addBinding", { name: "__firmar" });
       await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `{
         const answer = (messagedId, data) => window.postMessage({ source: "FREIGHTER_EXTERNAL_MSG_RESPONSE", messagedId, ...data }, location.origin);
         const address = ${JSON.stringify(key.publicKey())};
-        window.__firmado = (id, signedBlob) => answer(id, { signedBlob, signerAddress: address });
+        window.__firmado = (id, data) => answer(id, { ...data, signerAddress: address });
         window.addEventListener("message", ({ data }) => {
           if (data?.source !== "FREIGHTER_EXTERNAL_MSG_REQUEST") return;
-          if (data.type === "SUBMIT_BLOB") return window.__firmar(JSON.stringify({ id: data.messageId, blob: data.blob }));
+          if (data.type.startsWith("SUBMIT_")) return window.__firmar(JSON.stringify({ ...data, id: data.messageId }));
           answer(data.messageId, { isConnected: true, isAllowed: true, publicKey: address,
             networkDetails: { network: "TESTNET", networkPassphrase: "Test SDF Network ; September 2015" } });
         });
       }` });
     }
     return {
-      run, text, sees, cdp, freighter,
+      run, text, sees, cdp, freighter, signatures,
       passkeys: async () => (await cdp("WebAuthn.getCredentials", { authenticatorId })).credentials as any[],
       /** Como si la passkey hubiera llegado por sincronización (iCloud, Google). */
       receive: (credential: object) => cdp("WebAuthn.addCredential", { authenticatorId, credential }),
@@ -440,6 +453,54 @@ try {
   assert.equal(paid.payee, gKey.publicKey());
   assert.equal(await units(gKey.publicKey()), BigInt(paid.net));
   step(`cobrador con Freighter: cobró ${paid.net} en su cuenta G · tx ${paid.tx}`);
+
+  // Quien paga con Freighter: cuenta G nueva, sin XLM ni trustline; la prepara el botón de saldo.
+  const payerKey = Keypair.random();
+  const gPayer = await person("pagador-freighter");
+  await gPayer.freighter(payerKey);
+  const seventh = await newSession("Clase de guitarra", gPayee);
+  await gPayer.go(`/s/${seventh}`);
+  await gPayer.click("Pay with Freighter");
+  await gPayer.sees("are needed", 60);
+  await gPayer.shot("pagar-freighter");
+  await gPayer.click("Get test USDC");
+  await gPayer.sees("Deposit 12.00", 180);
+  const funded = await units(payerKey.publicKey());
+  const before = await units(gKey.publicKey());
+  assert.deepEqual(gPayer.signatures, ["SUBMIT_TRANSACTION"]);
+  await gPayer.click("Deposit");
+  await gPayer.sees("Start", 90);
+  await gPayer.click("Start");
+  await gPayer.sees("Running");
+  await sleep(22_000);
+  await gPayer.click("End & settle");
+  await gPayer.sees("Settled", 90);
+  const g = await (await fetch(`${BASE}/api/public/sessions/${seventh}`)).json();
+  // Una sola firma de autorización en toda la sesión: la del depósito.
+  assert.deepEqual(gPayer.signatures, ["SUBMIT_TRANSACTION", "SUBMIT_AUTH_ENTRY"]);
+  assert.ok(BigInt(g.total) > 0n);
+  assert.equal(await units(payerKey.publicKey()), funded - BigInt(g.total));
+  assert.equal(await units(gKey.publicKey()), before + BigInt(g.net));
+  step(`pagador con Freighter (G): 1 firma, cobrado ${g.total}, devuelto ${g.returned} · tx ${g.tx}`);
+
+  const eighth = await newSession("Sala de ensayo", gPayee);
+  await gPayer.go(`/s/${eighth}`);
+  await gPayer.click("Pay with Freighter");
+  // Le quedan 10 de la sesión anterior: hay que recargar.
+  await gPayer.sees("are needed", 90);
+  await gPayer.click("Get test USDC");
+  await gPayer.sees("Deposit 12.00", 180);
+  const held = await units(payerKey.publicKey());
+  await gPayer.click("Deposit");
+  await gPayer.sees("Recover my deposit", 90);
+  await gPayer.run("sessionStorage.clear()");
+  await gPayer.go(`/s/${eighth}`);
+  await gPayer.click("Continue with Freighter");
+  await gPayer.sees("Recover my deposit", 90);
+  await gPayer.click("Recover my deposit");
+  await gPayer.sees("Refunded", 90);
+  assert.equal(await units(payerKey.publicKey()), held);
+  step("pagador con Freighter: “Recover” devolvió el depósito completo a la cuenta G");
 
   // Integrador: entra al panel, crea proyecto, webhook y llave, y cobra una sesión por la API.
   const dev = await person("integrador");

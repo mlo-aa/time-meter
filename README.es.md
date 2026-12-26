@@ -69,8 +69,9 @@ registro tiene que entrar una vez desde su dispositivo original; una sesión en 
 desde otro dispositivo (su llave vive en la pestaña); las passkeys quedan atadas al dominio; probado
 con passkey virtual, no con huella.
 
-**Con Freighter** (solo para cobrar; quien paga usa passkey) la cuenta `G…` tiene que tener USDC
-activado. Probado con una extensión simulada, no con la real. `@stellar/freighter-api` está marcada
+**Con Freighter** se puede cobrar y pagar. Para cobrar, la cuenta `G…` tiene que tener USDC activado;
+a quien paga, "Get test USDC" le crea la cuenta y la trustline. Quien paga firma una vez para abrir el
+canal. Probado en Testnet con una extensión simulada que firma con una llave real, no con la real. `@stellar/freighter-api` está marcada
 como obsoleta en npm, y `package.json` le fija `semver` 7.8.6 por la alerta GHSA-rfgr-cjwv-66j6.
 
 ## Proyectos cercanos

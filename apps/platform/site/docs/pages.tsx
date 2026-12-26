@@ -47,7 +47,7 @@ const PAGES: Doc[] = [
       <h2>1. Charge</h2>
       <p><a href="/app/">Sign up</a> with your fingerprint or face. Choose <b>New session</b>, set a name, an hourly rate and a maximum duration, pick the 10-second interval and press <b>Create link</b>.</p>
       <h2>2. Pay</h2>
-      <p>Open the link in a private window. Press <b>Pay with fingerprint or face</b>, then <b>Get test USDC</b>, <b>Deposit</b> and <b>Start</b>.</p>
+      <p>Open the link in a private window. Press <b>Pay with fingerprint or face</b> (or <b>Pay with Freighter</b>), then <b>Get test USDC</b>, <b>Deposit</b> and <b>Start</b>.</p>
       <h2>3. Settle</h2>
       <p>Press <b>End &amp; settle</b>. The receipt shows what was charged, the fee, what went back and the transaction.</p>
       <h2>Or from your server</h2>
@@ -94,6 +94,13 @@ const PAGES: Doc[] = [
   {
     group: "Protocol", slug: "judges", title: "Judges guide", summary: "Stellar Hacks: Full Orbit: evidence, walkthrough and design decisions.",
     body: <>
+      <h2>Scoring criteria</h2>
+      <Table head={["Criterion", "Points", "Evidence"]} rows={[
+        ["Working product", "30", "Passkey or Freighter payer, live meter, settlement, recovery and receipt, on Testnet"],
+        ["Innovation", "25", "A time layer on payment channels, a contract with operator and fee, agent tools"],
+        ["Market fit", "25", "REST API, webhooks, React component and MCP server for metered work; no production users yet"],
+        ["Code quality", "20", "Typed end to end, small dependency set, tests and documented limits"],
+      ]} />
       <h2>3-minute walkthrough</h2>
       <ol>
         <li><a href="/app/">Sign up</a> with a passkey.</li>
@@ -104,7 +111,7 @@ const PAGES: Doc[] = [
         <li>In the <a href="/dashboard/">developer console</a>, create a key and try the <a href="/docs/agents/">API or MCP server</a>.</li>
       </ol>
       <h2>Proof on chain</h2>
-      <p><a href={PROOF}>A live charge</a>: of 2.00 USDC, 0.05 went to the platform fee (2.5%), 1.95 to the payee, and the unused 10.00 went back to the payer.</p>
+      <p><a href={PROOF}>A live charge</a> (<code>e54d8739…</code>): 12.00 USDC deposited, 2.00 charged: 1.95 to the payee plus 0.05 platform fee (2.5%), and 10.00 returned to the payer.</p>
       <p>Channel WASM SHA-256: <code>a3189d09…a482</code>.</p>
       <p>The full evidence table, 13 transactions and architecture decisions are in <a href={`${REPO}/blob/main/JUDGES.md`}>JUDGES.md</a>.</p>
     </>,
@@ -223,7 +230,7 @@ await run.stop(); // charges what was used and returns the rest`}</Code>
       <p>Create a project and a key in the <a href="/dashboard/">dashboard</a>. The key belongs on your server only: never in the browser or the code.</p>
       <Table head={["Request", "What for"]} rows={ENDPOINTS} />
       <Code>{`curl https://maria-protocol.up.railway.app/api/v1/sessions \\
-  -H "authorization: Bearer $TIME_METER_KEY" \\
+  -H "authorization: Bearer $MARIA_API_KEY" \\
   -d '{"name":"Room 2","rate":"20.00","minutes":60,"granularitySec":60}'`}</Code>
       <p>Send the response's <code>url</code> to the payer. Amounts are in base units (7 decimals). The project's address gets paid. Each project allows 120 requests per minute. Creating is not idempotent: if a request is cut off, check the list before repeating it. Changes are sent to your <a href="/docs/webhooks/">webhook</a>.</p>
       <h2>Errors of this API</h2>

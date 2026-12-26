@@ -10,7 +10,7 @@ Stellar Hacks: Full Orbit. **Stellar Testnet only, test money only.** The paymen
 
 | Criterion | What to look at | Live | Code | Tests |
 |---|---|---|---|---|
-| **Working product (30)** | Passkey sign-up, session link, deposit, live meter, settlement, recovery, receipt, history | [/app/](https://maria-protocol.up.railway.app/app/) · [fee transaction](https://stellar.expert/explorer/testnet/tx/e54d8739f9e5134c6a0c4e4c41da169e8d775e79db60433b5a63f949878e2b38) | [`apps/platform/client`](apps/platform/client) · [`apps/platform/server`](apps/platform/server) | [`e2e-browser.ts`](apps/platform/e2e-browser.ts) (whole platform on Testnet) · [`sesiones.test.ts`](apps/platform/test/sesiones.test.ts) |
+| **Working product (30)** | Passkey sign-up, payer with passkey or Freighter, session link, deposit, live meter, settlement, recovery, receipt, history | [/app/](https://maria-protocol.up.railway.app/app/) · [fee transaction](https://stellar.expert/explorer/testnet/tx/e54d8739f9e5134c6a0c4e4c41da169e8d775e79db60433b5a63f949878e2b38) | [`apps/platform/client`](apps/platform/client) · [`apps/platform/server`](apps/platform/server) | [`e2e-browser.ts`](apps/platform/e2e-browser.ts) (whole platform on Testnet) · [`sesiones.test.ts`](apps/platform/test/sesiones.test.ts) |
 | **Innovation (25)** | A time layer on payment channels: clock, pause, heartbeat per interval, cut-off; operator and fee in the contract; agent tools | [/docs/architecture/](https://maria-protocol.up.railway.app/docs/architecture/) | [`SPEC.md`](SPEC.md) · [`packages/server`](packages/server) · [`contracts/`](contracts/README.md) · [`packages/mcp`](packages/mcp) | [`packages/server/test`](packages/server/test) · [`mcp.test.ts`](packages/mcp/test/mcp.test.ts) |
 | **Market fit (25)** | Metered work: agents and compute, per-minute APIs, coaching, rentals. REST API, webhooks, React component and MCP for integrators | [/dashboard/](https://maria-protocol.up.railway.app/dashboard/) · [/docs/api/](https://maria-protocol.up.railway.app/docs/api/) | [`examples/agent-meter`](examples/agent-meter) · [`examples/`](examples) · [`packages/react`](packages/react) | [`integradores.test.ts`](apps/platform/test/integradores.test.ts) (keys, webhooks) |
 | **Code quality (20)** | Typed end to end, small dependency set, documented limits | [/docs/mainnet/](https://maria-protocol.up.railway.app/docs/mainnet/) | [`packages/`](packages) · [`docs/mainnet.md`](docs/mainnet.md) | `npm run typecheck` · `npm test` |
@@ -37,8 +37,8 @@ Creating a wallet and getting test money each take about 30 seconds.
 
 **Live fee transaction:**
 [`e54d8739f9e5134c6a0c4e4c41da169e8d775e79db60433b5a63f949878e2b38`](https://stellar.expert/explorer/testnet/tx/e54d8739f9e5134c6a0c4e4c41da169e8d775e79db60433b5a63f949878e2b38).
-A 2.00 USDC charge: **0.05** to the platform fee (2.5 %), 1.95 to the payee; 10.00 unused went back to
-the payer. The live deployment runs `FEE_BPS=250`; the code default is 0.
+12.00 USDC deposited, 2.00 charged: 1.95 to the payee plus **0.05** platform fee (2.5 %); 10.00 unused
+went back to the payer. The live deployment runs `FEE_BPS=250`; the code default is 0.
 
 **Channel WASM SHA-256:** `a3189d09941a506dc59d282fac987645f3fc96b175521e2c8828f7a6a8faa482`.
 Rebuild it with Rust 1.101.0:
@@ -91,8 +91,9 @@ payee. It can never charge more or send money elsewhere.
 **One server process.** The clock and locks live in memory, which keeps the metering logic simple and
 testable. Cost: no horizontal scaling, and a restart pauses running sessions.
 
-**Passkey-only payers.** Each interval is signed without wallet pop-ups. Cost: payers cannot use an
-existing wallet, and passkeys are tied to the domain.
+**A session key signs the intervals.** Payers use a passkey or Freighter once to open the channel, then
+a temporary key in the tab signs each interval without pop-ups. Cost: that key lives in
+`sessionStorage`, so closing the tab means recovering the deposit; passkeys are tied to the domain.
 
 **Testnet only.** Mainnet is blocked in code until there is an audit, key management and a fee payer.
 See [docs/mainnet.md](docs/mainnet.md).

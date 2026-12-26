@@ -11,7 +11,7 @@ import { assertDeployAuth, assertReclaimAuth } from "./auth.ts";
 import { type ClientChain, Operation, hostFunctionOf, rpcChain } from "./chain.ts";
 import type { Wallet } from "./wallet.ts";
 
-export { smartAccountWallet, type Wallet } from "./wallet.ts";
+export { smartAccountWallet, freighterWallet, type Wallet, type FreighterSign } from "./wallet.ts";
 export { rpcChain, type ClientChain } from "./chain.ts";
 export { testnetSubmit } from "./testnet.ts";
 export type { Descriptor } from "@time-meter/protocol";

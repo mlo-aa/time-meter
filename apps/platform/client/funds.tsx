@@ -13,7 +13,12 @@ export function useBalance(address: string | null) {
     try {
       setBalance(parseUnits((await (await testnet()).usdcOf(address)).toFixed(7)));
       setError(null);
-    } catch {
+    } catch (error) {
+      // Una cuenta G sin crear o sin trustline todavía no tiene saldo que leer.
+      if (address.startsWith("G") && /trustline|account.*(missing|not found)|#13\b|#6\b/i.test(String(error))) {
+        setBalance(0n);
+        return setError(null);
+      }
       setError("Could not read the balance. Try Refresh.");
     }
   }, [address]);
@@ -39,8 +44,10 @@ export function WalletChip({ address, funds }: { address: string; funds: Funds }
 }
 
 /** Dirección completa, saldo, actualizar y pedir USDC de prueba. */
-export function WalletPanel({ address, funds, give, children }: {
+export function WalletPanel({ address, funds, give, prepare, children }: {
   address: string; funds: Funds;
+  /** Antes de pedir USDC (una cuenta G necesita existir y aceptar USDC). */
+  prepare?: () => Promise<void>;
   /** USDC enteros que entrega "Get test USDC". */
   give: number;
   children?: ReactNode;
@@ -50,11 +57,12 @@ export function WalletPanel({ address, funds, give, children }: {
   const get = () => action.run("Getting test USDC… (about 30 seconds)", async () => {
     setAdded(null);
     try {
+      await prepare?.();
       await (await testnet()).fundWallet(address, give);
     } catch (error) {
       console.warn(error);
       throw new Error(address.startsWith("G")
-        ? "Could not add test USDC. A G… account needs a USDC trustline first."
+        ? "Could not add test USDC. A G… account needs a USDC trustline: approve it in Freighter and try again."
         : "Could not add test USDC. Try again in a moment.");
     }
     await funds.refresh();
