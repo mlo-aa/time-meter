@@ -182,7 +182,6 @@ footer{margin-top:4rem;padding:0 0 1rem;font-size:.92rem}
 .ficha{font:600 .75rem var(--cifra);color:var(--rojo);background:#fff;border:1px solid var(--linea);border-radius:7px;padding:.35rem .8rem;text-decoration:none;white-space:nowrap}
 .oscuro .ficha{background:var(--rojo);border-color:var(--rojo);color:#fff}
 .usos h2{margin-bottom:2.5rem}
-.integrar{max-width:46rem;margin:2rem 0 0;color:var(--gris)}
 .cuatro h3{margin:1.2rem 0 .8rem}
 
 

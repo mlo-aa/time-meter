@@ -28,9 +28,12 @@ const client = createClient({
 
 // Iconos de puntos de 5×5; "r" es el punto rojo.
 const CASES = [
-  ["Mentoring", "A 1:1 call billed by the minute. End early and the rest of the deposit goes back.", ["#####", ".###.", "..r..", ".###.", "#####"]],
-  ["Tutoring", "The student sees the hourly rate and the most it can cost before the class starts.", ["..#..", ".#.#.", "#.r.#", ".#.#.", "..#.."]],
-  ["Expert consultations", "Legal, technical or health questions: charge for the minutes used, not a whole hour.", ["#####", "#...#", "#.r.#", "#...#", "#####"]],
+  ["Mentoring", "Pay by the minute and keep what you don't use.", ["#####", ".###.", "..r..", ".###.", "#####"]],
+  ["Tutoring", "Students see the maximum cost before class starts.", ["##.##", "#.#.#", "#.r.#", "#.#.#", "##.##"]],
+  ["Expert consultations", "Pay for the minutes used, not a whole hour.", ["#####", "#...#", "#.r.#", "#####", ".#..."]],
+  ["AI Agents", "Agents run the meter; a person approves the cap.", [".###.", "#.r.#", "#####", "#...#", ".###."]],
+  ["Pay-per-minute APIs", "Bill API access per interval, with a fixed cap.", ["..#..", ".#.#.", "#.r.#", ".#.#.", "..#.."]],
+  ["GPU & Compute", "Charge only for the compute time that ran.", ["#####", "#...#", "#.r.#", "#...#", "#####"]],
 ] as const;
 
 const Icon = ({ rows }: { rows: readonly string[] }) => (
@@ -202,11 +205,10 @@ export function Landing() {
       <section className="usos" id="use-cases">
         <div className="ancho">
           <p className="seccion">03 · USE CASES</p>
-          <h2>Built for 1:1 live sessions.</h2>
+          <h2>Built for time that costs money.</h2>
           <ul className="cuatro">
             {CASES.map(([name, text, rows]) => <li key={name}><Icon rows={rows} /><h3>{name}</h3><p>{text}</p></li>)}
           </ul>
-          <p className="integrar">Building a booking platform or a tool? Embed metered sessions with the <a href="/docs/api/">REST API</a>, the <a href="/docs/react/">React SDK</a> or the <a href="/docs/agents/">MCP server</a>. AI agents and apps create, monitor, pause and settle meters through the REST API or MCP. A person authorizes the spending cap once, in the browser, with a passkey or Varial, and starts the meter.</p>
         </div>
       </section>
 
