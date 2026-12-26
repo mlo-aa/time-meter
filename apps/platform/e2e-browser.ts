@@ -186,7 +186,7 @@ try {
     ["/docs/react/", "TimeMeter", "docs-react"],
     ["/docs/", "For agents", "docs-inicio"],
     ["/docs/agents/", "Copy llms.txt URL", "docs-agentes"],
-    ["/docs/mainnet/", "Working on it", "docs-mainnet"],
+    ["/docs/mainnet/", "Stellar Testnet today", "docs-mainnet"],
     ["/ruta-que-no-existe", "Wrong turn", "no-existe"],
   ]) {
     await visitor.go(path);
