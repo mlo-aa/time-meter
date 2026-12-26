@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AGENT_COMMAND, ENDPOINTS, LLMS_URL, MCP_CONFIG, MCP_TOOLS } from "../agents.ts";
-import { PROOF, REPO } from "../layout.tsx";
+import { REPO } from "../layout.tsx";
+import { Taller } from "../taxi.tsx";
 
 export const GROUPS = ["Start", "Build", "For agents", "Protocol"] as const;
 
@@ -36,7 +37,7 @@ const PAGES: Doc[] = [
       <h2>For agents</h2>
       <p><a href="/docs/agents/">llms.txt, the MCP server and a pay-per-minute example</a>.</p>
       <h2>Protocol</h2>
-      <p><a href="/docs/architecture/">Architecture</a>, <a href="/docs/mainnet/">mainnet and security</a> and the <a href="/docs/judges/">judges guide</a>. Source: <a href={REPO}>GitHub</a>.</p>
+      <p><a href="/docs/architecture/">Architecture</a> and <a href="/docs/mainnet/">mainnet and security</a>. Source: <a href={REPO}>GitHub</a>.</p>
       <p className="aviso">Stellar Testnet only. The payment contract is not audited: do not use it with real money.</p>
     </>,
   },
@@ -92,37 +93,12 @@ const PAGES: Doc[] = [
     </>,
   },
   {
-    group: "Protocol", slug: "judges", title: "Judges guide", summary: "Stellar Hacks: Full Orbit: evidence, walkthrough and design decisions.",
-    body: <>
-      <h2>Scoring criteria</h2>
-      <Table head={["Criterion", "Points", "Evidence"]} rows={[
-        ["Working product", "30", "Passkey or Varial payer, live meter, settlement, recovery and receipt, on Testnet"],
-        ["Innovation", "25", "A time layer on payment channels, a contract with operator and fee, agent tools"],
-        ["Market fit", "25", "REST API, webhooks, React component and MCP server for metered work; no production users yet"],
-        ["Code quality", "20", "Typed end to end, small dependency set, tests and documented limits"],
-      ]} />
-      <h2>3-minute walkthrough</h2>
-      <ol>
-        <li><a href="/app/">Sign up</a> with a passkey.</li>
-        <li>In <b>Wallet</b>, press <b>Get test USDC</b>.</li>
-        <li>Create a session with the 10-second interval and pay it from a private window.</li>
-        <li>Close the payer's tab, open the link again and choose <b>Continue with my passkey</b>, then <b>Recover my deposit</b>.</li>
-        <li>Open the receipt.</li>
-        <li>In the <a href="/dashboard/">developer console</a>, create a key and try the <a href="/docs/agents/">API or MCP server</a>.</li>
-      </ol>
-      <h2>Proof on chain</h2>
-      <p><a href={PROOF}>A live charge</a> (<code>e54d8739…</code>): 12.00 USDC deposited, 2.00 charged: 1.95 to the payee plus 0.05 platform fee (2.5%), and 10.00 returned to the payer.</p>
-      <p>Channel WASM SHA-256: <code>a3189d09…a482</code>.</p>
-      <p>The full evidence table, 13 transactions and architecture decisions are in <a href={`${REPO}/blob/main/JUDGES.md`}>JUDGES.md</a>.</p>
-    </>,
-  },
-  {
     group: "Build", slug: "inicio", title: "SDK quickstart", summary: "Install, start the server and charge the first session.",
     body: <>
       <p>You need Node 22.23.4 or newer and a browser with passkeys. The packages are <b>not on npm yet</b>: they are built from the repository.</p>
       <h2>1. Pack</h2>
       <Code>{`git clone ${REPO}.git
-cd time-meter
+cd maria-protocol
 npm install --ignore-scripts
 npm run pack   # leaves the packages in release/`}</Code>
       <h2>2. Install in your project</h2>
@@ -192,8 +168,8 @@ await run.stop(); // charges what was used and returns the rest`}</Code>
         ["graceSec", "Wait before pausing on a missing signature", "10"],
         ["abandonSec", "Wait before closing an abandoned session", "300"],
         ["refundWaitingPeriod", "Ledgers a refund without the payee waits", "720"],
-        ["onStateChange", "Called on every state change", "—"],
-        ["onError", "Background errors", "—"],
+        ["onStateChange", "Called on every state change", "none"],
+        ["onError", "Background errors", "none"],
       ]} />
       <Table head={["Method", "What it does"]} rows={[
         ["createSession(data)", "Creates the session and returns { id, url }"],
@@ -349,20 +325,16 @@ export function verify(secret, header, rawBody) {
     </>,
   },
   {
-    group: "Protocol", slug: "mainnet", title: "Mainnet and security", summary: "What is missing before using real money.",
+    group: "Protocol", slug: "mainnet", title: "Mainnet and security", summary: "Not on mainnet yet: Maria runs on Stellar Testnet only.",
     body: <>
-      <p className="aviso"><b>Not possible today.</b> The network is fixed to Testnet.</p>
-      <ul>
-        <li>Contract audit.</li>
-        <li>Server keys held in a key management service (KMS).</li>
-        <li>An account or service that pays network fees: Friendbot does not exist on mainnet.</li>
-        <li>Monitoring, backups and several instances with atomic storage.</li>
-        <li>Legal review in Costa Rica, especially if a fee is charged.</li>
-      </ul>
+      <div className="obra">
+        <Taller />
+        <p><b>Not on mainnet yet.</b> The network is fixed to Stellar Testnet. Working on it.</p>
+      </div>
     </>,
   },
 ];
 
 const ORDER = ["", "quickstart", "api", "react", "webhooks", "inicio", "sdk", "errores", "agents",
-  "architecture", "conceptos", "seguridad", "mainnet", "judges"];
+  "architecture", "conceptos", "seguridad", "mainnet"];
 export const DOCS: Doc[] = ORDER.map((slug) => PAGES.find((page) => page.slug === slug)!);

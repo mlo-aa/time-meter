@@ -34,7 +34,7 @@ export interface Config {
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const network = env.STELLAR_NETWORK ?? "testnet";
-  // Mainnet está bloqueado: no hay contrato auditado ni pagador de comisiones (docs/mainnet.md).
+  // Mainnet está bloqueado: no hay contrato auditado ni pagador de comisiones.
   if (network !== "testnet") throw new Error(`Network "${network}" is blocked: testnet only`);
   const port = Number(env.PORT ?? 4173);
   const origin = new URL(env.PUBLIC_URL ?? `http://localhost:${port}`);

@@ -186,7 +186,8 @@ try {
     ["/docs/react/", "TimeMeter", "docs-react"],
     ["/docs/", "For agents", "docs-inicio"],
     ["/docs/agents/", "Copy llms.txt URL", "docs-agentes"],
-    ["/docs/judges/", "Proof on chain", "docs-jueces"],
+    ["/docs/mainnet/", "Working on it", "docs-mainnet"],
+    ["/ruta-que-no-existe", "Wrong turn", "no-existe"],
   ]) {
     await visitor.go(path);
     await visitor.sees(expected);
@@ -627,7 +628,7 @@ try {
   const unexpected = errors.filter((e) => !(e.startsWith("freighter-sin-usdc") && e.includes("409")) &&
     !(e.startsWith("integrador") && e.includes("401")) && !(e.includes("403") && e.includes("/api/admin")) &&
     !(e.includes("402") && e.includes("/heartbeat")) &&
-    !(e.includes("404") && e.includes("AAAAAAAAAAAAAAAAAAAAAA")));
+    !(e.includes("404") && (e.includes("AAAAAAAAAAAAAAAAAAAAAA") || e.includes("/ruta-que-no-existe"))));
   console.log(`errores de consola: ${unexpected.length}`);
   for (const error of unexpected) console.log(" -", error);
   sockets.forEach((socket) => socket.close());

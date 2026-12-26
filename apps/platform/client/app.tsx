@@ -195,7 +195,7 @@ function New() {
       </label>
       <div className="resumen" aria-live="polite">
         <span>Maximum the payer sets aside</span>
-        <b>{max && max > 0n ? <Amount units={max} /> : "— USDC"}</b>
+        <b>{max && max > 0n ? <Amount units={max} /> : "... USDC"}</b>
         <small>Rate × duration. What is not used goes back.</small>
       </div>
       <button className="boton" disabled={!!busy}>{busy ?? "Create link"}</button>
@@ -303,7 +303,7 @@ function History() {
                   <td data-label="Time">{clock(s.runningMs)}</td>
                   <td data-label="Total">{usdc(s.total)}</td>
                   <td data-label="Fee">{usdc(s.fee)}</td>
-                  <td data-label="Transaction">{s.tx ? <a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer">{s.tx.slice(0, 8)}…</a> : "—"}</td>
+                  <td data-label="Transaction">{s.tx ? <a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer">{s.tx.slice(0, 8)}…</a> : "-"}</td>
                 </tr>
               ))}
             </tbody>

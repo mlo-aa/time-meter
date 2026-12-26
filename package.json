@@ -1,6 +1,12 @@
 {
   "name": "time-meter",
   "private": true,
+  "license": "MIT",
+  "homepage": "https://maria-protocol.up.railway.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mlo-aa/maria-protocol.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=22.23.4"

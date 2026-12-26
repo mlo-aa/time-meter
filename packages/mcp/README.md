@@ -9,7 +9,7 @@ to `claude_desktop_config.json` (Claude Desktop) or `.cursor/mcp.json` (Cursor):
 ```json
 { "mcpServers": { "maria": {
   "command": "node",
-  "args": ["/absolute/path/to/time-meter/packages/mcp/dist/index.js"],
+  "args": ["/absolute/path/to/maria-protocol/packages/mcp/dist/index.js"],
   "env": { "MARIA_API_KEY": "tm_test_..." }
 } } }
 ```

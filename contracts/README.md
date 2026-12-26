@@ -31,7 +31,7 @@ With Rust 1.101.0 the WASM has SHA-256 `a3189d09941a506dc59d282fac987645f3fc96b1
 
 ## On Testnet
 
-Uploaded on 24 Dec 2026 with that same hash. The SDKs, the app and the demo use it. To repeat the check:
+Uploaded on 24 Dec 2026 with that same hash. The SDKs and the app use it. To repeat the check:
 
 ```bash
 npx tsx scripts/e2e-contrato.ts

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export const REPO = "https://github.com/mlo-aa/time-meter";
+export const REPO = "https://github.com/mlo-aa/maria-protocol";
 export const PROOF = "https://stellar.expert/explorer/testnet/tx/e54d8739f9e5134c6a0c4e4c41da169e8d775e79db60433b5a63f949878e2b38";
 // Las etiquetas sociales necesitan direcciones completas.
 const SITE = process.env.PUBLIC_URL ?? "https://maria-protocol.up.railway.app";
@@ -14,9 +14,9 @@ export const Brand = ({ name = "maria" }) => (
 const LANDING_NAV = [["#how", "How it works"], ["#developers", "Developers"], ["#use-cases", "Use cases"], ["#faq", "FAQ"]];
 const APP_NAV = [["/app/", "Charge"], ["/dashboard/", "Developers"], ["/docs/", "Docs"], ["/#faq", "FAQ"]];
 const FOOTER: [string, string[][]][] = [
-  ["Product", [["/app/", "Open the app"], ["/#how", "How it works"], ["/#faq", "FAQ"]]],
-  ["Developers", [["/docs/", "Documentation"], ["/docs/api/", "REST API"], ["/dashboard/", "Developer console"], ["/docs/agents/", "For AI agents"], ["/llms.txt", "llms.txt"], [REPO, "GitHub repo"]]],
-  ["Platform", [["/dashboard/admin", "Admin"], [PROOF, "Stellar Expert (Testnet)"]]],
+  ["Product", [["/app/", "Open the app"], ["/docs/", "Docs"], ["/#faq", "FAQ"]]],
+  ["Developers", [["/docs/api/", "REST API"], ["/docs/agents/", "For AI agents"], [REPO, "GitHub"]]],
+  ["Network", [[PROOF, "Stellar Expert (Testnet)"]]],
 ];
 
 export function Page(p: { title: string; description: string; path: string; script?: string; landing?: boolean; cta?: ReactNode; children: ReactNode }) {

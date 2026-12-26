@@ -8,6 +8,7 @@ import { DocPage, href } from "./site/docs/layout.tsx";
 import { DOCS } from "./site/docs/pages.tsx";
 import { Landing } from "./site/landing.tsx";
 import { Page } from "./site/layout.tsx";
+import { Missing } from "./site/missing.tsx";
 import { llms, llmsFull } from "./site/llms.ts";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -21,6 +22,7 @@ function page(path: string, element: ReactElement) {
 }
 
 page("/", <Landing />);
+writeFileSync(`${out}/404.html`, `<!doctype html>${renderToStaticMarkup(<Missing />)}`);
 // Las pantallas con datos: un marco estático y React adentro.
 const shell = (path: string, title: string, description: string, script: string) => page(path, (
   <Page path={path} title={title} description={description} script={script}>

@@ -1,3 +1,5 @@
+![maria protocol](docs/banner.png)
+
 # <img src="apps/platform/brand/maria-isotype-32.svg" alt="" width="28"> Maria Protocol
 
 [English](README.md) · **Español**
@@ -15,12 +17,12 @@ usa vuelve al pagador.
 > [one-way-channel](https://github.com/stellar-experimental/one-way-channel) **no está auditado**.
 > No lo usés con dinero real.
 
-**¿Sos jurado?** Empezá por [JUDGES.md](JUDGES.md). **Para agentes de IA:** [docs](https://maria-protocol.up.railway.app/docs/agents/) ·
+**Para agentes de IA:** [docs](https://maria-protocol.up.railway.app/docs/agents/) ·
 [llms.txt](https://maria-protocol.up.railway.app/llms.txt) · [servidor MCP](packages/mcp/README.md)
 
 **En vivo, solo Testnet:**
 
-- **Plataforma:** https://maria-protocol.up.railway.app — la app completa: cobrar, pagar,
+- **Plataforma:** https://maria-protocol.up.railway.app: la app completa: cobrar, pagar,
   recibos, panel y API. Base de datos Postgres. Producción corre con `FEE_BPS=250` (2,5 %); el valor por
   defecto del código es 0.
 
@@ -102,7 +104,7 @@ const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionS
 ```
 
 - **[Guía paso a paso](docs/integracion.md)**, desde un proyecto vacío.
-- **[Qué falta para mainnet](docs/mainnet.md)**: hoy solo funciona en Testnet.
+- Todavía no está en mainnet: hoy solo funciona en Testnet.
 - **[Dos ejemplos](examples/README.md)** con el mismo SDK: mentoría y alquiler de un proyector.
 - Los paquetes no están en npm: `npm run pack` los deja en `release/`.
 

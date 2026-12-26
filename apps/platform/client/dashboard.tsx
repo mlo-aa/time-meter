@@ -191,7 +191,7 @@ function Sessions({ sessions, empty }: { sessions: SessionView[]; empty: string 
             : <a href={s.url}>Payer link ↗</a>}
         </>,
         <span className="bandera" data-state={s.state}>{STATE[s.state]}</span>, clock(s.runningMs), <Amount units={BigInt(s.total)} />,
-        s.tx ? <a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer">{s.tx.slice(0, 8)}…</a> : "—",
+        s.tx ? <a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer">{s.tx.slice(0, 8)}…</a> : "-",
       ])} />
   );
 }
@@ -297,7 +297,7 @@ function Sidebar({ current, admin }: { current?: string; admin: boolean }) {
       <h2>Resources</h2>
       <a href="/docs/api/">API reference</a>
       <a href="/docs/webhooks/">Webhooks guide</a>
-      <a href="https://github.com/mlo-aa/time-meter">GitHub repo</a>
+      <a href="https://github.com/mlo-aa/maria-protocol">GitHub repo</a>
       {admin && <a href="/dashboard/admin" aria-current={at(path === "/dashboard/admin")}>Admin</a>}
     </aside>
   );

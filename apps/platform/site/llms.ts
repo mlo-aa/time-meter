@@ -75,7 +75,6 @@ ${NETWORK}
 - For agents: ${LIVE}/docs/agents/
 - API: ${LIVE}/docs/api/
 - Webhooks: ${LIVE}/docs/webhooks/
-- Judges guide: ${LIVE}/docs/judges/
 - Source: ${REPO}
 `;
 

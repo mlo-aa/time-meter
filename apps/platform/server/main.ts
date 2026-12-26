@@ -1,5 +1,5 @@
 // El proceso de la plataforma: sitio estático (dist/) y API.
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -107,15 +107,20 @@ async function serve(req: IncomingMessage, res: ServerResponse) {
     path = normalize(join(root, decodeURIComponent(url.pathname)));
   } catch {}
   if (path !== root && !path.startsWith(root + sep)) return res.writeHead(400).end();
-  if (!extname(path)) {
-    if (!url.pathname.endsWith("/")) return res.writeHead(308, { location: `${url.pathname}/` }).end();
-    path = join(path, "index.html");
-  }
   try {
+    if (!extname(path)) {
+      // Solo se agrega la barra final a las páginas que existen; lo demás es 404 sin vueltas.
+      if (!url.pathname.endsWith("/")) {
+        await access(join(path, "index.html"));
+        return res.writeHead(308, { location: `${url.pathname}/` }).end();
+      }
+      path = join(path, "index.html");
+    }
     const body = await readFile(path);
     res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream" }).end(body);
   } catch {
-    res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("Not found");
+    const page = await readFile(join(root, "404.html"));
+    res.writeHead(404, { "content-type": TYPES[".html"] }).end(page);
   }
 }
 

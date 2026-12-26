@@ -1,4 +1,5 @@
 import { Page } from "./layout.tsx";
+import { Taxi } from "./taxi.tsx";
 
 // Ejemplo de la portada: 60 USDC/h cobrados cada 60 s, igual que el cobro real.
 const START = 24 * 60 + 18;
@@ -68,32 +69,6 @@ const Fader = () => (
       <line x1="90" x2="130" y1="26" y2="26" stroke="#fff" strokeWidth="3" />
     </g>
   </svg>
-);
-
-/** El techo de un taxi rojo de Costa Rica, con su rótulo amarillo. */
-const Taxi = () => (
-  <div className="calle" aria-hidden="true">
-    <svg viewBox="0 0 800 250" className="carro">
-      <defs>
-        <pattern id="trama" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#fff" /></pattern>
-        <linearGradient id="brillo" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity=".34" /><stop offset=".55" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <g className="rotulo-taxi">
-        <path d="M355 24 Q358 14 370 14 H430 Q442 14 445 24 L458 74 H342 Z" fill="#ffc400" />
-        <text x="400" y="57" textAnchor="middle" fontSize="30" fontWeight="700" letterSpacing="3" fill="#000">TAXI</text>
-      </g>
-      <path id="techo" d="M62 250 L106 214 Q128 200 160 196 L234 106 Q258 76 300 73 Q400 64 500 73 Q542 76 566 106 L640 196 Q672 200 694 214 L738 250 Z" fill="#d61f26" />
-      <path d="M160 196 L234 106 Q258 76 300 73 Q400 64 500 73 Q542 76 566 106 L640 196 Z" fill="url(#brillo)" />
-      <path d="M62 250 L106 214 Q128 200 160 196 L234 106 Q258 76 300 73 Q400 64 500 73 Q542 76 566 106 L640 196 Q672 200 694 214 L738 250 Z" fill="url(#trama)" opacity=".14" />
-      <path d="M200 196 L258 122 Q268 108 290 106 L388 102 V196 Z M412 102 L510 106 Q532 108 542 122 L600 196 H412 Z" fill="#0b0b0b" />
-      <path d="M228 184 L280 118 H318 L262 184 Z M440 118 H470 L424 184 H398 Z" fill="#fff" opacity=".09" />
-      <path d="M160 196 H640" stroke="#fff" strokeOpacity=".3" strokeWidth="2" />
-      <path d="M150 190 q-34 -4 -38 16 q22 10 44 2 Z M650 190 q34 -4 38 16 q-22 10 -44 2 Z" fill="#b3141c" />
-    </svg>
-    <div className="carretera" />
-  </div>
 );
 
 const FAQ = [
