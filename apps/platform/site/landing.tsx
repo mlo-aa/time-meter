@@ -1,10 +1,10 @@
-import { DEMO, Page } from "./layout.tsx";
+import { Page } from "./layout.tsx";
 
 // Ejemplo de la portada: 60 USDC/h cobrados cada 60 s, igual que el cobro real.
 const START = 24 * 60 + 18;
 const DOTS = 28;
 
-const CURL = `curl https://time-meter-production.up.railway.app/api/v1/sessions \\
+const CURL = `curl https://maria-protocol.up.railway.app/api/v1/sessions \\
   -H "authorization: Bearer $TIME_METER_KEY" \\
   -d '{"name":"Room 2","rate":"60.00","minutes":60,"granularitySec":60}'
 
@@ -79,7 +79,7 @@ export function Landing() {
         <h1>The metered-time payment protocol on Stellar.</h1>
         <p className="bajada">Pay by the minute in USDC, pause anytime, keep the change.<span className="largo"> Open-source Stellar MPP payment channels, passkeys, React SDK, and hosted REST API.</span></p>
         <div className="botones">
-          <a className="pildora blanca" href={DEMO}>Try live meter →</a>
+          <a className="pildora blanca" href="/app/">Sign up / Log in →</a>
           <a className="pildora vidrio" href="/docs/api/">Read API docs</a>
         </div>
       </div>

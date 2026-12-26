@@ -14,10 +14,8 @@ payer sets aside a maximum, the meter runs in intervals, and whatever is not use
 
 **Try it now (Stellar Testnet, test money only):**
 
-- **Platform:** https://time-meter-production.up.railway.app — charge, pay, receipts, dashboard and
+- **Platform:** https://maria-protocol.up.railway.app — charge, pay, receipts, dashboard and
   REST API, with a 2.5 % platform fee.
-- **Minimal demo:** https://adventurous-truth-production-10a4702e.up.railway.app — one page with a
-  real passkey (360 USDC/h, billed every 10 s, 1 minute max).
 
 > Hosted on Railway's free plan: the first load after a quiet period can take about 10 seconds.
 > If you get a 502, reload.
@@ -47,12 +45,12 @@ Two ways, depending on who runs the server.
 
 No Stellar code and no keys on your side.
 
-1. Open the [dashboard](https://time-meter-production.up.railway.app/dashboard/), sign in with a
+1. Open the [dashboard](https://maria-protocol.up.railway.app/dashboard/), sign in with a
    passkey or Freighter, create a project and an API key.
 2. Create a session from your server:
 
 ```bash
-curl https://time-meter-production.up.railway.app/api/v1/sessions \
+curl https://maria-protocol.up.railway.app/api/v1/sessions \
   -H "authorization: Bearer $TIME_METER_KEY" \
   -d '{"name":"Room 2","rate":"20.00","minutes":60,"granularitySec":60}'
 ```
@@ -75,7 +73,7 @@ export function verify(secret, header, rawBody) {
 You can also `GET /api/v1/sessions`, and `POST /api/v1/sessions/:id/pause`, `/resume` or `/close`.
 `rate` is in USDC per hour; `granularitySec` is 10 or 60; `minutes` goes from 1 to 480. Amounts in
 responses are integers with 7 decimals. Full reference:
-[API docs](https://time-meter-production.up.railway.app/docs/api/).
+[API docs](https://maria-protocol.up.railway.app/docs/api/).
 
 ### B. Self-hosted SDK
 

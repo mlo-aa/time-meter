@@ -17,13 +17,11 @@ usa vuelve al pagador.
 
 **En vivo, solo Testnet:**
 
-- **Plataforma:** https://time-meter-production.up.railway.app — la app completa: cobrar, pagar,
+- **Plataforma:** https://maria-protocol.up.railway.app — la app completa: cobrar, pagar,
   recibos, panel y API, con comisión de 2,5 %. Base de datos Postgres.
-- **Demo mínima:** https://adventurous-truth-production-10a4702e.up.railway.app — una sola página
-  con passkey (360 USDC/h, cada 10 s, máximo 1 min), sesiones en disco.
 
 > El plan gratuito de Railway puede dormir un servicio sin visitas: **la primera carga puede tardar
-> unos segundos** (cerca de 10 en la demo). Si devuelve un error 502, recargá la página.
+> unos segundos** (cerca de 10). Si devuelve un error 502, recargá la página.
 
 ## Qué hace
 

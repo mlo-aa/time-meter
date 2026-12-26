@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DEMO, REPO } from "../layout.tsx";
+import { REPO } from "../layout.tsx";
 
 export interface Doc {
   slug: string;
@@ -31,7 +31,7 @@ export const DOCS: Doc[] = [
       </ul>
       <ul>
         <li><a href="/docs/conceptos/">Concepts</a>: the ideas, without jargon.</li>
-        <li><a href={DEMO}>Live demo</a> and <a href={REPO}>source code</a>.</li>
+        <li><a href="/app/">Sign up or log in</a> and <a href={REPO}>source code</a>.</li>
       </ul>
       <p className="aviso">Stellar Testnet only. The payment contract is not audited: do not use it with real money.</p>
     </>,
@@ -156,7 +156,7 @@ await run.stop(); // charges what was used and returns the rest`}</Code>
         ["POST /api/v1/sessions/:id/resume", "Resume what you paused"],
         ["POST /api/v1/sessions/:id/close", "Cut off and charge; if unopened, disables the link"],
       ]} />
-      <Code>{`curl https://time-meter-production.up.railway.app/api/v1/sessions \\
+      <Code>{`curl https://maria-protocol.up.railway.app/api/v1/sessions \\
   -H "authorization: Bearer $TIME_METER_KEY" \\
   -d '{"name":"Room 2","rate":"20.00","minutes":60,"granularitySec":60}'`}</Code>
       <p>Send the response's <code>url</code> to the payer. Amounts are in base units (7 decimals). The project's address gets paid. Each project allows 120 requests per minute. Creating is not idempotent: if a request is cut off, check the list before repeating it. Changes are sent to your <a href="/docs/webhooks/">webhook</a>.</p>

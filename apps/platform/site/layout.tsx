@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 
 export const REPO = "https://github.com/mlo-aa/time-meter";
-export const DEMO = "https://adventurous-truth-production-10a4702e.up.railway.app";
 export const PROOF = "https://stellar.expert/explorer/testnet/tx/e54d8739f9e5134c6a0c4e4c41da169e8d775e79db60433b5a63f949878e2b38";
 // Las etiquetas sociales necesitan direcciones completas.
-const SITE = process.env.PUBLIC_URL ?? "https://time-meter-production.up.railway.app";
+const SITE = process.env.PUBLIC_URL ?? "https://maria-protocol.up.railway.app";
 
 const OG_ALT = "Maria: pay per minute on Stellar, with a live session meter";
 
@@ -59,7 +58,7 @@ export function Page(p: { title: string; description: string; path: string; scri
               )}
               <a href={REPO}>GitHub</a>
             </nav>
-            <a className="pildora" href={DEMO}>Try <span className="largo">live </span>meter →</a>
+            <a className="pildora" href="/app/"><span className="largo">Sign up / </span>Log in</a>
           </div>
         </header>
         <main id="contenido">{p.children}</main>
