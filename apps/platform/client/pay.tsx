@@ -1,5 +1,5 @@
 // /s/:id (quien paga) y /r/:id (recibo). Sin cuenta: el link es la llave.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { isFinal, type Descriptor } from "@time-meter/protocol";
 import type { SessionView } from "../server/sessions.ts";
@@ -7,6 +7,8 @@ import {
   CopyButton, Empty, Failed, Loading, api, clock, date, money, parseUnits, percent, short, txUrl, usdc,
   useAction, useLoad,
 } from "./ui.tsx";
+import { WalletPanel, useBalance } from "./funds.tsx";
+import { saved } from "./saved.ts";
 
 const path = location.pathname.replace(/\/+$/, "");
 const id = path.split("/")[2] ?? "";
@@ -43,12 +45,11 @@ function Pay() {
   const action = useAction();
   const [tools, setTools] = useState<Tools | null>(null);
   const [address, setAddress] = useState<string | null>(null);
-  const [balance, setBalance] = useState<bigint | null>(null);
+  const funds = useBalance(address);
+  const balance = funds.balance;
+  // Una vez montado, el taxímetro se queda: apartar baja el saldo y no debe quitarlo de la pantalla.
+  const metering = useRef(false);
 
-  async function ready(t: Tools, contractId: string) {
-    setAddress(contractId);
-    setBalance(parseUnits((await t.testnet.usdcOf(contractId)).toFixed(7)));
-  }
   const load = async () => {
     const t = tools ?? await payTools();
     setTools(t);
@@ -61,21 +62,37 @@ function Pay() {
     void action.run("Resuming…", async () => {
       const t = await load();
       if (!t.wallet.saved("pagar")) return;
-      await ready(t, (await t.wallet.connectWallet("pagar")).contractId);
+      setAddress((await t.wallet.connectWallet("pagar")).contractId);
     });
   }, [started]);
+  // Se baja antes del toque: Safari en iOS solo abre la passkey si no hay esperas en el medio.
+  const waiting = !!s && !isFinal(s.state) && !address;
+  useEffect(() => {
+    if (waiting) void load();
+  }, [waiting]);
 
   if (!s) {
     if (error && (error as { status?: number }).status === 404) return <Missing />;
     return error ? <Failed error={error} retry={reload} /> : <Loading />;
   }
-  const open = (create: boolean) => action.run(create ? "Creating your account… (up to 30 seconds)" : "Opening your account…", async () => {
-    const t = await load();
-    const wallet = create ? await t.wallet.createWallet("pagar", `Payments ${new Date().toLocaleDateString("en-US")}`) : await t.wallet.connectWallet("pagar");
-    await ready(t, wallet.contractId);
-  });
+  // La passkey de quien paga o, si no es quien cobra esta sesión, la de cobros de este navegador.
+  const mine = saved("cobrar");
+  const known = saved("pagar") ?? (mine && mine.contractId !== s.payee ? mine : null);
+  const open = (how: "create" | "connect" | "known") => {
+    if (how === "create" && known &&
+        !confirm("This browser already has a passkey wallet. Create a new, separate one anyway?")) return;
+    void action.run(how === "create" ? "Creating your account… (up to 30 seconds)" : "Opening your account…", async () => {
+      const t = await load();
+      if (how === "known" && !saved("pagar")) t.wallet.adopt("pagar", known!);
+      const wallet = how === "create"
+        ? await t.wallet.createWallet("pagar", `Payments ${new Date().toLocaleDateString("en-US")}`)
+        : await t.wallet.connectWallet("pagar");
+      setAddress(wallet.contractId);
+    });
+  };
   const need = BigInt(s.deposit);
   const final = isFinal(s.state);
+  if (address && tools && balance !== null && (s.state !== "created" || balance >= need)) metering.current = true;
 
   return (
     <div className="angosto">
@@ -98,28 +115,45 @@ function Pay() {
 
       {!final && !address && s.state === "created" && (
         <div className="pila">
-          <button type="button" className="boton" disabled={!!action.busy} onClick={() => open(true)}>Pay with fingerprint or face</button>
-          <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => open(false)}>I have an account</button>
+          {known ? (
+            <>
+              <button type="button" className="boton" disabled={!!action.busy} onClick={() => open("known")}>Continue with my passkey</button>
+              <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => open("create")}>Create a new wallet</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="boton" disabled={!!action.busy} onClick={() => open("create")}>Pay with fingerprint or face</button>
+              <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => open("connect")}>I have an account</button>
+            </>
+          )}
         </div>
       )}
-      {!final && !address && s.state !== "created" && !started && (
-        <p className="aviso">Someone else already opened this session, or it was opened in another tab.</p>
+      {!final && !address && s.state !== "created" && (
+        <div className="aviso">
+          <p>This session is already open, and this tab does not have it loaded. If you are the payer, open your
+            wallet again to see it, continue, or recover your deposit.</p>
+          <button type="button" className="boton" disabled={!!action.busy} onClick={() => open(known ? "known" : "connect")}>Continue with my passkey</button>
+        </div>
+      )}
+      {!final && !address && (
+        <p className="nota">
+          You pay from a passkey smart wallet so each minute is signed automatically, with no wallet pop-ups.
+        </p>
       )}
 
-      {address && tools && balance !== null && s.state === "created" && balance < need && (
-        <div className="aviso">
-          <p>Your wallet has {money(balance)} USDC and {money(need)} are needed.</p>
-          <button type="button" className="boton" disabled={!!action.busy} onClick={() => action.run("Getting test money… (about 30 seconds)", async () => {
-            const whole = Number((need + 9_999_999n) / 10_000_000n);
-            await tools.testnet.fundWallet(address, whole);
-            await ready(tools, address);
-          })}>Get test money</button>
-        </div>
+      {address && (
+        <WalletPanel address={address} funds={funds} give={Number((need + 9_999_999n) / 10_000_000n)}>
+          {s.state === "created" && !metering.current && balance !== null && balance < need && (
+            <p className="aviso">Your wallet has {money(balance)} USDC and {money(need)} are needed. Use "Get test USDC".</p>
+          )}
+          <p className="nota">
+            You pay from a passkey smart wallet so each minute is signed automatically, with no wallet pop-ups.
+          </p>
+        </WalletPanel>
       )}
-      {address && tools && balance !== null && (s.state !== "created" || balance >= need) && (
+      {address && tools && metering.current && (
         <>
-          <p className="nota">Your wallet: {money(balance)} USDC when you came in.</p>
-          <Meter s={s} tools={tools} address={address} onEnd={() => void reload()} />
+          <Meter s={s} tools={tools} address={address} onEnd={() => { void reload(); void funds.refresh(); }} />
           {final && <p><a className="boton" href={`/r/${id}`}>View the receipt</a></p>}
         </>
       )}

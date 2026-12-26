@@ -7,7 +7,7 @@ import { seal } from "./secrets.ts";
 import { webhookUrl } from "./webhooks.ts";
 import { HttpError } from "./errors.ts";
 
-const missing = () => new HttpError(404, "no_existe", "No existe");
+const missing = () => new HttpError(404, "no_existe", "Not found");
 const uuid = (value: string) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value)) throw missing();
   return value;
@@ -28,7 +28,7 @@ export function createProjects(db: Db, secrets: { master: Buffer; local: boolean
     async create(accountId: string, input: { name?: unknown; payee?: unknown }) {
       const name = typeof input.name === "string" ? input.name.trim() : "";
       const payee = String(input.payee);
-      if (name.length < 1 || name.length > 80) throw new HttpError(400, "nombre_invalido", "El nombre va de 1 a 80 letras");
+      if (name.length < 1 || name.length > 80) throw new HttpError(400, "nombre_invalido", "The name must be 1 to 80 characters");
       if (!StrKey.isValidEd25519PublicKey(payee) && !StrKey.isValidContract(payee)) {
         throw new HttpError(400, "direccion_invalida", "The payee address is not a Stellar address");
       }

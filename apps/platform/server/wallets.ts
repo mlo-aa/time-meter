@@ -66,7 +66,7 @@ export function createWallets(db: Db, config: Config, transactions: Transactions
         `select contract_id as "contractId", birth_wasm_hash as "birthWasmHash",
            creation_tx_hash as "creationTransactionHash", creation_ledger as "creationLedger"
          from wallet_births where credential_id = $1`, [String(body.credentialId)]);
-      if (!row) throw new HttpError(404, "sin_registro", "No conocemos esa cuenta");
+      if (!row) throw new HttpError(404, "sin_registro", "We do not know that account");
       return row;
     },
   };

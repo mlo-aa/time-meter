@@ -18,7 +18,7 @@ export function masterKey(config: { masterKey?: string; masterKeyFile: string })
     encoded = readFileSync(config.masterKeyFile, "utf8").trim();
   }
   const key = Buffer.from(encoded, "base64");
-  if (key.length !== 32) throw new Error("La llave maestra debe tener 32 bytes en base64");
+  if (key.length !== 32) throw new Error("MASTER_KEY must be 32 bytes in base64");
   return key;
 }
 

@@ -7,6 +7,8 @@ import type { SessionView } from "../server/sessions.ts";
 import {
   CopyButton, Empty, Failed, Loading, api, clock, date, money, percent, short, txUrl, usdc, useAction, useLoad,
 } from "./ui.tsx";
+import { WalletChip, WalletPanel, useBalance, type Funds } from "./funds.tsx";
+import { saved } from "./saved.ts";
 
 const LABEL: Record<State, string> = {
   created: "Waiting to be opened", funded: "Funded, not started", running: "Running",
@@ -27,10 +29,38 @@ function Login() {
   useEffect(() => {
     if (dashboard) document.title = `${title} · Maria`;
   }, []);
-  const enter = (create: boolean) => run(create ? "Creating your account… (up to 30 seconds)" : "Signing in…", async () => {
+  // Si el diálogo de la passkey no se abre solo (Safari en iOS), se completa con otro toque.
+  const [finish, setFinish] = useState<{ sign: () => Promise<void> } | null>(null);
+  // Se baja antes del toque, para no meter una espera entre el toque y la passkey.
+  useEffect(() => void newWallet(), []);
+  const signInWith = async (wallet: { contractId: string; credentialId: string }) => {
     const w = await newWallet();
-    const wallet = create ? await w.createWallet("cobrar", `Charges ${new Date().toLocaleDateString("en-US")}`) : w.saved("cobrar") ?? await w.connectWallet("cobrar");
-    await w.signIn(wallet);
+    try {
+      await (await w.prepareSignIn(wallet))();
+    } catch (error) {
+      setFinish({ sign: await w.prepareSignIn(wallet) });
+      throw error;
+    }
+    location.assign(after());
+  };
+  const enter = (create: boolean) => {
+    if (create && saved("cobrar") &&
+        !confirm("This browser already has a Maria passkey account. Create a new, separate wallet anyway?")) return;
+    setFinish(null);
+    void run(create ? "Creating your account… (up to 30 seconds)" : "Signing in…", async () => {
+      const w = await newWallet();
+      await signInWith(create
+        ? await w.createWallet("cobrar", `Charges ${new Date().toLocaleDateString("en-US")}`)
+        : w.saved("cobrar") ?? await w.connectWallet("cobrar"));
+    });
+  };
+  const finishSignIn = () => run("Signing in…", async () => {
+    try {
+      await finish!.sign();
+    } catch (error) {
+      setFinish(null);
+      throw error;
+    }
     location.assign(after());
   });
   const freighter = () => run("Waiting for Freighter…", async () => {
@@ -46,6 +76,12 @@ function Login() {
         <button type="button" className="boton claro" disabled={!!busy} onClick={() => enter(false)}>I have an account</button>
         <button type="button" className="boton claro" disabled={!!busy} onClick={freighter}>Sign in with Freighter</button>
       </div>
+      {finish && (
+        <div className="aviso">
+          <p>One more step: confirm with your passkey to finish signing in.</p>
+          <button type="button" className="boton" disabled={!!busy} onClick={finishSignIn}>Finish signing in</button>
+        </div>
+      )}
       <p role="status">{busy}</p>
       {error && <p className="aviso" role="alert">{error}</p>}
       {!window.PublicKeyCredential && <p className="aviso">This browser does not support passkeys. Try an up-to-date Chrome or Safari.</p>}
@@ -131,13 +167,13 @@ function New() {
   );
 }
 
-function Qr({ text }: { text: string }) {
+function Qr({ text, label = "QR code of the payment link" }: { text: string; label?: string }) {
   const [svg, setSvg] = useState("");
   useEffect(() => {
     void QRCode.toString(text, { type: "svg", margin: 1, color: { dark: "#17140f", light: "#fffdf7" } }).then(setSvg);
   }, [text]);
   // El SVG lo genera la librería a partir del link; no lleva texto de nadie más.
-  return <div className="qr" role="img" aria-label="QR code of the payment link" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div className="qr" role="img" aria-label={label} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 function One({ id }: { id: string }) {
@@ -170,6 +206,14 @@ function One({ id }: { id: string }) {
             <Qr text={s.url} />
             <p className="link"><a href={s.url}>{s.url}</a></p>
           </>
+        )}
+        {s.state === "funded" && <p className="aviso">The payer deposited but hasn't started yet. Stopping now returns their deposit.</p>}
+        {s.state === "paused" && s.pauseReason !== "payee" && (
+          <p className="aviso">
+            {s.pauseReason === "missed_heartbeat" ? "Paused because the payer's browser stopped signing."
+              : s.pauseReason === "server_restart" ? "Paused because the server restarted."
+              : "Paused by the payer."} Only the payer can resume.
+          </p>
         )}
         {s.state === "closing" && <p className="aviso">The charge is being sent. If it fails, it retries on its own.</p>}
         <div className="pila">
@@ -226,7 +270,24 @@ function History() {
   );
 }
 
-function Account({ children }: { children: React.ReactNode }) {
+function Wallet({ address, funds }: { address: string; funds: Funds }) {
+  const passkey = address.startsWith("C");
+  return (
+    <div className="angosto">
+      <h1>Wallet</h1>
+      <WalletPanel address={address} funds={funds} give={10}>
+        <h2>Deposit address</h2>
+        <p>Send Testnet USDC to the address above, or scan this code.</p>
+        <Qr text={address} label="QR code of your wallet address" />
+        <p><a href={`https://stellar.expert/explorer/testnet/${passkey ? "contract" : "account"}/${address}`}
+          target="_blank" rel="noopener noreferrer">View on stellar.expert (Testnet) ↗</a></p>
+        {passkey && <p className="nota">Direct withdrawals from passkey wallets are coming soon.</p>}
+      </WalletPanel>
+    </div>
+  );
+}
+
+function Account({ children }: { children: (address: string, funds: Funds) => React.ReactNode }) {
   const { data, error, reload } = useLoad(async () => {
     const me = await api<{ address: string } | null>("/api/session");
     if (me) return me;
@@ -234,18 +295,24 @@ function Account({ children }: { children: React.ReactNode }) {
     return new Promise<never>(() => {});
   });
   if (!data) return error ? <Failed error={error} retry={reload} /> : <Loading />;
+  return <SignedIn address={data.address}>{children}</SignedIn>;
+}
+
+function SignedIn({ address, children }: { address: string; children: (address: string, funds: Funds) => React.ReactNode }) {
+  const funds = useBalance(address);
   return (
     <>
       <nav className="cuenta" aria-label="Your account">
         <a href="/app/">Charges</a>
         <a href="/app/historial">History</a>
-        <span title={data.address}>Your wallet: {short(data.address)}</span>
+        <a href="/app/wallet">Wallet</a>
+        <WalletChip address={address} funds={funds} />
         <button type="button" onClick={async () => {
           await fetch("/api/auth/logout", { method: "POST" });
           location.assign("/app/entrar/");
         }}>Sign out</button>
       </nav>
-      {children}
+      {children(address, funds)}
     </>
   );
 }
@@ -259,7 +326,11 @@ function App() {
     : path === "/app/historial" ? <History />
     : path === "/app" ? <Home />
     : <Empty title="This page does not exist"><a href="/app/">Go to your charges</a></Empty>;
-  return <Account>{screen}</Account>;
+  return (
+    <Account>
+      {(address, funds) => (path === "/app/wallet" ? <Wallet address={address} funds={funds} /> : screen)}
+    </Account>
+  );
 }
 
 createRoot(document.getElementById("app")!).render(<App />);

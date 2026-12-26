@@ -2,23 +2,9 @@
 import { IndexedDBStorage, SmartAccountKit, type StoredCredential } from "smart-account-kit";
 import { ACCOUNT_WASM_HASH, PASSPHRASE, RPC_URL, WEBAUTHN_VERIFIER } from "../network.ts";
 import { api } from "./ui.tsx";
+import { remember, saved, type Role, type Saved } from "./saved.ts";
 
-/** Nada secreto: la dirección de la wallet y el id de la passkey de este dispositivo. */
-export interface Saved {
-  contractId: string;
-  credentialId: string;
-}
-/** Cobrar y pagar usan cuentas distintas aunque sea el mismo dispositivo. */
-export type Role = "cobrar" | "pagar";
-const keyOf = (role: Role) => `time-meter:wallet:${role}`;
-export const saved = (role: Role): Saved | null => {
-  try {
-    return JSON.parse(localStorage.getItem(keyOf(role)) ?? "null");
-  } catch {
-    return null;
-  }
-};
-const remember = (role: Role, wallet: Saved) => localStorage.setItem(keyOf(role), JSON.stringify(wallet));
+export { saved, type Role, type Saved };
 
 /**
  * El registro de la librería, con respaldo en nuestro servidor. Lo que viene de allá se copia campo
@@ -98,21 +84,29 @@ const toBytes = (text: string) =>
 const toText = (buffer: ArrayBuffer) =>
   btoa(String.fromCharCode(...new Uint8Array(buffer))).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 
-/** Inicia sesión firmando el reto del servidor con la passkey. */
-export async function signIn({ contractId, credentialId }: Saved) {
+/**
+ * Pide el reto y devuelve la función que abre el diálogo de la passkey. Separado porque Safari en
+ * iOS solo abre ese diálogo si sale directo de un toque: entre medio no puede haber pedidos.
+ */
+export async function prepareSignIn({ contractId, credentialId }: Saved) {
   await register(credentialId);
   const c = await api<{ challengeId: string; challenge: string; rpId: string }>(
     "/api/auth/challenge", { address: contractId });
-  const credential = await navigator.credentials.get({ publicKey: {
-    challenge: toBytes(c.challenge), rpId: c.rpId, userVerification: "required",
-    allowCredentials: [{ type: "public-key", id: toBytes(credentialId) }],
-  } }) as PublicKeyCredential;
-  const r = credential.response as AuthenticatorAssertionResponse;
-  await api("/api/auth/passkey", { challengeId: c.challengeId, response: {
-    id: credential.id, rawId: credential.id, type: credential.type, clientExtensionResults: {},
-    response: {
-      clientDataJSON: toText(r.clientDataJSON), authenticatorData: toText(r.authenticatorData),
-      signature: toText(r.signature),
-    },
-  } });
+  return async () => {
+    const credential = await navigator.credentials.get({ publicKey: {
+      challenge: toBytes(c.challenge), rpId: c.rpId, userVerification: "required",
+      allowCredentials: [{ type: "public-key", id: toBytes(credentialId) }],
+    } }) as PublicKeyCredential;
+    const r = credential.response as AuthenticatorAssertionResponse;
+    await api("/api/auth/passkey", { challengeId: c.challengeId, response: {
+      id: credential.id, rawId: credential.id, type: credential.type, clientExtensionResults: {},
+      response: {
+        clientDataJSON: toText(r.clientDataJSON), authenticatorData: toText(r.authenticatorData),
+        signature: toText(r.signature),
+      },
+    } });
+  };
 }
+
+/** Usa en un rol la passkey que este navegador ya tiene guardada en el otro. */
+export const adopt = (role: Role, wallet: Saved) => remember(role, wallet);

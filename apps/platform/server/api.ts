@@ -67,7 +67,7 @@ export function createApi(options: {
         return Response.json(after);
       }
     }
-    throw new HttpError(404, "no_existe", "Ruta desconocida");
+    throw new HttpError(404, "no_existe", "Unknown route");
   }
 
   async function route(request: Request, ip: string): Promise<Response> {
@@ -76,7 +76,7 @@ export function createApi(options: {
     if (pathname.startsWith("/api/v1/")) return v1(request, ip, pathname);
     // Una cookie solo vale desde nuestras páginas (CSRF).
     if (method !== "GET" && request.headers.get("origin") !== config.origin) {
-      throw new HttpError(403, "origen", "Pedido desde otro origen");
+      throw new HttpError(403, "origen", "Request from another origin");
     }
     const signingIn = pathname.startsWith("/api/auth/");
     // Las pantallas se refrescan solas y varias personas pueden compartir IP: leer tiene más margen.
@@ -118,7 +118,7 @@ export function createApi(options: {
     if (method === "POST" && pathname === "/api/relayer") {
       if (!allow(`relayer:${ip}`, 10)) throw new HttpError(429, "demasiados_pedidos", "Too many requests; wait a minute");
       const text = await request.text();
-      if (text.length > 32_000) throw new HttpError(413, "muy_grande", "Pedido demasiado grande");
+      if (text.length > 32_000) throw new HttpError(413, "muy_grande", "Request too large");
       const response = await relay(config.relayerUrl, {
         method: "POST", headers: { "content-type": "application/json" }, body: text,
       });
@@ -148,7 +148,7 @@ export function createApi(options: {
     }
     if (method === "GET" && pathname === "/api/sessions.csv") {
       return new Response(await sessions.csv(mine), { headers: {
-        "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="sesiones.csv"',
+        "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="maria-sessions.csv"',
       } });
     }
     if (pathname === "/api/sessions") {
@@ -214,7 +214,7 @@ export function createApi(options: {
         return new Response(null, { status: 204 });
       }
     }
-    throw new HttpError(404, "no_existe", "Ruta desconocida");
+    throw new HttpError(404, "no_existe", "Unknown route");
   }
 
   return async function handle(request: Request, ip: string): Promise<Response> {
@@ -223,7 +223,7 @@ export function createApi(options: {
       response = await route(request, ip);
     } catch (error) {
       if (!(error instanceof HttpError)) options.onError?.(error);
-      const known = error instanceof HttpError ? error : new HttpError(500, "interno", "Error interno");
+      const known = error instanceof HttpError ? error : new HttpError(500, "interno", "Internal error");
       response = Response.json({ error: known.code, message: known.message }, { status: known.status });
     }
     response.headers.set("cache-control", "no-store");

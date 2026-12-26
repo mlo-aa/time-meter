@@ -35,9 +35,9 @@ export function webhookUrl(value: unknown, local: boolean): string {
   } catch {
     throw invalid("The URL is not valid");
   }
-  if (String(value).length > 500) throw invalid("La URL es demasiado larga");
-  if (url.protocol !== "https:" && !(local && url.protocol === "http:")) throw invalid("La URL debe usar https");
-  if (url.username || url.password) throw invalid("La URL no puede llevar usuario ni clave");
+  if (String(value).length > 500) throw invalid("The URL is too long");
+  if (url.protocol !== "https:" && !(local && url.protocol === "http:")) throw invalid("The URL must use https");
+  if (url.username || url.password) throw invalid("The URL cannot include a username or password");
   const host = url.hostname.replace(/^\[|\]$/g, "");
   if (!local && (host === "localhost" || host.endsWith(".localhost") || (isIP(host) && !isPublic(host)))) {
     throw invalid("The URL must be public");

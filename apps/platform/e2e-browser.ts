@@ -108,7 +108,7 @@ try {
       isUserVerified: true, automaticPresenceSimulation: true,
     } });
     const size = (width: number) => cdp("Emulation.setDeviceMetricsOverride",
-      { width, height: width < 500 ? 844 : 800, mobile: width < 500, deviceScaleFactor: 1 });
+      { width, height: width < 500 ? 844 : 900, mobile: width < 500, deviceScaleFactor: 1 });
     await size(390);
     const run = async (expression: string) =>
       (await cdp("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.value;
@@ -133,7 +133,8 @@ try {
         window.addEventListener("message", ({ data }) => {
           if (data?.source !== "FREIGHTER_EXTERNAL_MSG_REQUEST") return;
           if (data.type === "SUBMIT_BLOB") return window.__firmar(JSON.stringify({ id: data.messageId, blob: data.blob }));
-          answer(data.messageId, { isConnected: true, isAllowed: true, publicKey: address });
+          answer(data.messageId, { isConnected: true, isAllowed: true, publicKey: address,
+            networkDetails: { network: "TESTNET", networkPassphrase: "Test SDF Network ; September 2015" } });
         });
       }` });
     }
@@ -147,7 +148,7 @@ try {
         `(()=>{const b=[...document.querySelectorAll("button,a.boton")].find(e=>e.textContent.trim().startsWith(${JSON.stringify(label)})&&!e.disabled);
           if(!b)return false;b.click();return true})()`) as Promise<boolean>),
       async shot(screen: string) {
-        for (const [device, width] of [["celular", 390], ["compu", 1280]] as const) {
+        for (const [device, width] of [["celular", 390], ["compu", 1440]] as const) {
           await size(width);
           await sleep(250);
           const wide = await run("document.documentElement.scrollWidth");
@@ -176,6 +177,7 @@ try {
   step("cuenta de cobro creada con passkey y sesión iniciada");
   for (const [path, expected, screen] of [
     ["/app/historial", "No finished sessions yet", "app-historial-vacio"],
+    ["/app/wallet", "Deposit address", "app-wallet"],
     ["/app/s/AAAAAAAAAAAAAAAAAAAAAA", "Not found", "app-sesion-no-existe"],
     ["/app/otra", "This page does not exist", "app-pagina-no-existe"],
   ]) {
@@ -212,9 +214,9 @@ try {
   await payer.sees("2.5%");
   await payer.shot("pagar-antes");
   await payer.click("Pay with fingerprint or face");
-  await payer.sees("Get test money", 150);
+  await payer.sees("are needed", 150);
   await payer.shot("pagar-sin-saldo");
-  await payer.click("Get test money");
+  await payer.click("Get test USDC");
   await payer.sees("Deposit 12.00 USDC", 180);
   await payer.shot("pagar-apartar");
   await payer.click("Deposit");
@@ -255,14 +257,17 @@ try {
   async function deposit(id: string, payer_ = payer) {
     const payer = payer_;
     await payer.go(`/s/${id}`);
-    await payer.click("I have an account");
+    // Con la passkey ya guardada en este navegador el botón cambia de nombre.
+    await until("botón para abrir la cuenta", () => payer.run(`(()=>{const b=[...document.querySelectorAll("button")]
+      .find(e=>["Continue with my passkey","I have an account"].includes(e.textContent.trim())&&!e.disabled);
+      if(!b)return false;b.click();return true})()`) as Promise<boolean>);
     const offer = await until("saldo", async () => {
       const screen = await payer.text();
       return screen.includes("are needed") ? "recargar" : screen.includes("Deposit 12.00") && "listo";
     }, 90).catch(async (error) => {
       throw new Error(`${error.message}\n--- pantalla ---\n${await payer.text()}`);
     });
-    if (offer === "recargar") await payer.click("Get test money");
+    if (offer === "recargar") await payer.click("Get test USDC");
     await payer.sees("Deposit 12.00", 180);
     await payer.click("Deposit");
     await payer.sees("Start", 90);
@@ -282,6 +287,13 @@ try {
   const third = await newSession("Proyector");
   await deposit(third);
   await payer.sees("Recover my deposit");
+  // Como si hubiera cerrado la pestaña: sin la llave de sesión, la passkey abre igual la salida.
+  await payer.run("sessionStorage.clear()");
+  await payer.go(`/s/${third}`);
+  await payer.sees("this tab does not have it loaded");
+  await payer.shot("pagar-otra-pestana");
+  await payer.click("Continue with my passkey");
+  await payer.sees("Recover my deposit", 90);
   await payer.click("Recover my deposit");
   // El cobrador detecta el pedido en la red y cierra: el depósito vuelve sin esperar la hora.
   await payer.sees("Refunded", 90);
@@ -308,7 +320,13 @@ try {
   await payee.shot("app-inicio");
   await payee.click("Sign out").catch(() => payee.run(`document.querySelector(".cuenta button").click()`));
   await payee.sees("Sign in to charge", 20);
+  // Como Safari en iOS cuando no abre la passkey sin un toque directo: falla la primera vez.
+  await payee.run(`(()=>{const real=navigator.credentials.get.bind(navigator.credentials);let first=true;
+    navigator.credentials.get=(o)=>{if(first){first=false;return Promise.reject(new DOMException("blocked","NotAllowedError"))}return real(o)}})()`);
   await payee.click("I have an account");
+  await payee.sees("Finish signing in");
+  await payee.shot("app-entrar-segundo-toque");
+  await payee.click("Finish signing in");
   await payee.sees("Tutoría de cálculo", 60);
   step("historial, CSV, salir y volver a entrar");
 

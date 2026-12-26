@@ -1,11 +1,12 @@
 // /dashboard: proyectos, llaves, webhooks, sesiones e ingresos de quien integra; y la vista admin.
 import { useState, type FormEvent, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import type { State } from "@time-meter/protocol";
+import { isFinal, type State } from "@time-meter/protocol";
 import type { SessionView } from "../server/sessions.ts";
 import {
   CopyButton, Empty, Failed, Loading, api, clock, date, money, reason, short, txUrl, usdc, useAction, useLoad,
 } from "./ui.tsx";
+import { WalletChip, useBalance } from "./funds.tsx";
 
 interface Project { id: string; name: string; payee: string; webhookUrl?: string | null }
 interface Key { id: string; prefix: string; created_at: string; last_used_at: string | null; revoked_at: string | null }
@@ -138,6 +139,7 @@ function Webhook({ base, url, onChange }: { base: string; url: string | null; on
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    if (url && !confirm("Saving generates a new signing secret. The current one stops working. Continue?")) return;
     void action.run("Saving…", async () => {
       setSecret((await api<{ secret: string }>(`${base}/webhook`, { url: form.get("url") })).secret);
       await onChange();
@@ -151,7 +153,7 @@ function Webhook({ base, url, onChange }: { base: string; url: string | null; on
         <label>URL<input name="url" type="url" required maxLength={500} defaultValue={url ?? ""} placeholder="https://your-server.com/time-meter" /></label>
         <div className="botones">
           <button className="boton" disabled={!!action.busy}>Save and generate secret</button>
-          {url && <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => action.run("Quitando…", async () => {
+          {url && <button type="button" className="boton claro" disabled={!!action.busy} onClick={() => action.run("Removing…", async () => {
             await remove(`${base}/webhook`);
             setSecret(null);
             await onChange();
@@ -201,11 +203,17 @@ function ProjectScreen({ id }: { id: string }) {
       <Keys base={base} />
       <section className="bloque" aria-label="Sessions">
         <h2>Sessions</h2>
+        <p className="nota">"Payer link" is the page your customer opens to pay. You manage these sessions with the API.</p>
         {sessions.error && <Failed error={sessions.error} retry={sessions.reload} />}
         {sessions.data && <Table empty="No sessions yet. Create the first one with the API."
           head={["Session", "Status", "Time", "Total", "Transaction"]}
           rows={sessions.data.map((s) => [
-            <><a href={s.url}>{s.name}</a><br /><span className="nota">{date(s.createdAt)}</span></>,
+            <>
+              {s.name}<br /><span className="nota">{date(s.createdAt)} · </span>
+              {isFinal(s.state) && s.state !== "expired"
+                ? <a href={`/r/${s.id}`}>Receipt</a>
+                : <a href={s.url}>Payer link ↗</a>}
+            </>,
             STATE[s.state], clock(s.runningMs), `${money(BigInt(s.total))} USDC`,
             s.tx ? <a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer">{s.tx.slice(0, 8)}…</a> : "—",
           ])} />}
@@ -218,7 +226,11 @@ function ProjectScreen({ id }: { id: string }) {
 function Admin() {
   const { data, error, reload } = useLoad(
     () => api<{ total: Totals; sources: (Totals & { source: string })[]; days: (Totals & { day: string })[] }>("/api/admin/summary"), 15_000);
-  if (!data) return error ? <Failed error={error} retry={reload} /> : <Loading />;
+  if (!data) {
+    return error
+      ? <><Failed error={error} retry={reload} /><p><a href="/dashboard/">← Back to your projects</a></p></>
+      : <Loading />;
+  }
   const row = (label: ReactNode, t: Totals) => [label, t.sessions, t.charged, usdc(t.volume), usdc(t.fees)];
   const head = (first: string) => [first, "Sessions", "Charged", "Volume", "Fees"];
   return (
@@ -242,7 +254,11 @@ function App() {
     return new Promise<never>(() => {});
   });
   if (!me.data) return me.error ? <Failed error={me.error} retry={me.reload} /> : <Loading />;
-  const { address, admin } = me.data;
+  return <Dashboard {...me.data} />;
+}
+
+function Dashboard({ address, admin }: { address: string; admin: boolean }) {
+  const funds = useBalance(address);
   const path = location.pathname.replace(/\/+$/, "");
   const id = /^\/dashboard\/p\/([0-9a-f-]{36})$/.exec(path)?.[1];
   return (
@@ -251,7 +267,7 @@ function App() {
         <a href="/dashboard/">Projects</a>
         {admin && <a href="/dashboard/admin">Admin</a>}
         <a href="/docs/api/">API</a>
-        <span title={address}>Your wallet: {short(address)}</span>
+        <WalletChip address={address} funds={funds} />
         <button type="button" onClick={async () => {
           await fetch("/api/auth/logout", { method: "POST" }).catch((e) => console.warn(reason(e)));
           location.assign("/app/entrar/?volver=/dashboard/");

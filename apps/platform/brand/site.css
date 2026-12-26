@@ -212,7 +212,6 @@ button:disabled{opacity:.5;cursor:default}
 .encabezado h1{margin:0}
 .cuenta{display:flex;gap:1.1rem;flex-wrap:wrap;align-items:center;font-size:.92rem;border-bottom:1px solid var(--linea);padding-bottom:.6rem;margin-bottom:1.5rem}
 .cuenta a{padding:.45rem 0}
-.cuenta span{margin-left:auto;color:var(--gris)}
 .cuenta button{font:inherit;background:none;border:0;text-decoration:underline;cursor:pointer;padding:.45rem 0;color:inherit}
 .sesion{display:flex;flex-direction:column;gap:.35rem;text-decoration:none;height:100%}
 .sesion .pronto{align-self:flex-start}
@@ -231,8 +230,6 @@ button:disabled{opacity:.5;cursor:default}
 .cargando{color:var(--gris)}
 .tm.pago{max-width:100%;margin:1rem 0 1.5rem}
 .tm.pago .tm-time{font-size:clamp(3rem,13vw,4rem)}
-.cuenta span{white-space:nowrap}
-@media(max-width:30rem){.cuenta span{order:1;width:100%;margin:0}}
 /* En el celular cada fila del historial es una tarjeta. */
 @media(max-width:40rem){
   .historial thead{position:absolute;left:-999rem}
@@ -252,3 +249,13 @@ button:disabled{opacity:.5;cursor:default}
 .bloque .aviso{margin:0 0 1rem}
 .bloque .formulario+.aviso{margin-top:1rem}
 button.enlace{font:inherit;background:none;border:0;text-decoration:underline;cursor:pointer;padding:.2rem 0;color:inherit}
+
+/* Wallet: saldo y dirección siempre a la vista, sin depender de pasar el puntero. */
+.cuenta .saldo{display:inline-flex;align-items:center;gap:.5rem;min-height:2rem;margin-left:auto}
+.cuenta .saldo span{color:var(--gris);white-space:nowrap;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.85em}
+@media(max-width:30rem){.cuenta .saldo{order:1;width:100%;margin:0}}
+.billetera{margin:1.5rem 0;min-width:0}
+.billetera .botones{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:flex-start;margin-top:.8rem}
+.saldo-grande{margin:.1rem 0 1rem;font:600 2rem "IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.direccion{font-family:"IBM Plex Mono",ui-monospace,monospace;overflow-wrap:anywhere;margin:.2rem 0}
+.billetera .nota{margin:0}

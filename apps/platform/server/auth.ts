@@ -32,7 +32,7 @@ export function createAuth(db: Db, config: Config, passkeys: WalletPasskeys) {
     // Passkey: 32 bytes al azar. Wallet: un texto que la persona puede leer antes de firmar.
     const value = passkey ? token() : [
       "Maria", `Sign in to ${config.origin}`, `Account: ${address}`,
-      `Nonce: ${token()}`, `Vence: ${expires.toISOString()}`,
+      `Nonce: ${token()}`, `Expires: ${expires.toISOString()}`,
     ].join("\n");
     await db.query("delete from auth_challenges where expires_at < now()");
     await db.query("insert into auth_challenges (id, address, value, expires_at) values ($1, $2, $3, $4)",

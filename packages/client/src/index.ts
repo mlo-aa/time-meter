@@ -109,13 +109,13 @@ export function createClient(options: ClientOptions) {
       throw new MeterError("untrusted_session", why);
     };
     if (d.v !== VERSION) reject("Unknown protocol version");
-    if (d.network !== NETWORK) reject("Red inesperada");
-    if (d.token !== token) reject("Token inesperado");
-    if (d.channelWasmHash !== CHANNEL_WASM_HASH) reject("Contrato de canal desconocido");
+    if (d.network !== NETWORK) reject("Unexpected network");
+    if (d.token !== token) reject("Unexpected token");
+    if (d.channelWasmHash !== CHANNEL_WASM_HASH) reject("Unknown channel contract");
     if (!Number.isInteger(d.feeBps) || d.feeBps < 0 || d.feeBps > (options.maxFeeBps ?? MAX_FEE_BPS)) {
       reject("Fee higher than allowed");
     }
-    if (options.expectedPayee && d.payee !== options.expectedPayee) reject("Cobrador inesperado");
+    if (options.expectedPayee && d.payee !== options.expectedPayee) reject("Unexpected payee");
     if (options.maxRatePerHour && BigInt(d.ratePerHour) > parseUnits(options.maxRatePerHour)) {
       reject("Rate higher than allowed");
     }
@@ -187,7 +187,7 @@ export function createClient(options: ClientOptions) {
       joining.onPending?.({ channel: saved.channel!, expiration: saved.opening.expiration });
       session = await post(`${url}/channel`, saved.opening.body);
     } else if (!saved.channel || saved.channel !== session.channel) {
-      throw new MeterError("foreign_session", "Another browser opened this session");
+      throw new MeterError("foreign_session", "This tab does not hold the session key, so it cannot run the clock");
     }
 
     const intervalMs = session.granularitySec * 1000;
