@@ -19,7 +19,7 @@ const FOOTER: [string, string[][]][] = [
   ["Platform", [["/dashboard/admin", "Admin"], [PROOF, "Stellar Expert (Testnet)"]]],
 ];
 
-export function Page(p: { title: string; description: string; path: string; script?: string; landing?: boolean; children: ReactNode }) {
+export function Page(p: { title: string; description: string; path: string; script?: string; landing?: boolean; cta?: ReactNode; children: ReactNode }) {
   return (
     <html lang="en">
       <head>
@@ -61,17 +61,22 @@ export function Page(p: { title: string; description: string; path: string; scri
         <main id="contenido">{p.children}</main>
         <footer>
           <div className="ancho pie">
-            <div className="pie-marca">
-              <Brand name="maria protocol" />
-              <p>Pay by the minute in USDC on Stellar. Testnet only: no real money.</p>
+            {p.cta}
+            <div className="pie-cuerpo">
+              <div className="pie-marca">
+                <Brand name="maria protocol" />
+                <p>Pay by the minute in USDC on Stellar. Testnet only: no real money.</p>
+                <p className="firma">Built by <a href="https://nirostudio.vercel.app/" target="_blank" rel="noopener">Niro Studio</a></p>
+              </div>
+              <div className="pie-columnas">
+                {FOOTER.map(([title, links]) => (
+                  <nav key={title} aria-label={title}>
+                    <h2>{title}</h2>
+                    {links.map(([href, label]) => <a key={label} href={href}>{label}</a>)}
+                  </nav>
+                ))}
+              </div>
             </div>
-            {FOOTER.map(([title, links]) => (
-              <nav key={title} aria-label={title}>
-                <h2>{title}</h2>
-                {links.map(([href, label]) => <a key={label} href={href}>{label}</a>)}
-              </nav>
-            ))}
-            <p className="firma">Built by <a href="https://nirostudio.vercel.app/" target="_blank" rel="noopener">Niro Studio</a></p>
           </div>
         </footer>
         {p.script && <script type="module" src={p.script} />}

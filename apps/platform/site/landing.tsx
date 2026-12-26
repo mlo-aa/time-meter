@@ -70,7 +70,34 @@ const Fader = () => (
   </svg>
 );
 
+/** El techo de un taxi rojo de Costa Rica, con su rótulo amarillo. */
+const Taxi = () => (
+  <div className="calle" aria-hidden="true">
+    <svg viewBox="0 0 800 250" className="carro">
+      <defs>
+        <pattern id="trama" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#fff" /></pattern>
+        <linearGradient id="brillo" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity=".34" /><stop offset=".55" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <g className="rotulo-taxi">
+        <path d="M355 24 Q358 14 370 14 H430 Q442 14 445 24 L458 74 H342 Z" fill="#ffc400" />
+        <text x="400" y="57" textAnchor="middle" fontSize="30" fontWeight="700" letterSpacing="3" fill="#000">TAXI</text>
+      </g>
+      <path id="techo" d="M62 250 L106 214 Q128 200 160 196 L234 106 Q258 76 300 73 Q400 64 500 73 Q542 76 566 106 L640 196 Q672 200 694 214 L738 250 Z" fill="#d61f26" />
+      <path d="M160 196 L234 106 Q258 76 300 73 Q400 64 500 73 Q542 76 566 106 L640 196 Z" fill="url(#brillo)" />
+      <path d="M62 250 L106 214 Q128 200 160 196 L234 106 Q258 76 300 73 Q400 64 500 73 Q542 76 566 106 L640 196 Q672 200 694 214 L738 250 Z" fill="url(#trama)" opacity=".14" />
+      <path d="M200 196 L258 122 Q268 108 290 106 L388 102 V196 Z M412 102 L510 106 Q532 108 542 122 L600 196 H412 Z" fill="#0b0b0b" />
+      <path d="M228 184 L280 118 H318 L262 184 Z M440 118 H470 L424 184 H398 Z" fill="#fff" opacity=".09" />
+      <path d="M160 196 H640" stroke="#fff" strokeOpacity=".3" strokeWidth="2" />
+      <path d="M150 190 q-34 -4 -38 16 q22 10 44 2 Z M650 190 q34 -4 38 16 q-22 10 -44 2 Z" fill="#b3141c" />
+    </svg>
+    <div className="carretera" />
+  </div>
+);
+
 const FAQ = [
+  ["Why is it called Maria?", "In Costa Rica, a red taxi's meter is called \"la maría\". It starts when the ride begins, charges only for the real trip, and stops the moment you get out. Maria Protocol brings that same honest, transparent meter to internet time, using USDC on Stellar."],
   ["Is this real money?", "No. Maria runs on Stellar Testnet, so the USDC you use is test money you can get for free inside the app."],
   ["How am I charged?", "The payee sets an hourly rate and a maximum duration. You set aside the maximum, you are charged only for the time the clock runs, and the rest goes back to your wallet when the session settles."],
   ["Do I need a crypto wallet?", "No. You can create a passkey smart wallet with your fingerprint or face. If you already use Freighter, you can pay and charge with it."],
@@ -85,18 +112,40 @@ export function Landing() {
   const filled = Math.round((START / 3600) * DOTS);
   return (
     <Page landing path="/" title="Maria Protocol: metered-time payments on Stellar" script="/landing.js"
-      description="Pay by the minute in USDC, pause anytime, keep the change. Open-source Stellar MPP payment channels. Testnet.">
+      description="Pay by the minute in USDC, pause anytime, keep the change. Open-source Stellar MPP payment channels. Testnet."
+      cta={
+        <section className="cierre" aria-labelledby="cierre">
+          <h2 id="cierre">Start the meter.</h2>
+          <p>Create a session in a minute, with test USDC on Stellar Testnet.</p>
+          <div className="botones">
+            <a className="pildora blanca" href="/app/">Sign up / Log in</a>
+            <a className="pildora vidrio" href="/docs/api/">Read API docs</a>
+          </div>
+        </section>
+      }>
       <div className="heroe">
-        <h1>The metered-time payment protocol on Stellar.</h1>
+        <h1>The <span className="junto">metered-time</span> payment protocol on Stellar.</h1>
         <p className="bajada">Pay by the minute in USDC, pause anytime, keep the change.<span className="largo"> Open-source Stellar MPP payment channels, passkeys, React SDK, and hosted REST API.</span></p>
         <div className="botones">
           <a className="pildora blanca" href="/app/">Sign up / Log in →</a>
           <a className="pildora vidrio" href="/docs/api/">Read API docs</a>
         </div>
+        <Taxi />
       </div>
 
-      <section className="contador" aria-label="Meter preview">
+      <section className="metodo" id="how">
         <div className="ancho">
+          <div className="vistazo">
+            <div>
+              <p className="seccion">01 · HOW IT WORKS</p>
+              <p className="lema"><b>Maria</b> turns internet time into a precision meter. Open a channel with a passkey, pay only for the time that runs, and settle the receipt on Stellar.</p>
+              <ul className="datos">
+                <li>1 signature to open</li>
+                <li>0 gas per minute</li>
+                <li>automatic refund</li>
+              </ul>
+            </div>
+            <div aria-label="Meter preview" role="group">
         <div className="taxi" id="taxi" data-start={START}>
           <div className="fila">
             <span className="mono"><img src="/maria-isotype-32.svg" alt="" width="24" height="24" className="largo" /><span className="largo">maria · </span>live session · $60/hr</span>
@@ -119,58 +168,38 @@ export function Landing() {
             </span>
           </div>
         </div>
-        </div>
-      </section>
-
-      <section className="metodo" id="how">
-        <div className="ancho">
-          <div className="entrada">
-            <p className="seccion">01 · HOW IT WORKS</p>
-            <p className="lema"><b>Maria</b> turns internet time into a precision meter.<span className="largo"> Open a channel with a passkey, pay only for the time that runs, and settle the receipt on Stellar.</span></p>
-          </div>
-          <div className="historia" id="historia">
-            <div className="escena">
-              <div className="panel" data-panel="0">
-                <span className="rotulo">OPEN &amp; CAP</span>
-                <Dial />
-                <span className="leyenda">$60/HR · CAP $<span data-tope>60</span> USDC · <span data-tope>60</span> MIN</span>
-                <span className="pista">Drag the dial</span>
-              </div>
-              <div className="panel" data-panel="1">
-                <span className="rotulo">LIVE METER</span>
-                <b className="cifra" data-reloj>00:00:00</b>
-                <Fader />
-                <span className="leyenda rojo">$<span data-cobrado>0</span>.00 OF $<span data-tope>60</span>.00 · $1.00/MIN</span>
-                <button type="button" className="boton liquidar" id="cerrar">End &amp; settle</button>
-              </div>
-              <div className="panel" data-panel="2">
-                <span className="rotulo">INSTANT SETTLE</span>
-                <div className="recibito">
-                  <div className="fila"><span className="mono tenue">RECEIPT · EXAMPLE</span><span className="bandera" data-state="settled">settled</span></div>
-                  <b className="cifra" data-reloj>00:00:00</b>
-                  <div className="reparto" aria-hidden="true"><i id="parte" /></div>
-                  <div className="fila"><span className="mono tenue">charged</span><b className="mono">$<span data-cobrado>0</span>.00 USDC</b></div>
-                  <div className="fila"><span className="mono tenue">returned to wallet</span><b className="mono rojo">$<span data-devuelto>60</span>.00 USDC</b></div>
-                </div>
-              </div>
             </div>
-            <ol className="pasos">
-              <li data-paso="0">
-                <h3>Open &amp; Cap</h3>
-                <p>See the rate and the most it can cost before accepting. Authorize the deposit with a passkey.</p>
-                <p className="tenue">The payee sets the rate and the maximum duration. Turn the dial to see the cap change.</p>
-              </li>
-              <li data-paso="1">
-                <h3>Live Meter</h3>
-                <p>Pay in USDC for each full interval, 10 s or 60 s. Pause anytime with zero friction.</p>
-                <p className="tenue">Keep scrolling to run the clock, or drag the slider yourself.</p>
-              </li>
-              <li data-paso="2">
-                <h3>Instant Settle</h3>
-                <p>Close the session. The unused USDC goes back to your wallet.</p>
-                <p className="tenue">What you see is an example. Sign up to run a real one on Testnet.</p>
-              </li>
-            </ol>
+          </div>
+
+          <div className="tres" id="historia">
+            <article className="paso">
+              <span className="rotulo">OPEN &amp; CAP</span>
+              <Dial />
+              <span className="leyenda">$60/HR · CAP $<span data-tope>60</span> USDC · <span data-tope>60</span> MIN</span>
+              <h3>Open &amp; Cap</h3>
+              <p>See the rate and the most it can cost before accepting. Turn the dial to change the cap.</p>
+            </article>
+            <article className="paso">
+              <span className="rotulo">LIVE METER · DEMO AT 20×</span>
+              <b className="cifra" data-reloj>00:32:00</b>
+              <Fader />
+              <span className="leyenda rojo">$<span data-cobrado>32</span>.00 OF $<span data-tope>60</span>.00 · $1.00/MIN</span>
+              <button type="button" className="boton liquidar" id="cerrar">End &amp; settle</button>
+              <h3>Tick Off-Chain</h3>
+              <p>Each full interval, 10 s or 60 s, is signed in your browser. Drag the slider to move time.</p>
+            </article>
+            <article className="paso">
+              <span className="rotulo">INSTANT SETTLE</span>
+              <div className="recibito">
+                <div className="fila"><span className="mono tenue">RECEIPT · EXAMPLE</span><span className="bandera" id="estado" data-state="running">running</span></div>
+                <b className="cifra" data-reloj>00:32:00</b>
+                <div className="reparto" aria-hidden="true"><i id="parte" /></div>
+                <div className="fila"><span className="mono tenue">charged</span><b className="mono">$<span data-cobrado>32</span>.00 USDC</b></div>
+                <div className="fila"><span className="mono tenue">returned to wallet</span><b className="mono rojo">$<span data-devuelto>28</span>.00 USDC</b></div>
+              </div>
+              <h3>Settle &amp; Refund</h3>
+              <p>Close the session and the unused USDC goes back to your wallet.</p>
+            </article>
           </div>
         </div>
       </section>
@@ -216,14 +245,6 @@ export function Landing() {
         </div>
       </section>
 
-      <section className="cierre" aria-labelledby="cierre">
-        <h2 id="cierre">Start the meter.</h2>
-        <p>Create a session in a minute, with test USDC on Stellar Testnet.</p>
-        <div className="botones">
-          <a className="pildora blanca" href="/app/">Sign up / Log in</a>
-          <a className="pildora vidrio" href="/docs/api/">Read API docs</a>
-        </div>
-      </section>
     </Page>
   );
 }

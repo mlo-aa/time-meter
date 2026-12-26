@@ -1,4 +1,4 @@
-// La portada: vista previa que corre, historia por scroll y controles táctiles.
+// La portada: taxímetro de ejemplo, tres tarjetas que se tocan y luz bajo el dedo.
 // Todo es un ejemplo a 60 USDC/h cobrados por minuto completo; no mueve dinero.
 import { checkSignedIn } from "./signedin.ts";
 
@@ -79,15 +79,12 @@ slider($("puntos"), 60, () => seconds, (value) => {
 // Quien pide menos movimiento ve el taxímetro quieto y decide si lo arranca.
 set(still ? "paused" : "running");
 
-// ---- historia ----
-const story = $("historia");
-const steps = all("[data-paso]");
-const panels = all("[data-panel]");
+// ---- tres tarjetas ----
 let minutes = 60;
-let elapsed = 0;
-let active = -1;
-// Desde que la persona elige el tiempo, el scroll ya no se lo cambia.
-let chosen = false;
+let elapsed = 32 * 60;
+// El reloj de ejemplo corre solo hasta que la persona toma el control o liquida.
+let running = !still;
+let settled = false;
 
 function draw() {
   elapsed = clamp(elapsed, 0, minutes * 60);
@@ -105,7 +102,11 @@ function draw() {
   $("deslizador").setAttribute("aria-valuemax", String(minutes * 60));
   $("deslizador").setAttribute("aria-valuenow", String(elapsed));
   $("deslizador").setAttribute("aria-valuetext", clock(elapsed));
-  $("parte").style.width = active === 2 ? `${(charged / minutes) * 100}%` : "0%";
+  $("parte").style.width = `${(charged / minutes) * 100}%`;
+  const state = settled ? "settled" : running ? "running" : "paused";
+  $("estado").textContent = state;
+  $("estado").setAttribute("data-state", state);
+  $("cerrar").textContent = settled ? "Run again" : "End & settle";
 }
 
 slider($("perilla"), 5, () => minutes, (value) => {
@@ -122,57 +123,30 @@ slider($("perilla"), 5, () => minutes, (value) => {
   return 5 + ((clamp(angle, -130, 130) + 130) / 260) * 55;
 });
 slider($("deslizador"), 60, () => elapsed, (value) => {
-  chosen = true;
+  running = false;
+  settled = false;
   elapsed = Math.round(value);
   draw();
 }, (_x, y, box) => (1 - (y - box.top) / box.height) * minutes * 60);
-
-/** El paso activo es el último que ya pasó la línea de lectura. */
-function scrolled() {
-  const line = innerHeight * (innerWidth <= 640 ? 0.68 : 0.6);
-  let now = 0;
-  steps.forEach((step, i) => {
-    if (step.getBoundingClientRect().top < line) now = i;
-  });
-  const changed = now !== active;
-  active = now;
-  steps.forEach((step, i) => step.toggleAttribute("data-activo", i === active));
-  panels.forEach((panel, i) => {
-    panel.toggleAttribute("data-activo", i === active);
-    panel.inert = i !== active;
-  });
-  if (active === 0 && !chosen) elapsed = 0;
-  if (active === 1 && !chosen) {
-    // Bajar la página hace correr el reloj, hasta un poco más de la mitad del tope.
-    const box = steps[1].getBoundingClientRect();
-    elapsed = Math.round(clamp((line - box.top) / (box.height * 0.8), 0, 1) * 32 * minutes) ;
-  }
-  // Si alguien salta directo al recibo, se muestra un ejemplo a media sesión.
-  if (active === 2 && changed && !chosen && elapsed === 0) elapsed = 32 * minutes;
-  draw();
-}
-
-story.classList.add("vivo");
-let queued = false;
-const onScroll = () => {
-  if (queued) return;
-  queued = true;
-  requestAnimationFrame(() => {
-    queued = false;
-    scrolled();
-  });
-};
-addEventListener("scroll", onScroll, { passive: true });
-addEventListener("resize", onScroll);
-scrolled();
-// Deja el tercer paso justo donde se lee: bajo la escena en el celular.
 $("cerrar").addEventListener("click", () => {
-  // El recibo sale de lo que se ve al apretar, no de lo que pase durante el desplazamiento.
-  chosen = true;
-  scrollBy({
-    top: steps[2].getBoundingClientRect().top - (innerWidth <= 640 ? story.firstElementChild!.clientHeight : innerHeight * 0.25),
-  });
+  if (settled) {
+    elapsed = 0;
+    settled = false;
+    running = !still;
+  } else {
+    settled = true;
+    running = false;
+    // En el celular el recibo queda abajo: se lleva a la vista.
+    $("estado").closest(".paso")!.scrollIntoView({ block: "nearest" });
+  }
+  draw();
 });
+setInterval(() => {
+  if (!running || document.hidden) return;
+  elapsed = elapsed >= minutes * 60 ? 0 : elapsed + 20;
+  draw();
+}, 1000);
+draw();
 
 // ---- tacto ----
 const hero = document.querySelector<HTMLElement>(".heroe")!;
@@ -196,21 +170,16 @@ hero.addEventListener("pointerdown", (e) => {
 });
 hero.addEventListener("pointerleave", () => hero.classList.remove("tocado"));
 
-for (const card of all(".cuatro li")) {
-  const release = () => {
-    card.classList.remove("pulsado");
-    card.style.removeProperty("--rx");
-    card.style.removeProperty("--ry");
-  };
+for (const card of all(".cuatro li, .paso")) {
+  const release = () => card.classList.remove("pulsado");
   card.addEventListener("pointerdown", () => card.classList.add("pulsado"));
   card.addEventListener("pointerup", release);
   card.addEventListener("pointercancel", release);
   card.addEventListener("pointerleave", release);
   card.addEventListener("pointermove", (e) => {
-    if (still || e.pointerType !== "mouse") return;
     const box = card.getBoundingClientRect();
-    card.style.setProperty("--rx", `${(0.5 - (e.clientY - box.top) / box.height) * 7}deg`);
-    card.style.setProperty("--ry", `${((e.clientX - box.left) / box.width - 0.5) * 7}deg`);
+    card.style.setProperty("--x", `${e.clientX - box.left}px`);
+    card.style.setProperty("--y", `${e.clientY - box.top}px`);
   });
 }
 
@@ -224,7 +193,7 @@ for (const button of all(".codigo .copiar")) {
 
 // Lo que todavía no se ve entra al llegar.
 if (!still) {
-  const later = all(".usos h2, .cuatro li, .codigo, .contador .taxi").filter((n) => n.getBoundingClientRect().top > innerHeight);
+  const later = all(".usos h2, .cuatro li, .codigo, .vistazo .taxi").filter((n) => n.getBoundingClientRect().top > innerHeight);
   const seen = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) {
       if (!isIntersecting) continue;
