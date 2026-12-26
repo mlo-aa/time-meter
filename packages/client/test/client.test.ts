@@ -227,6 +227,23 @@ test("the client rejects unexpected rates and authorizations", async () => {
   assert.throws(() => assertDeployAuth([entry, entry], expected));
 });
 
+test("the client refuses a refund window that would lock the deposit too long, before depositing", async () => {
+  const s = setup();
+  const { url } = await s.create();
+  const proposing = (refundWaitingPeriod: number, max?: number) => createClient({
+    ...s.clientOptions, maxRefundWaitingPeriod: max,
+    fetch: async (input, init) => {
+      const response = await s.clientOptions.fetch!(input, init);
+      return Response.json({ ...await response.json(), refundWaitingPeriod }, { status: response.status });
+    },
+  });
+  const pending: unknown[] = [];
+  const onPending = (deposit: unknown) => pending.push(deposit);
+  await assert.rejects(proposing(17_281).join(url, { onPending }), /Refund window/);
+  await assert.rejects(proposing(720, 100).join(url, { onPending }), /Refund window/);
+  assert.equal(pending.length, 0);
+});
+
 test("the server does not sponsor a different deploy or accept a repeated seq", async () => {
   const s = setup();
   const { url } = await s.create();

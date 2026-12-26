@@ -55,9 +55,9 @@ authorizes the deployment, including those three values.
 - `refund` returns the whole remaining balance, including amounts signed but not yet settled. The
   payee or operator must settle before the window ends.
 - The waiting period is set at deployment; the contract accepts any value. The hosted platform and
-  the server SDK default to 720 ledgers (about one hour). The client SDK does not cap the value a
-  server proposes, so integrators should check `refundWaitingPeriod` before paying a server they do
-  not trust.
+  the server SDK default to 720 ledgers (about one hour). The client SDK refuses, before depositing,
+  a server that proposes more than 17280 ledgers (about one day); `maxRefundWaitingPeriod` changes
+  that limit. A client that calls the contract without the SDK has no such limit.
 
 **Off chain**
 

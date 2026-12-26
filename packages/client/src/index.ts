@@ -1,7 +1,7 @@
 import { Address, Keypair, xdr } from "@stellar/stellar-sdk";
 import { Challenge, Credential } from "mppx";
 import {
-  CHANNEL_WASM_HASH, CLOCK_SKEW_MS, MAX_FEE_BPS, NETWORK, USDC_CONTRACT, VERSION,
+  CHANNEL_WASM_HASH, CLOCK_SKEW_MS, MAX_FEE_BPS, MAX_REFUND_WAITING_PERIOD, NETWORK, USDC_CONTRACT, VERSION,
   toHex,
   type Action, type Descriptor, type Terms,
   commitmentBytes, controlBytes, deployOperation, depositFor, isFinal, parseUnits, price,
@@ -28,6 +28,8 @@ export interface ClientOptions {
   maxRatePerHour?: string;
   /** Highest fee accepted, in basis points. It comes out of what the payee receives. */
   maxFeeBps?: number;
+  /** Longest refund window accepted, in ledgers. It is how long recovering the deposit can take. */
+  maxRefundWaitingPeriod?: number;
   token?: string;
   chain?: ClientChain;
   fetch?: typeof fetch;
@@ -114,6 +116,10 @@ export function createClient(options: ClientOptions) {
     if (d.channelWasmHash !== CHANNEL_WASM_HASH) reject("Unknown channel contract");
     if (!Number.isInteger(d.feeBps) || d.feeBps < 0 || d.feeBps > (options.maxFeeBps ?? MAX_FEE_BPS)) {
       reject("Fee higher than allowed");
+    }
+    if (!Number.isInteger(d.refundWaitingPeriod) || d.refundWaitingPeriod < 0 ||
+        d.refundWaitingPeriod > (options.maxRefundWaitingPeriod ?? MAX_REFUND_WAITING_PERIOD)) {
+      reject("Refund window longer than allowed");
     }
     if (options.expectedPayee && d.payee !== options.expectedPayee) reject("Unexpected payee");
     if (options.maxRatePerHour && BigInt(d.ratePerHour) > parseUnits(options.maxRatePerHour)) {

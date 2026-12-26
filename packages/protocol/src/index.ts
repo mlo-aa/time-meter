@@ -13,6 +13,8 @@ export const DECIMALS = 7;
 export const CLOCK_SKEW_MS = 2000;
 /** Fee cap accepted by the contract: 10%. */
 export const MAX_FEE_BPS = 1000;
+/** Longest refund window a payer accepts by default, in ledgers: about one day. */
+export const MAX_REFUND_WAITING_PERIOD = 17_280;
 /** Fee on a cumulative amount; it comes out of the payee's share (same math as the contract). */
 export const feeOf = (amount: bigint, feeBps: number): bigint => (amount * BigInt(feeBps)) / 10_000n;
 

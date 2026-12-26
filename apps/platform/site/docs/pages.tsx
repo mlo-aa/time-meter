@@ -188,6 +188,7 @@ await run.stop(); // charges what was used and returns the rest`}</Code>
         ["expectedPayee", "Rejects any other payee"],
         ["maxRatePerHour", "Rejects a higher rate"],
         ["maxFeeBps", "Rejects a higher fee"],
+        ["maxRefundWaitingPeriod", "Rejects a longer refund window, in ledgers. Default 17280, about one day"],
         ["onUpdate / onError", "State changes and errors"],
       ]} />
       <Table head={["Method", "What it does"]} rows={[
