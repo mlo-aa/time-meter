@@ -100,7 +100,7 @@ export function Landing() {
         <div className="taxi" id="taxi" data-start={START}>
           <div className="fila">
             <span className="mono"><img src="/maria-isotype-32.svg" alt="" width="24" height="24" className="largo" /><span className="largo">maria · </span>live session · $60/hr</span>
-            <span className="bandera">running</span>
+            <span className="bandera" data-state="running">running</span>
           </div>
           <div className="fila">
             <span className="cifra" id="reloj">00:24:18</span>
@@ -125,28 +125,28 @@ export function Landing() {
       <section className="metodo" id="how">
         <div className="ancho">
           <div className="entrada">
-            <p className="seccion">01 · METHOD</p>
+            <p className="seccion">01 · HOW IT WORKS</p>
             <p className="lema"><b>Maria</b> turns internet time into a precision meter.<span className="largo"> Open a channel with a passkey, pay only for the time that runs, and settle the receipt on Stellar.</span></p>
           </div>
           <div className="historia" id="historia">
             <div className="escena">
               <div className="panel" data-panel="0">
-                <span className="rotulo">01 · OPEN &amp; CAP</span>
+                <span className="rotulo">OPEN &amp; CAP</span>
                 <Dial />
                 <span className="leyenda">$60/HR · CAP $<span data-tope>60</span> USDC · <span data-tope>60</span> MIN</span>
                 <span className="pista">Drag the dial</span>
               </div>
               <div className="panel" data-panel="1">
-                <span className="rotulo">02 · LIVE METER</span>
+                <span className="rotulo">LIVE METER</span>
                 <b className="cifra" data-reloj>00:00:00</b>
                 <Fader />
                 <span className="leyenda rojo">$<span data-cobrado>0</span>.00 OF $<span data-tope>60</span>.00 · $1.00/MIN</span>
                 <button type="button" className="boton liquidar" id="cerrar">End &amp; settle</button>
               </div>
               <div className="panel" data-panel="2">
-                <span className="rotulo">03 · INSTANT SETTLE</span>
+                <span className="rotulo">INSTANT SETTLE</span>
                 <div className="recibito">
-                  <div className="fila"><span className="mono tenue">RECEIPT · EXAMPLE</span><span className="bandera">settled</span></div>
+                  <div className="fila"><span className="mono tenue">RECEIPT · EXAMPLE</span><span className="bandera" data-state="settled">settled</span></div>
                   <b className="cifra" data-reloj>00:00:00</b>
                   <div className="reparto" aria-hidden="true"><i id="parte" /></div>
                   <div className="fila"><span className="mono tenue">charged</span><b className="mono">$<span data-cobrado>0</span>.00 USDC</b></div>
@@ -182,14 +182,14 @@ export function Landing() {
           <p className="intro">Use the hosted REST API from any backend, or embed the self-hosted React SDK directly in your product.</p>
           <div className="codigos">
             <div className="codigo">
+              <div className="barra-codigo"><span>terminal · curl</span><button type="button" className="copiar">Copy</button></div>
               <div className="fila"><h3>Hosted REST API</h3><a className="ficha" href="/docs/api/">POST /api/v1/sessions</a></div>
               <pre>{CURL}</pre>
-              <button type="button" className="copiar">Copy</button>
             </div>
             <div className="codigo oscuro">
+              <div className="barra-codigo"><span>app.tsx</span><button type="button" className="copiar">Copy</button></div>
               <div className="fila"><h3>Self-hosted React SDK</h3><a className="ficha" href="/docs/react/">&lt;TimeMeter /&gt;</a></div>
               <pre>{REACT}</pre>
-              <button type="button" className="copiar">Copy</button>
             </div>
           </div>
         </div>
@@ -213,6 +213,15 @@ export function Landing() {
               <details key={question}><summary>{question}</summary><p>{answer}</p></details>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="cierre" aria-labelledby="cierre">
+        <h2 id="cierre">Start the meter.</h2>
+        <p>Create a session in a minute, with test USDC on Stellar Testnet.</p>
+        <div className="botones">
+          <a className="pildora blanca" href="/app/">Sign up / Log in</a>
+          <a className="pildora vidrio" href="/docs/api/">Read API docs</a>
         </div>
       </section>
     </Page>

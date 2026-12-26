@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { isFinal, type Descriptor } from "@time-meter/protocol";
 import type { SessionView } from "../server/sessions.ts";
 import {
-  CopyButton, Empty, Failed, Loading, api, clock, date, money, parseUnits, percent, short, txUrl, usdc,
+  Amount, CopyButton, Empty, Failed, Loading, api, clock, date, money, parseUnits, percent, short, txUrl, usdc,
   useAction, useLoad,
 } from "./ui.tsx";
 import { WalletPanel, useBalance } from "./funds.tsx";
@@ -96,10 +96,11 @@ function Pay() {
 
   return (
     <div className="angosto">
+      <section className="tarjeta condiciones" aria-label="Payment terms">
       <p className="nota">You are being charged by</p>
       <h1>{s.name}</h1>
-      <p className="nota">Receiving wallet: <span title={s.payee}>{short(s.payee)}</span></p>
-      <dl className="recibo">
+      <p className="nota">Receiving wallet: <span className="mono" title={s.payee}>{short(s.payee)}</span></p>
+      <dl className="recibo puntada">
         <div><dt>Hourly rate</dt><dd>{usdc(s.ratePerHour)}</dd></div>
         <div><dt>Most you set aside</dt><dd>{usdc(s.deposit)}</dd></div>
         <div><dt>Maximum duration</dt><dd>{Math.round(s.maxDurationSec / 60)} min</dd></div>
@@ -109,6 +110,7 @@ function Pay() {
         The fee comes out of what the payee receives: you pay only for the time used, in
         {s.granularitySec === 60 ? " full minutes" : ` blocks of ${s.granularitySec} seconds`}. The rest goes back to your wallet.
       </p>
+      </section>
 
       {s.state === "expired" && <Empty title="This link is no longer active"><p>Ask whoever is charging you for a new one.</p></Empty>}
       {final && s.state !== "expired" && !address && <p><a className="boton" href={`/r/${id}`}>View the receipt</a></p>}
@@ -144,7 +146,7 @@ function Pay() {
       {address && (
         <WalletPanel address={address} funds={funds} give={Number((need + 9_999_999n) / 10_000_000n)}>
           {s.state === "created" && !metering.current && balance !== null && balance < need && (
-            <p className="aviso">Your wallet has {money(balance)} USDC and {money(need)} are needed. Use "Get test USDC".</p>
+            <p className="aviso">Your wallet has <Amount units={balance} /> and <Amount units={need} /> are needed. Use "Get test USDC".</p>
           )}
           <p className="nota">
             You pay from a passkey smart wallet so each minute is signed automatically, with no wallet pop-ups.
@@ -178,21 +180,33 @@ function Receipt() {
     );
   }
   return (
-    <div className="angosto tarjeta">
-      <span className="bandera">Receipt</span>
-      <h1>{s.name}</h1>
-      <div className="cifra">{money(BigInt(s.total))}</div>
-      <strong>USDC · {clock(s.runningMs)}</strong>
-      <dl className="recibo">
-        <div><dt>Date</dt><dd>{date(s.endedAt ?? s.createdAt)}</dd></div>
-        <div><dt>Hourly rate</dt><dd>{usdc(s.ratePerHour)}</dd></div>
-        <div><dt>Charged</dt><dd>{usdc(s.total)}</dd></div>
-        <div><dt>Fee ({percent(s.feeBps)})</dt><dd>{usdc(s.fee)}</dd></div>
-        <div><dt>Payee received</dt><dd>{usdc(s.net)}</dd></div>
-        <div><dt>Returned to payer</dt><dd>{usdc(s.returned)}</dd></div>
-        <div><dt>Payee wallet</dt><dd title={s.payee}>{short(s.payee)}</dd></div>
-      </dl>
-      {s.tx && <p><a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer">View the transaction on the test network</a></p>}
+    <div className="angosto">
+      <article className="boleta">
+        <p className="boleta-marca"><img src="/maria-isotype.svg" alt="" width="22" height="22" />maria protocol</p>
+        <p className="boleta-tipo">Receipt</p>
+        <h1>{s.name}</h1>
+        <dl className="recibo puntada">
+          <div><dt>Date</dt><dd>{date(s.endedAt ?? s.createdAt)}</dd></div>
+          <div><dt>Time</dt><dd>{clock(s.runningMs)}</dd></div>
+          <div><dt>Hourly rate</dt><dd>{usdc(s.ratePerHour)}</dd></div>
+          <div><dt>Charged</dt><dd>{usdc(s.total)}</dd></div>
+          <div><dt>Fee ({percent(s.feeBps)})</dt><dd>{usdc(s.fee)}</dd></div>
+          <div><dt>Payee received</dt><dd>{usdc(s.net)}</dd></div>
+          <div><dt>Returned to payer</dt><dd>{usdc(s.returned)}</dd></div>
+          <div><dt>Payee wallet</dt><dd title={s.payee}>{short(s.payee)}</dd></div>
+        </dl>
+        <div className="corte" aria-hidden="true" />
+        <p className="boleta-total"><span>Total</span><b><Amount units={BigInt(s.total)} unit="" /> <small>USDC</small></b></p>
+        {s.tx && (
+          <p className="boleta-tx">
+            <a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer" title={s.tx}>
+              tx {s.tx.slice(0, 10)}…{s.tx.slice(-10)} ↗
+            </a>
+            <span>View the transaction on the test network</span>
+          </p>
+        )}
+        <p className="boleta-pie">maria protocol · Stellar</p>
+      </article>
       <div className="pila">
         <CopyButton text={location.href} label="Copy receipt link" />
         {"share" in navigator && (

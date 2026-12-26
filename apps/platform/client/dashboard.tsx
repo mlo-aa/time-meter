@@ -1,12 +1,13 @@
 // /dashboard: proyectos, llaves, webhooks, sesiones e ingresos de quien integra; y la vista admin.
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { isFinal, type State } from "@time-meter/protocol";
 import type { SessionView } from "../server/sessions.ts";
 import {
-  CopyButton, Empty, Failed, Loading, api, clock, date, money, reason, short, txUrl, usdc, useAction, useLoad,
+  Amount, CopyButton, Empty, Failed, Loading, api, clock, date, reason, short, txUrl, usdc, useAction, useLoad,
 } from "./ui.tsx";
 import { WalletChip, useBalance } from "./funds.tsx";
+import { markSignedIn } from "./signedin.ts";
 
 interface Project { id: string; name: string; payee: string; webhookUrl?: string | null }
 interface Key { id: string; prefix: string; created_at: string; last_used_at: string | null; revoked_at: string | null }
@@ -118,14 +119,14 @@ function Keys({ base }: { base: string }) {
       {data && <Table empty="No keys. Create one to use the API." head={["Key", "Created", "Last used", "Status"]}
         rows={data.map((k) => [
           <code>{k.prefix}…</code>, when(k.created_at), k.last_used_at ? when(k.last_used_at) : "never",
-          k.revoked_at ? "Revoked" : (
-            <button type="button" className="enlace" onClick={() => {
+          k.revoked_at ? <span className="estado gris">Revoked</span> : (
+            <span className="estado-accion"><span className="estado negro">Active</span><button type="button" className="enlace" onClick={() => {
               if (!confirm("Anything using this key will stop working. Revoke it?")) return;
               void action.run("Revoking…", async () => {
                 await remove(`${base}/keys/${k.id}`);
                 await reload();
               });
-            }}>Revoke</button>
+            }}>Revoke</button></span>
           ),
         ])} />}
     </section>
@@ -167,10 +168,10 @@ function Webhook({ base, url, onChange }: { base: string; url: string | null; on
       {deliveries.data && <Table empty="No events sent yet." head={["Event", "When", "Attempts", "Result"]}
         rows={deliveries.data.map((d) => [
           <code>{d.type}</code>, when(d.createdAt), d.attempts,
-          d.deliveredAt ? `Delivered (${d.status})`
-            : d.nextAttemptAt && d.attempts === 0 ? "Queued"
-            : d.nextAttemptAt ? `${d.error ? `${d.error}. ` : ""}Retrying ${when(d.nextAttemptAt)}`
-              : `Failed: ${d.error ?? "no webhook"}`,
+          d.deliveredAt ? <span className="estado negro">Delivered ({d.status})</span>
+            : d.nextAttemptAt && d.attempts === 0 ? <span className="estado gris">Queued</span>
+            : d.nextAttemptAt ? <span className="estado amarillo">{d.error ? `${d.error}. ` : ""}Retrying {when(d.nextAttemptAt)}</span>
+              : <span className="estado roja">Failed: {d.error ?? "no webhook"}</span>,
         ])} />}
     </section>
   );
@@ -189,7 +190,7 @@ function Sessions({ sessions, empty }: { sessions: SessionView[]; empty: string 
             ? <a href={`/r/${s.id}`}>Receipt</a>
             : <a href={s.url}>Payer link ↗</a>}
         </>,
-        STATE[s.state], clock(s.runningMs), `${money(BigInt(s.total))} USDC`,
+        <span className="bandera" data-state={s.state}>{STATE[s.state]}</span>, clock(s.runningMs), <Amount units={BigInt(s.total)} />,
         s.tx ? <a href={txUrl(s.tx)} target="_blank" rel="noopener noreferrer">{s.tx.slice(0, 8)}…</a> : "—",
       ])} />
   );
@@ -198,7 +199,7 @@ function Sessions({ sessions, empty }: { sessions: SessionView[]; empty: string 
 function Snippet({ title, code }: { title: string; code: string }) {
   return (
     <div className="guia">
-      <div className="encabezado"><h3>{title}</h3><CopyButton text={code} label="Copy" /></div>
+      <div className="barra-codigo"><h3>{title}</h3><CopyButton text={code} label="Copy" className="copiar-barra" /></div>
       <pre>{code}</pre>
     </div>
   );
@@ -338,6 +339,7 @@ function App() {
 
 function Dashboard({ address, admin }: { address: string; admin: boolean }) {
   const funds = useBalance(address);
+  useEffect(markSignedIn, []);
   const path = location.pathname.replace(/\/+$/, "");
   const id = /^\/dashboard\/p\/([0-9a-f-]{36})$/.exec(path)?.[1];
   return (

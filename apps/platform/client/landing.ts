@@ -1,5 +1,8 @@
 // La portada: vista previa que corre, historia por scroll y controles táctiles.
 // Todo es un ejemplo a 60 USDC/h cobrados por minuto completo; no mueve dinero.
+import { checkSignedIn } from "./signedin.ts";
+
+void checkSignedIn();
 const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
 const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
@@ -126,7 +129,7 @@ slider($("deslizador"), 60, () => elapsed, (value) => {
 
 /** El paso activo es el último que ya pasó la línea de lectura. */
 function scrolled() {
-  const line = innerHeight * (innerWidth <= 640 ? 0.82 : 0.6);
+  const line = innerHeight * (innerWidth <= 640 ? 0.68 : 0.6);
   let now = 0;
   steps.forEach((step, i) => {
     if (step.getBoundingClientRect().top < line) now = i;
@@ -213,7 +216,7 @@ for (const card of all(".cuatro li")) {
 
 for (const button of all(".codigo .copiar")) {
   button.addEventListener("click", async () => {
-    await navigator.clipboard.writeText(button.parentElement!.querySelector("pre")!.textContent!);
+    await navigator.clipboard.writeText(button.closest(".codigo")!.querySelector("pre")!.textContent!);
     button.textContent = "Copied";
     setTimeout(() => (button.textContent = "Copy"), 1500);
   });

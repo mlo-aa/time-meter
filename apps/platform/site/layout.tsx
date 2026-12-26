@@ -55,7 +55,7 @@ export function Page(p: { title: string; description: string; path: string; scri
                 <a key={href} href={href} aria-current={href !== "/" && p.path.startsWith(href) ? "page" : undefined}>{label}</a>
               ))}
             </nav>
-            <a className="globo accion" href="/app/"><span><span className="largo">Sign up / </span>Log in</span></a>
+            <a className="globo accion" href="/app/"><span className="cta"><span><span className="largo">Sign up / </span>Log in</span></span></a>
           </div>
         </header>
         <main id="contenido">{p.children}</main>

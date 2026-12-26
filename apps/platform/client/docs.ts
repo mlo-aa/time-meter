@@ -1,3 +1,6 @@
+import { checkSignedIn } from "./signedin.ts";
+
+void checkSignedIn();
 // En pantallas anchas el menú va siempre abierto; en celular empieza cerrado.
 const wide = matchMedia("(min-width: 56rem)");
 const menu = document.querySelector<HTMLDetailsElement>(".menu")!;

@@ -1,6 +1,6 @@
 // Saldo, dirección y dinero de prueba de una wallet. Stellar se carga solo al usarlo.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { CopyButton, money, parseUnits, short, useAction } from "./ui.tsx";
+import { CopyButton, moneyDisplay, money, parseUnits, short, useAction } from "./ui.tsx";
 
 const testnet = () => import("../../../web/testnet.ts");
 
@@ -26,13 +26,14 @@ export function useBalance(address: string | null) {
 }
 export type Funds = ReturnType<typeof useBalance>;
 
-export const amount = (balance: bigint | null) => (balance === null ? "…" : `${money(balance)} USDC`);
+export const amount = (balance: bigint | null) => (balance === null ? "…" : `${moneyDisplay(balance)} USDC`);
+const exact = (balance: bigint | null) => (balance === null ? undefined : `${money(balance)} USDC`);
 
 /** En la barra de la cuenta: saldo y dirección corta, con enlace a la wallet. */
 export function WalletChip({ address, funds }: { address: string; funds: Funds }) {
   return (
-    <a className="saldo" href="/app/wallet" aria-label={`Your wallet: ${amount(funds.balance)}, ${address}`}>
-      <b>{amount(funds.balance)}</b> <span>{short(address)}</span>
+    <a className="saldo" href="/app/wallet" aria-label={`Your wallet: ${amount(funds.balance)}, ${address}`} title={exact(funds.balance)}>
+      <span>{short(address)}</span> <b>{amount(funds.balance)}</b>
     </a>
   );
 }
@@ -60,15 +61,17 @@ export function WalletPanel({ address, funds, give, children }: {
     setAdded(`Added ${give} test USDC.`);
   });
   return (
-    <section className="billetera" aria-label="Your wallet">
+    <section className="billetera tarjeta" aria-label="Your wallet">
       <p className="nota">Your balance (Testnet)</p>
-      <p className="saldo-grande">{amount(funds.balance)}</p>
+      <p className="saldo-grande" title={exact(funds.balance)}>{amount(funds.balance)}</p>
       <p className="nota">Your wallet address</p>
-      <p className="link direccion">{address}</p>
+      <div className="direccion">
+        <span title={address}>{short(address)}</span>
+        <CopyButton text={address} label="Copy address" className="copiar-direccion" />
+      </div>
       <div className="botones">
-        <CopyButton text={address} label="Copy address" />
-        <button type="button" className="boton claro" onClick={() => void funds.refresh()}>Refresh balance</button>
-        <button type="button" className="boton" disabled={!!action.busy} onClick={get}>Get test USDC</button>
+        <button type="button" className="boton acento" disabled={!!action.busy} onClick={get}>Get test USDC</button>
+        <button type="button" className="enlace" onClick={() => void funds.refresh()}>Refresh balance</button>
       </div>
       <p role="status">{action.busy ?? added}</p>
       {(action.error ?? funds.error) && <p className="aviso" role="alert">{action.error ?? funds.error}</p>}

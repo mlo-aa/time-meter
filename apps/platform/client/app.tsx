@@ -2,13 +2,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import QRCode from "qrcode";
-import { isFinal, type State } from "@time-meter/protocol";
+import { depositFor, isFinal, type State } from "@time-meter/protocol";
 import type { SessionView } from "../server/sessions.ts";
 import {
-  CopyButton, Empty, Failed, Loading, api, clock, date, money, percent, short, txUrl, usdc, useAction, useLoad,
+  Amount, CopyButton, Empty, Failed, Loading, api, clock, date, parseUnits, percent, short, txUrl, usdc, useAction, useLoad,
 } from "./ui.tsx";
 import { WalletChip, WalletPanel, useBalance, type Funds } from "./funds.tsx";
 import { saved } from "./saved.ts";
+import { markSignedIn } from "./signedin.ts";
 
 const LABEL: Record<State, string> = {
   created: "Waiting to be opened", funded: "Funded, not started", running: "Running",
@@ -109,10 +110,10 @@ function Card({ s }: { s: SessionView }) {
   return (
     <li>
       <a className="tarjeta sesion" href={`/app/s/${s.id}`}>
-        <span className="pronto">{LABEL[s.state]}</span>
+        <span className="bandera" data-state={s.state}>{LABEL[s.state]}</span>
         <strong>{s.name}</strong>
-        <span className="monto">{money(BigInt(s.total))} <small>USDC</small></span>
-        <span className="nota">{money(BigInt(s.ratePerHour))} USDC per hour · {date(s.createdAt)}</span>
+        <span className="monto"><Amount units={BigInt(s.total)} unit="" /> <small>USDC</small></span>
+        <span className="nota pie-tarjeta"><Amount units={BigInt(s.ratePerHour)} /> per hour · {date(s.createdAt)}</span>
       </a>
     </li>
   );
@@ -153,6 +154,16 @@ function Home() {
 
 function New() {
   const { busy, error, run } = useAction();
+  const [terms, setTerms] = useState({ rate: "", minutes: 60, granularity: 60 });
+  let max: bigint | null = null;
+  try {
+    max = depositFor({
+      ratePerHour: parseUnits(terms.rate.replace(",", ".")),
+      maxDurationSec: terms.minutes * 60, granularitySec: terms.granularity,
+    });
+  } catch {
+    // Mientras se escribe todavía no hay un monto.
+  }
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -165,7 +176,13 @@ function New() {
     });
   };
   return (
-    <form className="angosto formulario" onSubmit={submit}>
+    <form className="angosto formulario tarjeta" onSubmit={submit} onInput={(event) => {
+      const form = new FormData(event.currentTarget);
+      setTerms({
+        rate: String(form.get("rate")), minutes: Number(form.get("minutes")),
+        granularity: Number(form.get("granularity")),
+      });
+    }}>
       <h1>New session</h1>
       <label>Name<input name="name" required maxLength={60} placeholder="Calculus tutoring" /></label>
       <label>Hourly rate (USDC)<input name="rate" required inputMode="decimal" pattern="\d{1,6}([.,]\d{1,2})?" placeholder="20.00" /></label>
@@ -176,7 +193,11 @@ function New() {
           <option value="10">10 seconds (for testing)</option>
         </select>
       </label>
-      <p className="nota">The payer sets aside at most rate × duration. What is not used goes back.</p>
+      <div className="resumen" aria-live="polite">
+        <span>Maximum the payer sets aside</span>
+        <b>{max && max > 0n ? <Amount units={max} /> : "— USDC"}</b>
+        <small>Rate × duration. What is not used goes back.</small>
+      </div>
       <button className="boton" disabled={!!busy}>{busy ?? "Create link"}</button>
       {error && <p className="aviso" role="alert">{error}</p>}
     </form>
@@ -186,7 +207,7 @@ function New() {
 function Qr({ text, label = "QR code of the payment link" }: { text: string; label?: string }) {
   const [svg, setSvg] = useState("");
   useEffect(() => {
-    void QRCode.toString(text, { type: "svg", margin: 1, color: { dark: "#17140f", light: "#fffdf7" } }).then(setSvg);
+    void QRCode.toString(text, { type: "svg", margin: 1, color: { dark: "#000000", light: "#ffffff" } }).then(setSvg);
   }, [text]);
   // El SVG lo genera la librería a partir del link; no lleva texto de nadie más.
   return <div className="qr" role="img" aria-label={label} dangerouslySetInnerHTML={{ __html: svg }} />;
@@ -199,18 +220,25 @@ function One({ id }: { id: string }) {
   const act = (label: string, name: string) =>
     action.run(label, async () => setData(await api<SessionView>(`/api/sessions/${id}/${name}`, {})));
   const final = isFinal(s.state);
+  const used = BigInt(s.deposit) > 0n ? Number((BigInt(s.total) * 1000n) / BigInt(s.deposit)) / 10 : 0;
   return (
     <div className="dos">
       <section className="taxi" aria-label="Current charge">
-        <span className="bandera">{LABEL[s.state]}</span>
-        <div className="cifra">{money(BigInt(s.total))}</div>
-        <strong>USDC · {clock(s.runningMs)}</strong>
+        <div className="fila">
+          <span className="bandera" data-state={s.state}>{LABEL[s.state]}</span>
+          <span className="mono" aria-label="Elapsed time">{clock(s.runningMs)}</span>
+        </div>
+        <div className="cifra"><Amount units={BigInt(s.total)} unit="" /> <small>USDC</small></div>
+        <div className="puntos" role="progressbar" aria-label="Share of the maximum used"
+          aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(used)}>
+          {Array.from({ length: 28 }, (_, i) => <i key={i} data-on={i < Math.ceil((used / 100) * 28) ? "" : undefined} />)}
+        </div>
         <dl className="recibo">
-          <div><dt>Hourly rate</dt><dd>{money(BigInt(s.ratePerHour))}</dd></div>
-          <div><dt>Maximum</dt><dd>{money(BigInt(s.deposit))}</dd></div>
-          {s.feeBps > 0 && <div><dt>Fee {percent(s.feeBps)}</dt><dd>{money(BigInt(s.fee))}</dd></div>}
-          {final && <div><dt>You receive</dt><dd>{money(BigInt(s.net))}</dd></div>}
-          {s.returned && <div><dt>Returned to payer</dt><dd>{money(BigInt(s.returned))}</dd></div>}
+          <div><dt>Hourly rate</dt><dd><Amount units={BigInt(s.ratePerHour)} /></dd></div>
+          <div><dt>Maximum</dt><dd><Amount units={BigInt(s.deposit)} /></dd></div>
+          {s.feeBps > 0 && <div><dt>Fee {percent(s.feeBps)}</dt><dd><Amount units={BigInt(s.fee)} /></dd></div>}
+          {final && <div><dt>You receive</dt><dd><Amount units={BigInt(s.net)} /></dd></div>}
+          {s.returned && <div><dt>Returned to payer</dt><dd><Amount units={BigInt(s.returned)} /></dd></div>}
         </dl>
       </section>
       <section>
@@ -271,7 +299,7 @@ function History() {
             <tbody>
               {done.map((s) => (
                 <tr key={s.id}>
-                  <td><a href={`/app/s/${s.id}`}>{s.name}</a><br /><span className="nota">{date(s.createdAt)} · {LABEL[s.state]}</span></td>
+                  <td><a href={`/app/s/${s.id}`}>{s.name}</a><br /><span className="nota">{date(s.createdAt)} · </span><span className="bandera" data-state={s.state}>{LABEL[s.state]}</span></td>
                   <td data-label="Time">{clock(s.runningMs)}</td>
                   <td data-label="Total">{usdc(s.total)}</td>
                   <td data-label="Fee">{usdc(s.fee)}</td>
@@ -316,12 +344,18 @@ function Account({ children }: { children: (address: string, funds: Funds) => Re
 
 function SignedIn({ address, children }: { address: string; children: (address: string, funds: Funds) => React.ReactNode }) {
   const funds = useBalance(address);
+  useEffect(markSignedIn, []);
+  const path = location.pathname.replace(/\/+$/, "");
+  const tab = path === "/app/historial" || path === "/app/wallet" ? path : "/app";
+  const current = (here: string) => (tab === here ? "page" as const : undefined);
   return (
     <>
       <nav className="cuenta" aria-label="Your account">
-        <a href="/app/">Charges</a>
-        <a href="/app/historial">History</a>
-        <a href="/app/wallet">Wallet</a>
+        <div className="secciones">
+          <a href="/app/" aria-current={current("/app")}>Charges</a>
+          <a href="/app/historial" aria-current={current("/app/historial")}>History</a>
+          <a href="/app/wallet" aria-current={current("/app/wallet")}>Wallet</a>
+        </div>
         <WalletChip address={address} funds={funds} />
         <button type="button" onClick={async () => {
           await fetch("/api/auth/logout", { method: "POST" });

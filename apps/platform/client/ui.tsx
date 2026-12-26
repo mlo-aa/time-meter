@@ -1,10 +1,10 @@
 // Piezas compartidas por las pantallas: pedidos, estados de carga/error y montos.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { parseUnits } from "@time-meter/protocol";
-import { clock, money } from "../../../packages/react/src/view.tsx";
+import { Amount, clock, money, moneyDisplay } from "../../../packages/react/src/view.tsx";
 
-export { clock, money };
-export const usdc = (units: string) => `${money(BigInt(units))} USDC`;
+export { Amount, clock, money, moneyDisplay };
+export const usdc = (units: string) => <Amount units={BigInt(units)} />;
 export const percent = (bps: number) => `${(bps / 100).toLocaleString("en-US")}%`;
 export const short = (address: string) => `${address.slice(0, 6)}…${address.slice(-6)}`;
 export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
@@ -96,10 +96,10 @@ export function useAction() {
   return { busy, error, run };
 }
 
-export function CopyButton(p: { text: string; label: string }) {
+export function CopyButton(p: { text: string; label: string; className?: string }) {
   const [done, setDone] = useState(false);
   return (
-    <button type="button" className="boton claro" onClick={async () => {
+    <button type="button" className={p.className ?? "boton claro"} onClick={async () => {
       await navigator.clipboard.writeText(p.text);
       setDone(true);
       setTimeout(() => setDone(false), 1500);

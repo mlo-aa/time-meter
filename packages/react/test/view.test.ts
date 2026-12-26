@@ -36,9 +36,10 @@ test("recuperar: solo con depósito sin iniciar, en pausa o sin servidor", () =>
 
 test("muestra tarifa, tiempo y total; al final, cobrado y devuelto", () => {
   const live = render({ session: session("running"), runningMs: 125_000, total: 6666666n });
-  for (const text of ["20.00 USDC/h", "02:05", "0.6666666 <small>USDC</small>", "Pause", "End &amp; settle"]) {
+  for (const text of ['title="20.00 USDC">20.00</span> USDC/h', "02:05", 'title="0.6666666 USDC">0.6667 USDC</span>', "Pause", "End &amp; settle"]) {
     assert.ok(live.includes(text), text);
   }
+  assert.ok(!live.includes(">0.6666666"), "en pantalla se redondea; el exacto queda en title");
   const end = render({ session: session("settled", { signedAmount: "10000000" }) });
   assert.ok(end.includes("Charged") && end.includes("19.00 USDC") && !end.includes("End &amp; settle"));
 });

@@ -166,6 +166,18 @@ try {
   const payer = await person("pagador");
   const step = (message: string) => console.log("✔", message);
 
+  const visitor = await person("visitante");
+  await visitor.cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  for (const [path, expected, screen] of [
+    ["/", "Questions people ask", "portada"],
+    ["/docs/react/", "TimeMeter", "docs-react"],
+  ]) {
+    await visitor.go(path);
+    await visitor.sees(expected);
+    await sleep(500);
+    await visitor.shot(screen);
+  }
+
   await payee.go("/app/entrar/?volver=/dashboard/");
   await payee.sees("Sign in to the dashboard");
   await payee.go("/app/");
@@ -194,7 +206,8 @@ try {
     await payee.go("/app/nueva");
     await payee.sees("New session");
     await payee.run(`(()=>{const f=document.querySelector("form");f.name.value=${JSON.stringify(name)};
-      f.rate.value="360";f.minutes.value="2";f.granularity.value="10"})()`);
+      f.rate.value="360";f.minutes.value="2";f.granularity.value="10";f.dispatchEvent(new Event("input",{bubbles:true}))})()`);
+    await payee.sees("12.00 USDC");
     if (name === "Tutoría de cálculo") await payee.shot("app-nueva");
     await payee.click("Create link");
     await payee.sees("Waiting to be opened");

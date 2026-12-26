@@ -34,6 +34,19 @@ export interface ViewProps {
 /** "20.0000000" -> "20.00"; conserva los decimales que no sean cero. */
 export const money = (units: bigint) => formatUnits(units).replace(/(\.\d\d\d*?)0+$/, "$1");
 
+/** Solo para mostrar: dos decimales, y hasta cuatro cuando hacen falta. El valor exacto va en `title`. */
+export function moneyDisplay(units: bigint) {
+  const sign = units < 0n ? "-" : "";
+  const shown = ((units < 0n ? -units : units) + 500n) / 1000n;
+  const decimals = String(shown % 10000n).padStart(4, "0").replace(/0{1,2}$/, "");
+  return `${sign}${shown / 10000n}.${decimals}`;
+}
+
+/** Un monto en pantalla, con el exacto al pasar el puntero. */
+export const Amount = ({ units, unit = "USDC" }: { units: bigint; unit?: string }) => (
+  <span className="tm-money" title={`${money(units)} USDC`}>{moneyDisplay(units)}{unit && ` ${unit}`}</span>
+);
+
 export function clock(ms: number) {
   const s = Math.floor(ms / 1000);
   const mmss = `${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -54,38 +67,43 @@ const PAUSE = {
 } as const;
 
 const CSS = `
-.tm{box-sizing:border-box;max-width:24rem;background:#fff;color:#000;border:2px solid #000;font:15px/1.4 Inter,-apple-system,BlinkMacSystemFont,sans-serif;text-align:left}
+.tm{box-sizing:border-box;max-width:24rem;background:#fff;color:#000;border:1px solid rgba(0,0,0,.14);border-radius:18px;box-shadow:0 18px 45px #0000001a;overflow:hidden;font:15px/1.4 Inter,-apple-system,BlinkMacSystemFont,sans-serif;text-align:left}
 .tm *{box-sizing:border-box}
-.tm-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.9rem 1.25rem;border-bottom:1px solid #0002}
+.tm-money{white-space:nowrap}
+.tm-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.9rem 1.25rem;border-bottom:1px solid rgba(0,0,0,.14)}
 .tm-brand{display:flex;align-items:center;gap:.55rem;font-weight:700;font-size:1.1rem;letter-spacing:-.02em}
-.tm-state{margin:0;padding:.25rem .65rem;border:1px solid #0004;font:600 .75rem "IBM Plex Mono",ui-monospace,SFMono-Regular,monospace}
+.tm-state{display:inline-flex;align-items:center;gap:.4rem;margin:0;padding:.25rem .7rem;border:1px solid rgba(0,0,0,.3);border-radius:99px;font:600 .75rem "IBM Plex Mono",ui-monospace,SFMono-Regular,monospace}
 .tm-state[data-state=running]{background:#ffc400;border-color:#ffc400}
+.tm-state[data-state=running]::before{content:"";width:7px;height:7px;border-radius:50%;background:#d61f26;animation:tm-pulse 1.4s ease-in-out infinite}
+.tm-state[data-state=paused],.tm-state[data-state=closing],.tm-state[data-state=refunded]{background:#f6f6f6;border-color:rgba(0,0,0,.14)}
+.tm-state[data-state=settled]{background:#000;border-color:#000;color:#fff}
+@keyframes tm-pulse{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.tm-state::before{animation:none!important}}
 .tm-body{padding:1.25rem}
-.tm-label{margin:0;font:500 .75rem "IBM Plex Mono",ui-monospace,monospace;color:#0009}
+.tm-label{margin:0;font:500 .75rem "IBM Plex Mono",ui-monospace,monospace;color:rgba(0,0,0,.58)}
 .tm-time,.tm-amount,.tm-boxes dd,.tm-rate,.tm-tx{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace;font-variant-numeric:tabular-nums}
 .tm-time{margin:.2rem 0 .8rem;font-size:3.1rem;line-height:1.1;font-weight:600;letter-spacing:-.05em}
 .tm-bar{display:flex;gap:4px;margin-bottom:1.1rem}
-.tm-bar i{flex:1;height:9px;background:#e6e6e6}
+.tm-bar i{flex:1;height:9px;border-radius:99px;background:#e6e6e6}
 .tm-bar i[data-on]{background:#d61f26}
 .tm[data-state=paused] .tm-bar i[data-on]{background:#000}
-.tm-boxes{display:grid;grid-template-columns:1fr 1fr;margin:0 0 1rem;border:1px solid #0002}
+.tm-boxes{display:grid;grid-template-columns:1fr 1fr;margin:0 0 1rem;border:1px solid rgba(0,0,0,.14);border-radius:12px}
 .tm-boxes div{padding:.7rem .9rem;min-width:0}
-.tm-boxes div+div{border-left:1px solid #0002}
-.tm-boxes dt{font:500 .72rem "IBM Plex Mono",ui-monospace,monospace;color:#0009}
-.tm-boxes dd{margin:.15rem 0 0;font-size:1.25rem;font-weight:600;overflow-wrap:anywhere}
+.tm-boxes div+div{border-left:1px solid rgba(0,0,0,.14)}
+.tm-boxes dt{font:500 .72rem "IBM Plex Mono",ui-monospace,monospace;color:rgba(0,0,0,.58)}
+.tm-boxes dd{margin:.15rem 0 0;font-size:clamp(.95rem,4.4vw,1.2rem);font-weight:600}
 .tm-boxes p{margin:0}
 .tm-amount{color:#d61f26}
-.tm-amount small{font-size:.75rem}
-.tm-rate,.tm-tx{margin:0 0 .5rem;font-size:.78rem;color:#0009}
+.tm-rate,.tm-tx{margin:0 0 .75rem;font-size:.78rem;color:rgba(0,0,0,.58)}
 .tm-tx a{color:#d61f26;font-weight:600}
-.tm-actions{display:flex;flex-wrap:wrap;gap:.7rem}
+.tm-actions{display:flex;flex-wrap:wrap;gap:.6rem}
 .tm-actions button{flex:1 1 8rem}
-.tm button{min-height:2.75rem;padding:.6rem .9rem;border:2px solid #000;border-radius:0;background:#fff;color:#000;font:500 .95rem Inter,-apple-system,sans-serif;cursor:pointer}
-.tm button.tm-main{background:#000;color:#fff}
+.tm button{min-height:2.75rem;padding:.6rem 1.1rem;border:1px solid rgba(0,0,0,.3);border-radius:99px;background:#fff;color:#000;font:600 .93rem Inter,-apple-system,sans-serif;cursor:pointer}
+.tm button.tm-main{background:#000;border-color:#000;color:#fff}
 .tm button.tm-settle{background:#d61f26;border-color:#d61f26;color:#fff}
 .tm button:disabled{opacity:.45;cursor:default}
-.tm-note{margin:.75rem 0 0;font-size:.82rem;color:#000a;overflow-wrap:anywhere}
-.tm-recover{margin-top:1rem;padding-top:.75rem;border-top:1px solid #0002}
+.tm-note{margin:.75rem 0 0;font-size:.82rem;color:rgba(0,0,0,.66);overflow-wrap:anywhere}
+.tm-recover{margin-top:1rem;padding-top:.75rem;border-top:1px solid rgba(0,0,0,.14)}
 .tm-recover button{width:100%}
 `;
 
@@ -144,14 +162,14 @@ export function TimeMeterView(p: ViewProps) {
       <dl className="tm-boxes">
         <div>
           <dt>{final ? "Charged" : "accrued"}</dt>
-          <dd><p className="tm-amount">{money(final ? charged : p.total)} <small>USDC</small></p></dd>
+          <dd><p className="tm-amount"><Amount units={final ? charged : p.total} /></p></dd>
         </div>
         <div>
           <dt>{final ? "Returned" : "deposit"}</dt>
-          <dd>{money(final ? deposit - charged : deposit)} USDC</dd>
+          <dd><Amount units={final ? deposit - charged : deposit} /></dd>
         </div>
       </dl>
-      <p className="tm-rate">rate: {money(terms.ratePerHour)} USDC/h · every {s.granularitySec} s</p>
+      <p className="tm-rate">rate: <Amount units={terms.ratePerHour} unit="" /> USDC/h · every {s.granularitySec} s</p>
       {s.settlementTx && (
         <p className="tm-tx">
           <a href={`https://stellar.expert/explorer/testnet/tx/${s.settlementTx}`} target="_blank" rel="noopener noreferrer">
@@ -165,11 +183,11 @@ export function TimeMeterView(p: ViewProps) {
       )}
       {s.state === "created" && p.refund.step === "idle" && (
         <>
-          <button type="button" className="tm-main" disabled={offline} onClick={p.onDeposit}>
-            {unconfirmed ? "Retry the confirmation" : `Deposit ${money(deposit)} USDC`}
+          <button type="button" className="tm-main" disabled={offline} onClick={p.onDeposit} title={`${money(deposit)} USDC`}>
+            {unconfirmed ? "Retry the confirmation" : `Deposit ${moneyDisplay(deposit)} USDC`}
           </button>
           <p className="tm-note">
-            Charged every full {s.granularitySec} s ({money(interval)} USDC). What you do not use goes back to your wallet.
+            Charged every full {s.granularitySec} s (<Amount units={interval} />). What you do not use goes back to your wallet.
           </p>
         </>
       )}
