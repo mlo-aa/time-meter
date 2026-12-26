@@ -6,6 +6,6 @@
 npm install @maria-protocol/react @maria-protocol/client
 ```
 
-**Stellar Testnet only. The channel contract is not audited.**
+**Runs on Stellar Testnet.**
 
 [Documentation](https://maria-protocol.up.railway.app/docs/) · [Source](https://github.com/mlo-aa/maria-protocol)

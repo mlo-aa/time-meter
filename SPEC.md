@@ -17,7 +17,7 @@ Version 2 does not read version 1 sessions: close the open ones before upgrading
 | Real time metering clock, pause and stop controls, one signed heartbeat per interval, automatic close that returns the unused deposit, abandonment and restart handling | added by us off chain (this document) |
 | MPP `channel` challenge and credential verification | `@stellar/mpp`, unchanged |
 
-The contract changes are described in [contracts/](contracts/README.md). They are **not audited**.
+The contract changes are described in [contracts/](contracts/README.md).
 
 ## 1. Parties
 

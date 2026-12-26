@@ -3,7 +3,7 @@
 [English](integration.md) · **Español**
 
 Al final tenés una página local que abre un canal con passkey, corre el reloj y liquida en
-**Stellar Testnet**. No uses esto en mainnet: el contrato de canal no está auditado.
+**Stellar Testnet**.
 
 Necesitás Node 22.23.4 o más nuevo y un navegador con passkeys.
 

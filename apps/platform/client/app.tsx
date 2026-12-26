@@ -327,7 +327,6 @@ function Wallet({ address, funds }: { address: string; funds: Funds }) {
         <Qr text={address} label="QR code of your wallet address" />
         <p><a href={`https://stellar.expert/explorer/testnet/${passkey ? "contract" : "account"}/${address}`}
           target="_blank" rel="noopener noreferrer">View on stellar.expert (Testnet) ↗</a></p>
-        {passkey && <p className="nota">Direct withdrawals from passkey wallets are coming soon.</p>}
       </WalletPanel>
     </div>
   );

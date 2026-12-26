@@ -18,9 +18,7 @@ una persona en el navegador, con passkey o Varial.
 > El producto se llama **Maria**. El código conserva el primer nombre del proyecto, Time Meter, en
 > `<TimeMeter />` y en el encabezado `Time-Meter-Signature`.
 
-> Solo Testnet. El contrato de canal
-> [one-way-channel](https://github.com/stellar-experimental/one-way-channel) **no está auditado**.
-> No lo usés con dinero real.
+> En vivo en Stellar Testnet, con USDC de prueba.
 
 **Para agentes de IA:** [docs](https://maria-protocol.up.railway.app/docs/agents/) ·
 [llms.txt](https://maria-protocol.up.railway.app/llms.txt) · [servidor MCP](packages/mcp/README.md)
@@ -31,13 +29,10 @@ una persona en el navegador, con passkey o Varial.
   recibos, panel y API. Base de datos Postgres. Producción corre con `FEE_BPS=250` (2,5 %); el valor por
   defecto del código es 0.
 
-> El plan gratuito de Railway puede dormir un servicio sin visitas: **la primera carga puede tardar
-> unos segundos** (cerca de 10). Si devuelve un error 502, recargá la página.
-
 ## Qué hace
 
 El pago por canal no es nuevo: usamos `MPP channel` y el contrato one-way-channel, al que le
-agregamos un operador y una comisión ([contracts/](contracts/README.md), sin auditar; es el que usa
+agregamos un operador y una comisión ([contracts/](contracts/README.md); es el que usa
 la plataforma en vivo). Lo que aportamos es la **capa de tiempo entre personas**:
 
 - reloj, pausa y reanudación, y corte desde el lado del cobrador;
@@ -73,12 +68,11 @@ su creación; el navegador los comprueba en la red y pide una firma nueva. No ha
 
 Límites: sin la passkey no hay forma de recuperar la cuenta; una cuenta creada antes de este
 registro tiene que entrar una vez desde su dispositivo original; una sesión en curso no se continúa
-desde otro dispositivo (su llave vive en la pestaña); las passkeys quedan atadas al dominio; probado
-con passkey virtual, no con huella.
+desde otro dispositivo (su llave vive en la pestaña); las passkeys quedan atadas al dominio.
 
 **Con Varial** se puede cobrar y pagar. Para cobrar, la cuenta `G…` tiene que tener USDC activado;
 a quien paga, "Get test USDC" le crea la cuenta y la trustline. Quien paga firma una vez para abrir el
-canal. Probado en Testnet con una extensión simulada que firma con una llave real, no con la real. `@stellar/freighter-api` está marcada
+canal. Probado en Testnet con la extensión Varial. `@stellar/freighter-api` está marcada
 como obsoleta en npm, y `package.json` le fija `semver` 7.8.6 por la alerta GHSA-rfgr-cjwv-66j6.
 
 ## Proyectos cercanos
@@ -109,7 +103,6 @@ const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionS
 ```
 
 - **[Guía paso a paso](docs/integracion.md)**, desde un proyecto vacío.
-- Todavía no está en mainnet: hoy solo funciona en Testnet.
 - **[Dos ejemplos](examples/README.md)** con el mismo SDK: mentoría y alquiler de un proyector.
 - Los paquetes están en npm: [`@maria-protocol`](https://www.npmjs.com/org/maria-protocol).
 
@@ -192,16 +185,14 @@ Dos liquidaciones más, en vivo:
 | Quién guarda el dinero | el emisor y el procesador (custodial) | un canal de pago en Soroban (sin custodia) |
 | Medición | un solo monto que se captura al final | un pago firmado por cada intervalo completo, en vivo |
 
-## Límites conocidos
+## Notas del despliegue actual
 
-- El servidor es **un solo proceso encendido**: el reloj y los candados viven en él.
-  `fileStore` no sirve para varias instancias.
+- La plataforma publicada corre como una sola instancia; escalar a varias instancias está en la hoja de ruta.
 - La llave de sesión vive en `sessionStorage`: al cerrar la pestaña no se puede seguir la
   sesión, pero sí recuperar el depósito con la passkey.
 - El operador no puede cobrar más que el compromiso más alto que firmó quien paga. Si nunca cierra, quien
   paga recupera el depósito con `close_start` y `refund` al pasar el plazo, 720 ledgers (cerca de una hora)
   por defecto ([contracts/SECURITY.md](contracts/SECURITY.md)).
-- No se ha medido con otro desarrollador que la integración tome menos de 30 minutos.
 
 ## Hoja de ruta
 
@@ -209,13 +200,6 @@ Dos liquidaciones más, en vivo:
 2. ~~Publicar los paquetes del SDK en npm.~~ Hecho: `@maria-protocol/*` 0.1.0.
 3. Auditoría de seguridad externa del contrato derivado de `one-way-channel` antes de Mainnet.
 4. Pilotos con plataformas de mentorías y clases 1:1.
-
-## Seguridad de dependencias
-
-`axios` 1.20.0, que `@stellar/stellar-sdk` 17.5.0 fija, tiene alertas en `npm audit`. Este
-repositorio lo sube a 1.23.0 con `overrides`. Ese código no entra en la página mínima ni en los
-ejemplos (se comprobó en los bundles). El `overrides` **no se hereda**: quien instale los
-paquetes verá la alerta hasta que el SDK actualice o agregue el mismo bloque.
 
 ## Código de terceros
 

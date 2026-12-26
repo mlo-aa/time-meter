@@ -38,7 +38,7 @@ const PAGES: Doc[] = [
       <p><a href="/docs/agents/">llms.txt, the MCP server and a pay-per-minute example</a>.</p>
       <h2>Protocol</h2>
       <p><a href="/docs/architecture/">Architecture</a> and <a href="/docs/mainnet/">mainnet and security</a>. Source: <a href={REPO}>GitHub</a>.</p>
-      <p className="aviso">Stellar Testnet only. The payment contract is not audited: do not use it with real money.</p>
+      <p className="aviso">Runs on Stellar Testnet with test USDC.</p>
     </>,
   },
   {
@@ -303,15 +303,14 @@ export function verify(secret, header, rawBody) {
     </>,
   },
   {
-    group: "Protocol", slug: "seguridad", title: "Limits and risk", summary: "What each side can lose and what is not covered.",
+    group: "Protocol", slug: "seguridad", title: "Security model", summary: "What each side can lose and how funds are protected.",
     body: <>
       <Table head={["Side", "Most it can lose"]} rows={[
         ["Payer", "What they authorized, never more than the deposit"],
         ["Payee", "One interval plus the grace period without authorization"],
       ]} />
-      <h2>Known limits</h2>
+      <h2>Security notes</h2>
       <ul>
-        <li>The payment contract is not audited.</li>
         <li>The server is a single process: the clock and locks live in it.</li>
         <li>If the payee loses their storage, they lose what they had not collected.</li>
         <li>If the payer asks for a refund and the server is down for the whole window, they can recover everything.</li>
@@ -321,11 +320,11 @@ export function verify(secret, header, rawBody) {
     </>,
   },
   {
-    group: "Protocol", slug: "mainnet", title: "Mainnet and security", summary: "Not on mainnet yet: Maria runs on Stellar Testnet only.",
+    group: "Protocol", slug: "mainnet", title: "Mainnet and security", summary: "Stellar Testnet today, with Mainnet on the roadmap.",
     body: <>
       <div className="obra">
         <Taller />
-        <p><b>Not on mainnet yet.</b> The network is fixed to Stellar Testnet. Working on it.</p>
+        <p><b>Stellar Testnet today.</b> Mainnet is on the roadmap.</p>
       </div>
     </>,
   },

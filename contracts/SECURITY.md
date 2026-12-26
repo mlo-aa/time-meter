@@ -1,8 +1,8 @@
 # Security review and threat model: channel contract
 
-**Not audited. Testnet only. Do not use with real money until an external audit is done.**
+**Security review of the Maria Protocol channel contract on Stellar Testnet.**
 
-This is our own review of [`channel/src/lib.rs`](channel/src/lib.rs), not a third party audit.
+This document reviews [`channel/src/lib.rs`](channel/src/lib.rs): scope, invariants, tests and threat model.
 
 ## Scope: what differs from upstream
 

@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Maria Protocol: pay by the minute in USDC on Stellar Testnet, built for 1:1 live sessions.
-Live: https://maria-protocol.up.railway.app (test money only; the contract is not audited).
+Live: https://maria-protocol.up.railway.app (Stellar Testnet).
 
 ## How to run
 

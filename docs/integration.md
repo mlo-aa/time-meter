@@ -1,8 +1,7 @@
 # Integration guide: charge by time in your project
 
 This is path B, the **self-hosted SDK**. At the end you have a local page that opens a channel with a
-passkey, runs the clock and settles on **Stellar Testnet**. Do not use it on mainnet: the channel
-contract is not audited. (Path A, the hosted REST API, is in the [README](../README.md).)
+passkey, runs the clock and settles on **Stellar Testnet**. (Path A, the hosted REST API, is in the [README](../README.md).)
 
 You need Node 22.23.4 or newer and a browser with passkeys.
 

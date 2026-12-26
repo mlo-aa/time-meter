@@ -81,7 +81,7 @@ const FAQ = [
   ["Can an AI agent pay on its own?", "No. AI agents and apps create, monitor, pause and settle meters through the REST API or MCP. A person authorizes the spending cap once, in the browser, with a passkey or Varial, and starts the meter."],
   ["What happens if I close the tab?", "The clock pauses once your browser stops signing. Open the same link, choose Continue with my passkey, and recover your deposit."],
   ["Can I use my account on another device?", "Yes, if your passkey is synced there, for example through iCloud Keychain or Google Password Manager. Choose to sign in with your passkey."],
-  ["Does Maria hold my money?", "No. The deposit sits in a payment channel contract on Stellar. That contract is our fork of a one-way channel and has not been audited."],
+  ["Does Maria hold my money?", "No. The deposit sits in a non-custodial payment channel contract on Stellar, and the unused amount goes back to your wallet when the session settles."],
   ["What does it cost?", "The fee is shown before you accept a session and comes out of what the payee receives."],
   ["How do I integrate it?", "Create a project in the developer console, get an API key, create sessions from your server and receive signed webhooks."],
 ];

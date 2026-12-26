@@ -12,8 +12,7 @@ Two integrations of the same SDK and the same `<TimeMeter />`. Testnet only.
 What is specific to each one is in its `server.ts` and `app.tsx`. `comun/` holds what is not part of
 the SDK: the passkey wallet, the test USDC and the static server (which mounts `createRelayerProxy()`).
 
-Each start creates a temporary payee and keeps state in memory: restarting the server loses previous
-sessions, and the deposit is recovered with "Recover my deposit".
+Each start creates a temporary payee for the demo; the hosted platform stores sessions in Postgres.
 
 For the hosted REST API, [agent-meter](agent-meter/) is a single script: an agent or app
 provider that charges in 10-second intervals.

@@ -1,6 +1,6 @@
-# Time Meter channel contract
+# Maria Protocol channel contract
 
-**Not audited. Testnet only.** Threat model and invariants: [SECURITY.md](SECURITY.md).
+Threat model and invariants: [SECURITY.md](SECURITY.md).
 
 A modified copy of [stellar-experimental/one-way-channel](https://github.com/stellar-experimental/one-way-channel),
 commit `25dea1b`, Apache-2.0 license ([LICENSE](LICENSE)). `Cargo.lock` starts from the original.

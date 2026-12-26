@@ -8,6 +8,6 @@ npm install @maria-protocol/server
 
 Includes a build of `@stellar/mpp` (MIT, see `dist/mpp/LICENSE`), because the version on npm does not work with `@stellar/stellar-sdk` 17.
 
-**Stellar Testnet only. The channel contract is not audited.**
+**Runs on Stellar Testnet.**
 
 [Documentation](https://maria-protocol.up.railway.app/docs/) · [Source](https://github.com/mlo-aa/maria-protocol)

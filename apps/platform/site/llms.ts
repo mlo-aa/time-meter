@@ -42,12 +42,12 @@ ${list(MCP_TOOLS)}`;
 const NETWORK = `- Network: Stellar Testnet only. Passphrase \`${PASSPHRASE}\`, RPC ${RPC_URL}
 - USDC issuer \`${USDC.issuer}\`, asset contract \`${USDC_CONTRACT}\`
 - Channel WASM SHA-256 \`${CHANNEL_WASM_HASH}\` (one channel contract per session)
-- The contract is a fork of stellar-experimental/one-way-channel with an operator and a fee. **Not audited.**`;
+- The contract is a fork of stellar-experimental/one-way-channel with an operator and a fee.`;
 
 export const llms = () => `# Maria Protocol
 
 > Metered-time payments in USDC on Stellar Testnet. The payer sets aside a maximum, the clock charges
-> full intervals, and what is not used goes back. Test money only; the contract is not audited.
+> full intervals, and what is not used goes back. Runs on Stellar Testnet with test USDC.
 > Main use: 1:1 live sessions (mentoring, tutoring, expert consultations).
 
 ## Who authorizes the money
@@ -148,11 +148,11 @@ Run: \`${AGENT_COMMAND}\`
 ${agentSource.trim()}
 \`\`\`
 
-## Known limits
+## Deployment notes
 
 - Single server process: the clock and locks live in it.
 - The contract does not extend its own TTL; a channel abandoned for long may need to be restored.
 - The temporary signing key lives in sessionStorage; after closing the tab the payer recovers the
   deposit with their passkey.
-- Mainnet is blocked: ${LIVE}/docs/mainnet/
+- Network: Stellar Testnet.
 `;

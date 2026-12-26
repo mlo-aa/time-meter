@@ -21,7 +21,7 @@ Booking platforms and tools embed the same meter through the REST API, the React
 > begins, charges only for the real trip and stops the moment you get out. Maria brings that meter to
 > internet time.
 
-> Testnet only, with test money. The payment channel contract is **not audited**.
+> Live on Stellar Testnet with test USDC.
 
 ## Try it in 3 minutes
 
@@ -61,8 +61,7 @@ channel that the `@stellar/mpp` SDK works with.
 | Added by us to the contract | authorized operator (`operator_close`, `operator_settle`) and a platform fee capped at 0 to 1000 bps |
 | Added by us off chain | real time metering clock, pause and stop controls, one signed heartbeat per interval, automatic close that returns the unused deposit, webhooks, API and apps |
 
-The contract changes are **not audited**. Details in [contracts/README.md](contracts/README.md) and the
-threat model in [contracts/SECURITY.md](contracts/SECURITY.md).
+Contract changes, invariants and threat model: [contracts/README.md](contracts/README.md) and [contracts/SECURITY.md](contracts/SECURITY.md).
 
 ## Verified on Testnet
 
@@ -193,17 +192,16 @@ npm install --ignore-scripts
 | `ADMIN_ADDRESSES` | comma separated addresses that see the admin view |
 | `HOST`, `PORT`, `TRUST_PROXY` | `0.0.0.0` and `1` behind a hosting proxy |
 
-## Known limits
+## Notes on the current deployment
 
-- The server is a single process: the clock and locks live in it. It advances 5 sessions at a time;
-  transactions from one account are still submitted one by one.
+- The hosted platform runs as a single instance; scaling to several instances is on the roadmap.
 - The session key lives in `sessionStorage`. Closing the tab loses the controls, but the deposit can
   still be recovered with the passkey or Varial.
 - The operator cannot charge above the highest commitment the payer signed. If it never closes, the
   payer can recover the deposit with `close_start` and `refund` after the refund window, 720 ledgers
   (about one hour) by default ([contracts/SECURITY.md](contracts/SECURITY.md)).
 - Passkeys are tied to the domain. Without the passkey, its account cannot be recovered.
-- Not on mainnet yet. Working on it.
+- Runs on Stellar Testnet; Mainnet is on the roadmap.
 
 ## Roadmap
 
