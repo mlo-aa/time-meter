@@ -96,16 +96,10 @@ const PAGES: Doc[] = [
   {
     group: "Build", slug: "inicio", title: "SDK quickstart", summary: "Install, start the server and charge the first session.",
     body: <>
-      <p>You need Node 22.23.4 or newer and a browser with passkeys. The packages are <b>not on npm yet</b>: they are built from the repository.</p>
-      <h2>1. Pack</h2>
-      <Code>{`git clone ${REPO}.git
-cd maria-protocol
-npm install --ignore-scripts
-npm run pack   # leaves the packages in release/`}</Code>
-      <h2>2. Install in your project</h2>
-      <p>Copy <code>release/</code> into your project.</p>
-      <Code>{`npm install --ignore-scripts --legacy-peer-deps ./release/stellar-mpp-0.7.1-main.59a6c8d.tgz ./release/time-meter-protocol-0.1.0.tgz ./release/time-meter-server-0.1.0.tgz ./release/time-meter-client-0.1.0.tgz @stellar/stellar-sdk@17.5.0 mppx@0.13.4 smart-account-kit@0.11.1 viem@2.58.15`}</Code>
-      <h2>3. Server</h2>
+      <p>You need Node 22.23.4 or newer and a browser with passkeys. The packages are on npm under <code>@maria-protocol</code>.</p>
+      <h2>1. Install</h2>
+      <Code>{`npm install --ignore-scripts @maria-protocol/protocol @maria-protocol/server @maria-protocol/client @stellar/stellar-sdk@17.5.0 smart-account-kit@0.11.1`}</Code>
+      <h2>2. Server</h2>
       <Code>{`import { Keypair } from "@stellar/stellar-sdk";
 import { createMeter, createRelayerProxy, fileStore, toNodeHandler } from "@maria-protocol/server";
 
@@ -126,7 +120,7 @@ const { url } = await meter.createSession({
   granularitySec: 60,
   maxDurationSec: 3600,
 });`}</Code>
-      <h2>4. Browser</h2>
+      <h2>3. Browser</h2>
       <p><code>kit</code> is a Testnet <code>SmartAccountKit</code> already connected to the payer's wallet, with <code>relayerUrl</code> pointing at your <code>/relayer</code>.</p>
       <Code>{`import { createClient, smartAccountWallet } from "@maria-protocol/client";
 

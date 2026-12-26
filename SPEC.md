@@ -6,8 +6,7 @@ This is a time layer (clock, pause, cut off, refund) over MPP `channel` and a mo
 [one-way-channel](https://github.com/stellar-experimental/one-way-channel) contract.
 Version 2 does not read version 1 sessions: close the open ones before upgrading.
 
-`time-meter` was the first name of Maria Protocol. The identifier stays on the wire and in the
-`@maria-protocol/*` packages.
+`time-meter` was the first name of Maria Protocol. The identifier stays on the wire.
 
 ## 0. What is forked and what is new
 

@@ -13,8 +13,8 @@ Las plataformas y herramientas integran el mismo medidor por la API REST, el SDK
 MCP. Un agente de IA puede crear, ver, pausar y liquidar sesiones; el tope de gasto siempre lo autoriza
 una persona en el navegador, con passkey o Varial.
 
-> El producto se llama **Maria**. El código conserva el primer nombre del proyecto, Time Meter: los
-> paquetes `@maria-protocol/*`, `<TimeMeter />` y el encabezado `Time-Meter-Signature`.
+> El producto se llama **Maria**. El código conserva el primer nombre del proyecto, Time Meter, en
+> `<TimeMeter />` y en el encabezado `Time-Meter-Signature`.
 
 > Solo Testnet. El contrato de canal
 > [one-way-channel](https://github.com/stellar-experimental/one-way-channel) **no está auditado**.
@@ -109,7 +109,7 @@ const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionS
 - **[Guía paso a paso](docs/integracion.md)**, desde un proyecto vacío.
 - Todavía no está en mainnet: hoy solo funciona en Testnet.
 - **[Dos ejemplos](examples/README.md)** con el mismo SDK: mentoría y alquiler de un proyector.
-- Los paquetes no están en npm: `npm run pack` los deja en `release/`.
+- Los paquetes están en npm: [`@maria-protocol`](https://www.npmjs.com/org/maria-protocol).
 
 | Paquete | Qué es |
 |---|---|
@@ -204,7 +204,7 @@ Dos liquidaciones más, en vivo:
 ## Hoja de ruta
 
 1. Pasar el reloj y los candados de la memoria de un proceso a Postgres o Redis, para correr varias instancias.
-2. Publicar los paquetes del SDK en npm.
+2. ~~Publicar los paquetes del SDK en npm.~~ Hecho: `@maria-protocol/*` 0.1.0.
 3. Auditoría de seguridad externa del contrato derivado de `one-way-channel` antes de Mainnet.
 4. Pilotos con plataformas de mentorías y clases 1:1.
 

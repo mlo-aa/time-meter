@@ -130,8 +130,8 @@ const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionS
 <TimeMeter client={client} url={url} refundSubmit={testnetSubmit()} />
 ```
 
-`@maria-protocol/*` is the internal package scope of Maria Protocol (its first name was Time Meter). The
-packages are not on npm yet: `npm run pack` builds them into `release/`. [Integration guide](docs/integration.md) and
+The first name of Maria Protocol was Time Meter, which some wire names still carry. The
+packages are on npm: [`@maria-protocol`](https://www.npmjs.com/org/maria-protocol). [Integration guide](docs/integration.md) and
 [examples](examples/README.md).
 
 ### MCP server, for AI agents
@@ -139,14 +139,10 @@ packages are not on npm yet: `npm run pack` builds them into `release/`. [Integr
 AI agents and apps create, monitor, pause and settle meters through the REST API or MCP.
 A person authorizes the spending cap once, in the browser, with a passkey or Varial, and starts the meter. An agent cannot pay unattended.
 
-```bash
-npm install --ignore-scripts && npm run build
-```
-
 ```json
 { "mcpServers": { "maria": {
-  "command": "node",
-  "args": ["/absolute/path/to/maria-protocol/packages/mcp/dist/index.js"],
+  "command": "npx",
+  "args": ["-y", "@maria-protocol/mcp"],
   "env": { "MARIA_API_KEY": "tm_test_..." }
 } } }
 ```
@@ -210,7 +206,7 @@ npm install --ignore-scripts
 ## Roadmap
 
 1. Move the session clock and locks from single process memory to Postgres or Redis, to run several instances.
-2. Publish the SDK packages to npm.
+2. ~~Publish the SDK packages to npm.~~ Done: `@maria-protocol/*` 0.1.0.
 3. External security audit of the forked `one-way-channel` contract before Mainnet.
 4. Pilot integrations with 1:1 mentoring and tutoring platforms.
 

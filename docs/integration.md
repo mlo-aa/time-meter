@@ -8,26 +8,19 @@ You need Node 22.23.4 or newer and a browser with passkeys.
 
 ## 1. Project and install
 
-In the Time Meter repository, `npm run pack` puts the packages in `release/`. Copy that folder into
-your new project.
+The packages are on npm under [`@maria-protocol`](https://www.npmjs.com/org/maria-protocol).
 
 ```bash
 npm init -y && npm pkg set type=module
 ```
 
 ```bash
-npm install --ignore-scripts --legacy-peer-deps ./release/stellar-mpp-0.7.1-main.59a6c8d.tgz ./release/time-meter-protocol-0.1.0.tgz ./release/time-meter-server-0.1.0.tgz ./release/time-meter-client-0.1.0.tgz @stellar/stellar-sdk@17.5.0 mppx@0.13.4 smart-account-kit@0.11.1 viem@2.58.15
+npm install --ignore-scripts @maria-protocol/protocol @maria-protocol/server @maria-protocol/client @stellar/stellar-sdk@17.5.0 smart-account-kit@0.11.1
 ```
 
 ```bash
-npm install --ignore-scripts --legacy-peer-deps -D esbuild@0.28.2
+npm install --ignore-scripts -D esbuild@0.28.2
 ```
-
-`--legacy-peer-deps` is needed today: `mppx` 0.13 and `viem` ask for optional dependency versions that
-conflict. That is why `viem` is listed by hand.
-
-The first tarball is `@stellar/mpp` built from the official repository (commit `59a6c8d`): the version
-published on npm does not work with `stellar-sdk` 17 yet.
 
 ## 2. Payee account
 
@@ -232,7 +225,7 @@ terminal, click **Start** and, about 25 s later, **Stop**.
 ## With React: `<TimeMeter />`
 
 Instead of building the buttons from section 4, also install
-`./release/time-meter-react-0.1.0.tgz` with `react` and use the component:
+`@maria-protocol/react` with `react` and use the component:
 
 ```jsx
 import { createClient, smartAccountWallet, testnetSubmit } from "@maria-protocol/client";

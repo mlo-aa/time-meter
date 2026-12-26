@@ -26,10 +26,10 @@ import { TimeMeter } from "@maria-protocol/react";
 const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionStorage, expectedPayee: payee });
 <TimeMeter client={client} url={url} refundSubmit={testnetSubmit()} onEnd={(s) => console.log(s.state)} />
 \`\`\`
-The packages are not on npm: \`npm run pack\` in the repository builds them. \`url\` is the URL of a
+Install with \`npm install @maria-protocol/react @maria-protocol/client\`. \`url\` is the URL of a
 self-hosted meter session (\`createMeter\` from \`@maria-protocol/server\`), not a hosted platform page.`;
 
-const MCP = `Stdio server in \`packages/mcp\`. Build once with \`npm install --ignore-scripts && npm run build\`.
+const MCP = `Stdio server, on npm: \`npx -y @maria-protocol/mcp\`.
 
 \`\`\`json
 ${MCP_CONFIG}
