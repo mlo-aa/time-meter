@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
-import { createMeter } from "@time-meter/server";
+import { createMeter } from "@maria-protocol/server";
 import { fakeChain, setup } from "../../../packages/client/test/harness.ts";
 import { createClient } from "../../../packages/client/src/index.ts";
 import { migrate, openDb, type Db } from "../server/db.ts";

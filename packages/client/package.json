@@ -1,5 +1,5 @@
 {
-  "name": "@time-meter/client",
+  "name": "@maria-protocol/client",
   "version": "0.1.0",
   "type": "module",
   "exports": {
@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
-    "@time-meter/protocol": "0.1.0",
+    "@maria-protocol/protocol": "0.1.0",
     "mppx": "^0.13.4"
   },
   "files": [
@@ -18,5 +18,16 @@
   ],
   "engines": {
     "node": ">=22.23.4"
+  },
+  "description": "Browser SDK for Maria Protocol: opens the payment channel, runs the clock and signs each interval.",
+  "license": "MIT",
+  "homepage": "https://maria-protocol.up.railway.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mlo-aa/maria-protocol.git",
+    "directory": "packages/client"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

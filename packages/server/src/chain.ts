@@ -4,7 +4,7 @@ import {
   rpc, nativeToScVal, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 import { Store, getLatestCommitment } from "@stellar/mpp/channel/server";
-import { PASSPHRASE, RPC_URL } from "@time-meter/protocol";
+import { PASSPHRASE, RPC_URL } from "@maria-protocol/protocol";
 
 export interface ChannelInfo {
   wasmHash: string;

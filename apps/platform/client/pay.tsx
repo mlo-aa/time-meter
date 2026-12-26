@@ -1,7 +1,7 @@
 // /s/:id (quien paga) y /r/:id (recibo). Sin cuenta: el link es la llave.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { isFinal, type Descriptor } from "@time-meter/protocol";
+import { isFinal, type Descriptor } from "@maria-protocol/protocol";
 import type { SessionView } from "../server/sessions.ts";
 import {
   Amount, CopyButton, Empty, Failed, FULL_ONLY, Loading, api, billed, date, money, parseUnits, percent, short, txUrl, usdc,

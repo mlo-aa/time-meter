@@ -12,8 +12,8 @@ const CURL = `curl https://maria-protocol.up.railway.app/api/v1/sessions \\
 // 201 Created
 { "id": "…", "url": "https://…/s/…", "state": "created", … }`;
 
-const REACT = `import { createClient, smartAccountWallet, testnetSubmit } from "@time-meter/client";
-import { TimeMeter } from "@time-meter/react";
+const REACT = `import { createClient, smartAccountWallet, testnetSubmit } from "@maria-protocol/client";
+import { TimeMeter } from "@maria-protocol/react";
 
 const client = createClient({
   wallet: smartAccountWallet(kit), storage: sessionStorage, expectedPayee,

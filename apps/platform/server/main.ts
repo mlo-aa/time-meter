@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { rpc } from "@stellar/stellar-sdk";
-import { createMeter } from "@time-meter/server";
+import { createMeter } from "@maria-protocol/server";
 import { FRIENDBOT_URL } from "../network.ts";
 import { createApi } from "./api.ts";
 import { stellarPasskeys, stellarTransactions } from "./chain.ts";

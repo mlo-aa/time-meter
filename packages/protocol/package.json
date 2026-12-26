@@ -1,5 +1,5 @@
 {
-  "name": "@time-meter/protocol",
+  "name": "@maria-protocol/protocol",
   "version": "0.1.0",
   "type": "module",
   "exports": {
@@ -16,5 +16,16 @@
   ],
   "engines": {
     "node": ">=22.23.4"
+  },
+  "description": "Amounts, rounding and messages shared by Maria Protocol server and client.",
+  "license": "MIT",
+  "homepage": "https://maria-protocol.up.railway.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mlo-aa/maria-protocol.git",
+    "directory": "packages/protocol"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

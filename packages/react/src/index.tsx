@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { Client, PendingDeposit, Run, Submit } from "@time-meter/client";
-import { isFinal, type Descriptor } from "@time-meter/protocol";
+import type { Client, PendingDeposit, Run, Submit } from "@maria-protocol/client";
+import { isFinal, type Descriptor } from "@maria-protocol/protocol";
 import { type RefundPhase, TimeMeterView } from "./view.tsx";
 
 export { TimeMeterView, type RefundPhase, type ViewProps } from "./view.tsx";

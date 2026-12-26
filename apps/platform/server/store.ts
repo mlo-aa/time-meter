@@ -1,5 +1,5 @@
 // El almacén del medidor sobre Postgres: sobrevive a reinicios y `update` es atómico.
-import { Store } from "@time-meter/server";
+import { Store } from "@maria-protocol/server";
 import type { Db, Sql } from "./db.ts";
 
 export function dbStore(db: Db): Store.AtomicStore {

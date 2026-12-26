@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import QRCode from "qrcode";
-import { depositFor, isFinal, type State } from "@time-meter/protocol";
+import { depositFor, isFinal, type State } from "@maria-protocol/protocol";
 import type { SessionView } from "../server/sessions.ts";
 import {
   Amount, CopyButton, Empty, Failed, Loading, api, billed, clock, date, FULL_ONLY, parseUnits, percent, short, txUrl, usdc, useAction, useLoad,

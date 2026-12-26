@@ -113,7 +113,7 @@ For running the meter inside your own server, with your own payee key:
 
 ```js
 // server
-import { createMeter, createRelayerProxy, fileStore, toNodeHandler } from "@time-meter/server";
+import { createMeter, createRelayerProxy, fileStore, toNodeHandler } from "@maria-protocol/server";
 
 const meter = createMeter({ baseUrl, payee, store: fileStore("time-meter.json") });
 await meter.start();
@@ -130,7 +130,7 @@ const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionS
 <TimeMeter client={client} url={url} refundSubmit={testnetSubmit()} />
 ```
 
-`@time-meter/*` is the internal package scope of Maria Protocol (its first name was Time Meter). The
+`@maria-protocol/*` is the internal package scope of Maria Protocol (its first name was Time Meter). The
 packages are not on npm yet: `npm run pack` builds them into `release/`. [Integration guide](docs/integration.md) and
 [examples](examples/README.md).
 

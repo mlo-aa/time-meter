@@ -107,7 +107,7 @@ npm run pack   # leaves the packages in release/`}</Code>
       <Code>{`npm install --ignore-scripts --legacy-peer-deps ./release/stellar-mpp-0.7.1-main.59a6c8d.tgz ./release/time-meter-protocol-0.1.0.tgz ./release/time-meter-server-0.1.0.tgz ./release/time-meter-client-0.1.0.tgz @stellar/stellar-sdk@17.5.0 mppx@0.13.4 smart-account-kit@0.11.1 viem@2.58.15`}</Code>
       <h2>3. Server</h2>
       <Code>{`import { Keypair } from "@stellar/stellar-sdk";
-import { createMeter, createRelayerProxy, fileStore, toNodeHandler } from "@time-meter/server";
+import { createMeter, createRelayerProxy, fileStore, toNodeHandler } from "@maria-protocol/server";
 
 const payee = Keypair.fromSecret(process.env.PAYEE_SECRET);
 const meter = createMeter({
@@ -128,7 +128,7 @@ const { url } = await meter.createSession({
 });`}</Code>
       <h2>4. Browser</h2>
       <p><code>kit</code> is a Testnet <code>SmartAccountKit</code> already connected to the payer's wallet, with <code>relayerUrl</code> pointing at your <code>/relayer</code>.</p>
-      <Code>{`import { createClient, smartAccountWallet } from "@time-meter/client";
+      <Code>{`import { createClient, smartAccountWallet } from "@maria-protocol/client";
 
 const client = createClient({
   wallet: smartAccountWallet(kit),
@@ -240,8 +240,8 @@ await run.stop(); // charges what was used and returns the rest`}</Code>
   {
     group: "Build", slug: "react", title: "React <TimeMeter />", summary: "<TimeMeter /> with a preview of each state.", script: "/preview.js",
     body: <>
-      <Code>{`import { createClient, smartAccountWallet, testnetSubmit } from "@time-meter/client";
-import { TimeMeter } from "@time-meter/react";
+      <Code>{`import { createClient, smartAccountWallet, testnetSubmit } from "@maria-protocol/client";
+import { TimeMeter } from "@maria-protocol/react";
 
 const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionStorage, expectedPayee: payee });
 

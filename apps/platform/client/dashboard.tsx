@@ -1,7 +1,7 @@
 // /dashboard: proyectos, llaves, webhooks, sesiones e ingresos de quien integra; y la vista admin.
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { isFinal, type State } from "@time-meter/protocol";
+import { isFinal, type State } from "@maria-protocol/protocol";
 import type { SessionView } from "../server/sessions.ts";
 import {
   Amount, CopyButton, Empty, Failed, Loading, api, clock, date, reason, short, txUrl, usdc, useAction, useLoad,

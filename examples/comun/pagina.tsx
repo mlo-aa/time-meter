@@ -2,8 +2,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { IndexedDBStorage, SmartAccountKit } from "smart-account-kit";
-import { createClient, smartAccountWallet, testnetSubmit, type Client } from "@time-meter/client";
-import { TimeMeter } from "@time-meter/react";
+import { createClient, smartAccountWallet, testnetSubmit, type Client } from "@maria-protocol/client";
+import { TimeMeter } from "@maria-protocol/react";
 import { fundWallet } from "../../web/testnet.ts";
 
 const kit = new SmartAccountKit({

@@ -1,5 +1,5 @@
 // /llms.txt (índice corto) y /llms-full.txt (referencia completa), para agentes que programan.
-import { CHANNEL_WASM_HASH, PASSPHRASE, RPC_URL, USDC, USDC_CONTRACT } from "@time-meter/protocol";
+import { CHANNEL_WASM_HASH, PASSPHRASE, RPC_URL, USDC, USDC_CONTRACT } from "@maria-protocol/protocol";
 import { AGENT_COMMAND, ENDPOINTS, LIVE, MCP_CONFIG, MCP_TOOLS } from "./agents.ts";
 import { REPO } from "./layout.tsx";
 
@@ -20,14 +20,14 @@ ${CURL}
 4. Read the session, or receive signed webhooks, until \`state\` is \`settled\` or \`refunded\`.`;
 
 const REACT = `\`\`\`jsx
-import { createClient, smartAccountWallet, testnetSubmit } from "@time-meter/client";
-import { TimeMeter } from "@time-meter/react";
+import { createClient, smartAccountWallet, testnetSubmit } from "@maria-protocol/client";
+import { TimeMeter } from "@maria-protocol/react";
 
 const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionStorage, expectedPayee: payee });
 <TimeMeter client={client} url={url} refundSubmit={testnetSubmit()} onEnd={(s) => console.log(s.state)} />
 \`\`\`
 The packages are not on npm: \`npm run pack\` in the repository builds them. \`url\` is the URL of a
-self-hosted meter session (\`createMeter\` from \`@time-meter/server\`), not a hosted platform page.`;
+self-hosted meter session (\`createMeter\` from \`@maria-protocol/server\`), not a hosted platform page.`;
 
 const MCP = `Stdio server in \`packages/mcp\`. Build once with \`npm install --ignore-scripts && npm run build\`.
 
@@ -64,7 +64,7 @@ ${list(ENDPOINTS)}
 
 ## React SDK
 
-\`<TimeMeter />\` from \`@time-meter/react\`: ${LIVE}/docs/react/
+\`<TimeMeter />\` from \`@maria-protocol/react\`: ${LIVE}/docs/react/
 
 ## MCP server
 

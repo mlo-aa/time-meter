@@ -40,7 +40,7 @@ Archivo `setup.mjs`:
 ```js
 import { writeFileSync } from "node:fs";
 import { BASE_FEE, Keypair, Networks, Operation, TransactionBuilder, rpc } from "@stellar/stellar-sdk";
-import { USDC } from "@time-meter/protocol";
+import { USDC } from "@maria-protocol/protocol";
 
 const server = new rpc.Server("https://soroban-testnet.stellar.org");
 const payee = Keypair.random();
@@ -68,7 +68,7 @@ Archivo `server.mjs`:
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { Keypair } from "@stellar/stellar-sdk";
-import { createMeter, createRelayerProxy, fileStore, toNodeHandler } from "@time-meter/server";
+import { createMeter, createRelayerProxy, fileStore, toNodeHandler } from "@maria-protocol/server";
 
 const payee = Keypair.fromSecret(process.env.PAYEE_SECRET);
 const meter = createMeter({
@@ -114,7 +114,7 @@ Archivo `client.js`:
 
 ```js
 import { MemoryStorage, SmartAccountKit } from "smart-account-kit";
-import { createClient, smartAccountWallet } from "@time-meter/client";
+import { createClient, smartAccountWallet } from "@maria-protocol/client";
 
 const kit = new SmartAccountKit({
   rpcUrl: "https://soroban-testnet.stellar.org",
@@ -179,7 +179,7 @@ Archivo `fondear.mjs`:
 import {
   Address, Asset, Contract, Keypair, Networks, Operation, TransactionBuilder, nativeToScVal, rpc,
 } from "@stellar/stellar-sdk";
-import { USDC, USDC_CONTRACT } from "@time-meter/protocol";
+import { USDC, USDC_CONTRACT } from "@maria-protocol/protocol";
 
 const wallet = process.argv[2];
 const server = new rpc.Server("https://soroban-testnet.stellar.org");
@@ -232,8 +232,8 @@ En vez de armar los botones de la sección 4, instalá también
 `./release/time-meter-react-0.1.0.tgz` junto con `react` y usá el componente:
 
 ```jsx
-import { createClient, smartAccountWallet, testnetSubmit } from "@time-meter/client";
-import { TimeMeter } from "@time-meter/react";
+import { createClient, smartAccountWallet, testnetSubmit } from "@maria-protocol/client";
+import { TimeMeter } from "@maria-protocol/react";
 
 // Creá el cliente UNA vez (fuera del componente o con useMemo), no en cada render.
 const client = createClient({ wallet: smartAccountWallet(kit), storage: sessionStorage, expectedPayee: payee });
@@ -249,7 +249,7 @@ en pausa, o el cobrador no responde, ofrece **Recuperar mi depósito**.
 El pagador recupera su depósito con la passkey, sin el servidor:
 
 ```js
-import { testnetSubmit } from "@time-meter/client";
+import { testnetSubmit } from "@maria-protocol/client";
 
 await client.startRefund(channel, testnetSubmit()); // esperá refundWaitingPeriod ledgers
 await client.refund(channel, testnetSubmit());

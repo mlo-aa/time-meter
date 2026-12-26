@@ -1,5 +1,5 @@
 // What you see. No state of its own: everything arrives as props.
-import { formatUnits, isFinal, price, type Descriptor, type State } from "@time-meter/protocol";
+import { formatUnits, isFinal, price, type Descriptor, type State } from "@maria-protocol/protocol";
 import { MARK_32 } from "./mark.ts";
 
 export type RefundPhase =

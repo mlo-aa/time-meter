@@ -56,7 +56,7 @@ None are needed on localhost: without `DATABASE_URL` the server uses an embedded
 | `contracts` | Soroban payment channel, a fork of `one-way-channel` with an operator and a fee |
 | `examples` | mentoring, equipment rental and an agent script |
 
-The `@time-meter/*` package scope is the internal name of these packages.
+The `@maria-protocol/*` package scope is the internal name of these packages.
 
 ## MCP usage
 

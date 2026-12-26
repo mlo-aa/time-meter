@@ -7,7 +7,7 @@ This is a time layer (clock, pause, cut off, refund) over MPP `channel` and a mo
 Version 2 does not read version 1 sessions: close the open ones before upgrading.
 
 `time-meter` was the first name of Maria Protocol. The identifier stays on the wire and in the
-`@time-meter/*` packages.
+`@maria-protocol/*` packages.
 
 ## 0. What is forked and what is new
 

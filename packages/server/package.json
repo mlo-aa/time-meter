@@ -1,5 +1,5 @@
 {
-  "name": "@time-meter/server",
+  "name": "@maria-protocol/server",
   "version": "0.1.0",
   "type": "module",
   "exports": {
@@ -9,9 +9,12 @@
     }
   },
   "dependencies": {
+    "@maria-protocol/protocol": "0.1.0",
+    "@noble/ed25519": "^3.1.0",
+    "@noble/hashes": "^2.2.0",
     "@stellar/stellar-sdk": "17.5.0",
-    "@time-meter/protocol": "0.1.0",
-    "mppx": "^0.13.4"
+    "mppx": "^0.13.4",
+    "zod": "^4.6.7"
   },
   "files": [
     "dist"
@@ -19,10 +22,15 @@
   "engines": {
     "node": ">=22.23.4"
   },
-  "peerDependencies": {
-    "@stellar/mpp": "0.7.1-main.59a6c8d"
+  "description": "Node SDK for Maria Protocol: per minute USDC sessions on Stellar Testnet, verification and settlement.",
+  "license": "MIT",
+  "homepage": "https://maria-protocol.up.railway.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mlo-aa/maria-protocol.git",
+    "directory": "packages/server"
   },
-  "devDependencies": {
-    "@stellar/mpp": "file:../../vendor/stellar-mpp-0.7.1-main.59a6c8d.tgz"
+  "publishConfig": {
+    "access": "public"
   }
 }

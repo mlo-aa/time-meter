@@ -2,8 +2,8 @@
 // Los cambios llegan del medidor y, por si un reinicio se comió alguno, de un repaso periódico.
 // La cola de avisos está en la base: sobrevive a reinicios y entrega al menos una vez.
 import { randomBytes } from "node:crypto";
-import { feeOf, isFinal, type Descriptor } from "@time-meter/protocol";
-import type { Meter } from "@time-meter/server";
+import { feeOf, isFinal, type Descriptor } from "@maria-protocol/protocol";
+import type { Meter } from "@maria-protocol/server";
 import type { Db } from "./db.ts";
 import { unseal, type seal } from "./secrets.ts";
 import { toView, type SessionView } from "./sessions.ts";

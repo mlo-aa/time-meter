@@ -1,13 +1,35 @@
 {
-  "name": "@time-meter/react",
+  "name": "@maria-protocol/react",
   "version": "0.1.0",
   "type": "module",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "files": ["dist"],
-  "engines": { "node": ">=22.23.4" },
-  "dependencies": {
-    "@time-meter/client": "0.1.0",
-    "@time-meter/protocol": "0.1.0"
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
-  "peerDependencies": { "react": ">=18" }
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "dependencies": {
+    "@maria-protocol/client": "0.1.0",
+    "@maria-protocol/protocol": "0.1.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "description": "<TimeMeter /> React component for Maria Protocol sessions.",
+  "license": "MIT",
+  "homepage": "https://maria-protocol.up.railway.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mlo-aa/maria-protocol.git",
+    "directory": "packages/react"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

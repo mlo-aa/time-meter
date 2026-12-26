@@ -2,7 +2,7 @@
 // del relayer (el público no admite navegadores) y un cobrador temporal de Testnet.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { Store, createMeter, createRelayerProxy, toNodeHandler, type Meter, type MeterOptions } from "@time-meter/server";
+import { Store, createMeter, createRelayerProxy, toNodeHandler, type Meter, type MeterOptions } from "@maria-protocol/server";
 import { newAccount } from "../../web/testnet.ts";
 
 type Route = (params: URLSearchParams) => Promise<unknown>;

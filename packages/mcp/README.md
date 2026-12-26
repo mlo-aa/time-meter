@@ -5,13 +5,13 @@ AI agents and apps create, monitor, pause and settle meters through the REST API
 A small stdio [MCP](https://modelcontextprotocol.io) server over the Maria REST API (`/api/v1`).
 Stellar Testnet only.
 
-Build it once from the repository root (`npm install --ignore-scripts && npm run build`), then add this
-to `claude_desktop_config.json` (Claude Desktop) or `.cursor/mcp.json` (Cursor):
+It runs with `npx`, with nothing to build. Add this to `claude_desktop_config.json` (Claude Desktop) or
+`.cursor/mcp.json` (Cursor):
 
 ```json
 { "mcpServers": { "maria": {
-  "command": "node",
-  "args": ["/absolute/path/to/maria-protocol/packages/mcp/dist/index.js"],
+  "command": "npx",
+  "args": ["-y", "@maria-protocol/mcp"],
   "env": { "MARIA_API_KEY": "tm_test_..." }
 } } }
 ```

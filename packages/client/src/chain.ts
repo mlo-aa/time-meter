@@ -1,6 +1,6 @@
 // What the client needs from the chain. Replaceable in tests.
 import { Account, BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { PASSPHRASE, RPC_URL } from "@time-meter/protocol";
+import { PASSPHRASE, RPC_URL } from "@maria-protocol/protocol";
 
 export interface ClientChain {
   /** Simulates an operation (unsigned) to learn what has to be authorized. */

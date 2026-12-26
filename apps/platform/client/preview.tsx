@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { CHANNEL_WASM_HASH, NETWORK, USDC_CONTRACT, VERSION, type Descriptor } from "@time-meter/protocol";
+import { CHANNEL_WASM_HASH, NETWORK, USDC_CONTRACT, VERSION, type Descriptor } from "@maria-protocol/protocol";
 import { TimeMeterView } from "../../../packages/react/src/view.tsx";
 
 const base: Descriptor = {

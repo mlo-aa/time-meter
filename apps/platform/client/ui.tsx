@@ -1,6 +1,6 @@
 // Piezas compartidas por las pantallas: pedidos, estados de carga/error y montos.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { parseUnits } from "@time-meter/protocol";
+import { parseUnits } from "@maria-protocol/protocol";
 import { Amount, clock, money, moneyDisplay } from "../../../packages/react/src/view.tsx";
 
 export { Amount, clock, money, moneyDisplay };

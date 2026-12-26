@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { Keypair, TransactionBuilder, hash } from "@stellar/stellar-sdk";
-import { PASSPHRASE } from "@time-meter/protocol";
+import { PASSPHRASE } from "@maria-protocol/protocol";
 import { newAccount, usdcOf } from "../../web/testnet.ts";
 
 const BROWSER = process.env.BROWSER_PATH ?? "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";

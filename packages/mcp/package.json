@@ -1,9 +1,28 @@
 {
-  "name": "@time-meter/mcp",
+  "name": "@maria-protocol/mcp",
   "version": "0.1.0",
   "type": "module",
-  "bin": { "maria-mcp": "dist/index.js" },
-  "files": ["dist"],
-  "engines": { "node": ">=22.23.4" },
-  "dependencies": { "zod": "^4.6.7" }
+  "bin": {
+    "maria-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "description": "MCP server over the Maria Protocol REST API.",
+  "license": "MIT",
+  "homepage": "https://maria-protocol.up.railway.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mlo-aa/maria-protocol.git",
+    "directory": "packages/mcp"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

@@ -6,7 +6,7 @@ import {
   type Action, type Descriptor, type Terms,
   commitmentBytes, controlBytes, deployOperation, depositFor, isFinal, parseUnits, price,
   validateTerms,
-} from "@time-meter/protocol";
+} from "@maria-protocol/protocol";
 import { assertDeployAuth, assertReclaimAuth } from "./auth.ts";
 import { type ClientChain, Operation, hostFunctionOf, rpcChain } from "./chain.ts";
 import type { Wallet } from "./wallet.ts";
@@ -14,7 +14,7 @@ import type { Wallet } from "./wallet.ts";
 export { smartAccountWallet, freighterWallet, type Wallet, type FreighterSign } from "./wallet.ts";
 export { rpcChain, type ClientChain } from "./chain.ts";
 export { testnetSubmit } from "./testnet.ts";
-export type { Descriptor } from "@time-meter/protocol";
+export type { Descriptor } from "@maria-protocol/protocol";
 
 /** Submits an already signed `{func, auth}` (e.g. through a relayer) and returns the hash. */
 export type Submit = (func: string, auth: string[]) => Promise<string>;

@@ -1,5 +1,5 @@
 import { BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
-import { PASSPHRASE, RPC_URL } from "@time-meter/protocol";
+import { PASSPHRASE, RPC_URL } from "@maria-protocol/protocol";
 
 /**
  * TESTNET ONLY. Submits `{func, auth}` paying the fee from a temporary Friendbot

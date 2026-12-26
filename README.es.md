@@ -14,7 +14,7 @@ MCP. Un agente de IA puede crear, ver, pausar y liquidar sesiones; el tope de ga
 una persona en el navegador, con passkey o Varial.
 
 > El producto se llama **Maria**. El código conserva el primer nombre del proyecto, Time Meter: los
-> paquetes `@time-meter/*`, `<TimeMeter />` y el encabezado `Time-Meter-Signature`.
+> paquetes `@maria-protocol/*`, `<TimeMeter />` y el encabezado `Time-Meter-Signature`.
 
 > Solo Testnet. El contrato de canal
 > [one-way-channel](https://github.com/stellar-experimental/one-way-channel) **no está auditado**.

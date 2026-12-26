@@ -6,7 +6,7 @@ import {
   type Action, type Descriptor, type ErrorCode, type PauseReason, type State, type Terms,
   commitmentBytes, controlBytes, deployOperation, depositFor, formatUnits, intervalCount,
   isFinal, parseUnits, price, validateTerms,
-} from "@time-meter/protocol";
+} from "@maria-protocol/protocol";
 import { type Chain, stellarChain } from "./chain.ts";
 
 export interface MeterOptions {

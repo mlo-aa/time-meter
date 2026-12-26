@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
-import { createMeter } from "@time-meter/server";
+import { createMeter } from "@maria-protocol/server";
 import { fakeChain, setup } from "../../../packages/client/test/harness.ts";
 import { createClient } from "../../../packages/client/src/index.ts";
 import { createApi } from "../server/api.ts";

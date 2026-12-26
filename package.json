@@ -20,8 +20,8 @@
     "web": "npm run web:build && tsx web/dev.ts",
     "web:vercel": "web/build-vercel.sh",
     "smoke": "tsx scripts/smoke-deploy.ts",
-    "build": "tsc -p packages/protocol && tsc -p packages/server && tsc -p packages/client && tsc -p packages/react && tsc -p packages/mcp",
-    "pack": "npm run build && mkdir -p release && npm pack --workspaces --pack-destination release && cp vendor/*.tgz release/",
+    "build": "tsc -p packages/protocol && tsc -p packages/server && node scripts/bundle-mpp.mjs && tsc -p packages/client && tsc -p packages/react && tsc -p packages/mcp",
+    "pack": "npm run build && mkdir -p release && npm pack --workspaces --pack-destination release",
     "pretest": "npm run build",
     "pretypecheck": "npm run build",
     "pree2e": "npm run build",
@@ -66,7 +66,8 @@
     "packages/protocol",
     "packages/server",
     "packages/client",
-    "packages/react"
+    "packages/react",
+    "packages/mcp"
   ],
   "overrides": {
     "axios": "1.23.0",

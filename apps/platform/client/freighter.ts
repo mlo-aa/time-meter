@@ -1,7 +1,7 @@
 // Wallet de Stellar en el navegador (extensión Varial): entrar firmando el reto del servidor
 // (SEP-53) y pagar una sesión desde una cuenta G.
 import { getNetwork, isConnected, requestAccess, signAuthEntry, signMessage, signTransaction } from "@stellar/freighter-api";
-import { PASSPHRASE } from "@time-meter/protocol";
+import { PASSPHRASE } from "@maria-protocol/protocol";
 import { freighterWallet } from "../../../packages/client/src/wallet.ts";
 import { api } from "./ui.tsx";
 

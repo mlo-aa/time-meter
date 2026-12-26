@@ -1,7 +1,7 @@
-// Las sesiones de cada cobrador. El dinero y el reloj los lleva @time-meter/server;
+// Las sesiones de cada cobrador. El dinero y el reloj los lleva @maria-protocol/server;
 // acá están los permisos, los nombres y lo que se muestra.
-import { feeOf, formatUnits, isFinal, parseUnits, validateTerms, type Descriptor } from "@time-meter/protocol";
-import type { Meter } from "@time-meter/server";
+import { feeOf, formatUnits, isFinal, parseUnits, validateTerms, type Descriptor } from "@maria-protocol/protocol";
+import type { Meter } from "@maria-protocol/server";
 import type { Db } from "./db.ts";
 import { HttpError } from "./errors.ts";
 

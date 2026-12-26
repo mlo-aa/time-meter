@@ -1,6 +1,6 @@
 // Configuración de la plataforma. Los datos de la red están en ../network.ts.
 import { StrKey } from "@stellar/stellar-sdk";
-import { MAX_FEE_BPS } from "@time-meter/protocol";
+import { MAX_FEE_BPS } from "@maria-protocol/protocol";
 import {
   ACCOUNT_WASM_HASH, HORIZON_URL, PASSPHRASE, RELAYER_URL, RPC_URL, WEBAUTHN_VERIFIER,
 } from "../network.ts";
