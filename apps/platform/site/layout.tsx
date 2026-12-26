@@ -8,7 +8,7 @@ const SITE = process.env.PUBLIC_URL ?? "https://maria-protocol.up.railway.app";
 const OG_ALT = "Maria: pay per minute on Stellar, with a live session meter";
 
 export const Brand = ({ name = "maria" }) => (
-  <a className="marca" href="/"><img src="/maria-isotype-32.svg" alt="" width="32" height="32" />{name}</a>
+  <a className="marca" href="/"><img src="/maria-isotype-negativo.svg" alt="" width="40" height="22" />{name}</a>
 );
 
 const LANDING_NAV = [["#how", "How it works"], ["#developers", "Developers"], ["#use-cases", "Use cases"], ["#faq", "FAQ"]];

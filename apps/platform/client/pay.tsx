@@ -210,7 +210,7 @@ function Receipt() {
   return (
     <div className="angosto">
       <article className="boleta">
-        <p className="boleta-marca"><img src="/maria-isotype.svg" alt="" width="22" height="22" />maria protocol</p>
+        <p className="boleta-marca"><img src="/maria-isotype.svg" alt="" width="32" height="18" />maria protocol</p>
         <p className="boleta-tipo">Receipt</p>
         <h1>{s.name}</h1>
         <dl className="recibo puntada">

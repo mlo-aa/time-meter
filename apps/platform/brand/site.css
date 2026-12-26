@@ -36,7 +36,7 @@ header.sitio .barra{display:flex;align-items:stretch;justify-content:center;gap:
 .globo{position:relative;display:flex;align-items:center;min-height:3.6rem;border-radius:99px;background:#121212d1;border:1px solid #ffffff38;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 #ffffff2e,0 8px 24px #0000002e;color:#fff;text-decoration:none;white-space:nowrap;pointer-events:auto}
 .logo{padding:0 1.5rem 0 1.2rem}
 .logo .marca{color:#fff;font-size:1.1rem}
-.logo .marca img{filter:brightness(0) invert(1);width:26px;height:26px}
+.logo .marca img{width:40px;height:22px}
 .enlaces{gap:.15rem;padding:0 .6rem;font-size:.93rem}
 .enlaces a{position:relative;z-index:1;padding:.55rem 1rem;border-radius:99px;color:#ffffffeb;text-decoration:none;transition:background .15s,color .15s}
 .enlaces a:hover{color:#fff;background:#ffffff14}
@@ -68,7 +68,6 @@ footer{margin-top:4rem;padding:0 0 1rem;font-size:.92rem}
 .pie-cuerpo{display:grid;gap:2rem;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);padding:2.25rem 1.75rem 1.75rem}
 .pie-columnas{display:grid;gap:1.5rem;grid-template-columns:repeat(3,minmax(0,1fr))}
 .pie .marca{color:#fff;font-size:1.25rem}
-.pie .marca img{filter:brightness(0) invert(1)}
 .pie-marca p{color:#ffffffa8;max-width:17rem;margin:.9rem 0 0}
 .pie nav h2{font-size:.92rem;letter-spacing:0;color:#ff8a80;margin:0 0 .4rem}
 .pie nav{display:flex;flex-direction:column;align-items:flex-start}
@@ -318,11 +317,11 @@ button.enlace{font:inherit;background:none;border:0;text-decoration:underline;cu
 .boton.acento{background:var(--blanco);border-color:var(--rojo);color:var(--rojo)}
 .billetera .nota{margin:0}
 
-/* Entrada: formulario a un lado, reloj de arena tramado al otro. */
+/* Entrada: formulario a un lado, el logo tramado al otro. */
 .acceso{display:grid;grid-template-columns:1fr 1fr;min-height:40rem;border:1px solid var(--linea);border-radius:24px;overflow:hidden;background:#fff}
 .acceso .lado{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:3rem 1.5rem}
 .acceso .lado>*{width:100%;max-width:22rem}
-.acceso .isotipo{width:40px;height:40px;margin-bottom:1.5rem}
+.acceso .isotipo{width:72px;height:40px;margin-bottom:1.5rem}
 .acceso h1{margin-bottom:.3em}
 .acceso .sub{color:var(--gris);margin:0}
 .acceso .pila{max-width:22rem;margin:1.6rem 0 1rem}
@@ -334,7 +333,7 @@ button.enlace{font:inherit;background:none;border:0;text-decoration:underline;cu
 .acceso .ayuda{margin:2rem 0 0;font-size:.82rem;color:var(--gris)}
 .acceso .ayuda a{display:inline-block;padding:.4rem .7rem}
 .acceso [role=status]:empty{display:none}
-.arte{background:#2d0308 url(/reloj-rojo.png) center/cover;image-rendering:pixelated}
+.arte{background:#2d0308 url(/arte-entrada.png) center/cover;image-rendering:pixelated}
 @media(max-width:52rem){.acceso{grid-template-columns:1fr;min-height:0}.arte{order:-1;height:11rem;background-position:center 52%}.acceso .lado{padding:2rem 1.2rem}}
 /* Preguntas */
 .preguntas{padding:5rem 0;border-top:1px solid var(--linea)}

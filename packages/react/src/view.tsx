@@ -1,6 +1,6 @@
 // What you see. No state of its own: everything arrives as props.
 import { formatUnits, isFinal, price, type Descriptor, type State } from "@maria-protocol/protocol";
-import { MARK_32 } from "./mark.ts";
+import { MARK } from "./mark.ts";
 
 export type RefundPhase =
   | { step: "idle" }
@@ -113,7 +113,7 @@ function Head({ state, label }: { state?: State; label?: string }) {
   return (
     <header className="tm-head">
       <span className="tm-brand">
-        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" dangerouslySetInnerHTML={{ __html: MARK_32 }} />
+        <svg width="32" height="18" viewBox="0 0 270 149" aria-hidden="true" dangerouslySetInnerHTML={{ __html: MARK }} />
         maria
       </span>
       {label && <p className="tm-state" role="status" data-state={state}>{label}</p>}

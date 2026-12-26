@@ -51,7 +51,7 @@ writeFileSync(`${out}/llms.txt`, llms());
 writeFileSync(`${out}/llms-full.txt`, llmsFull(readFileSync(`${root}../../examples/agent-meter/agent.ts`, "utf8")));
 
 cpSync(`${root}brand/site.css`, `${out}/site.css`);
-for (const file of ["maria-isotype-16.svg", "maria-isotype-32.svg", "maria-isotype.svg", "v5-hero-dome-red.png", "og.png", "reloj-rojo.png"]) {
+for (const file of ["maria-isotype-16.svg", "maria-isotype-32.svg", "maria-isotype.svg", "maria-isotype-negativo.svg", "v5-hero-dome-red.png", "og.png", "arte-entrada.png"]) {
   cpSync(`${root}brand/${file}`, `${out}/${file}`);
 }
 // Tipografías con licencia OFL, servidas desde nuestro dominio junto con su licencia.

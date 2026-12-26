@@ -1,6 +1,6 @@
 ![maria protocol](docs/banner.png)
 
-# <img src="apps/platform/brand/maria-isotype-32.svg" alt="" width="28"> Maria Protocol
+# <img src="apps/platform/brand/maria-isotype-32.svg" alt="" width="48"> Maria Protocol
 
 **En vivo:** https://maria-protocol.up.railway.app · **Video demo:** https://youtu.be/rE6e1CELMEs · [English](README.md) · **Español**
 

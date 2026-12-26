@@ -28,7 +28,7 @@ const client = createClient({
 
 // Iconos de puntos de 5×5; "r" es el punto rojo.
 const CASES = [
-  ["Mentoring", "Pay by the minute and keep what you don't use.", ["#####", ".###.", "..r..", ".###.", "#####"]],
+  ["Mentoring", "Pay by the minute and keep what you don't use.", [".#.#.", "#####", "..r..", "#...#", ".###."]],
   ["Tutoring", "Students see the maximum cost before class starts.", ["##.##", "#.#.#", "#.r.#", "#.#.#", "##.##"]],
   ["Expert consultations", "Pay for the minutes used, not a whole hour.", ["#####", "#...#", "#.r.#", "#####", ".#..."]],
   ["AI Agents", "Agents run the meter; a person approves the cap.", [".###.", "#.r.#", "#####", "#...#", ".###."]],
@@ -126,7 +126,7 @@ export function Landing() {
             <div aria-label="Meter preview" role="group">
         <div className="taxi" id="taxi" data-start={START}>
           <div className="fila">
-            <span className="mono"><img src="/maria-isotype-32.svg" alt="" width="24" height="24" className="largo" /><span className="largo">maria · </span>live session · $60/hr</span>
+            <span className="mono"><img src="/maria-isotype-32.svg" alt="" width="32" height="18" className="largo" /><span className="largo">maria · </span>live session · $60/hr</span>
             <span className="bandera" data-state="running">running</span>
           </div>
           <div className="fila">

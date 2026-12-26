@@ -1,4 +1,4 @@
-// Dibuja el arte de la pantalla de entrada: un reloj de arena sobre dunas, tramado en rojos.
+// Dibuja el arte de la pantalla de entrada: el logo de Maria sobre dunas, tramado en rojos.
 // Original, generado por código. Uso: node brand/dither.mjs
 import { writeFileSync } from "node:fs";
 import { deflateSync, crc32 } from "node:zlib";
@@ -19,11 +19,27 @@ const noise = (x, y) => {
 };
 const cloud = (x, y) => noise(x / 34, y / 22) * 0.6 + noise(x / 13, y / 10) * 0.28 + noise(x / 5, y / 5) * 0.12;
 
-/** Mitad del ancho del vidrio a la altura y; null fuera del reloj. */
-const glass = (y) => {
-  const t = (y - 262) / 128;
-  return Math.abs(t) > 1 ? null : 7 + 80 * Math.sin((Math.abs(t) * Math.PI) / 2) ** 1.5 * (1 - Math.abs(t) ** 8 * 0.18);
-};
+// El mismo trazo de maria-isotype.svg, pasado a polígono.
+const points = [];
+for (const [, cmd, args] of "M 11 50 H 34 Q 50 50 50 34 V 11 Q 50 0 61 0 H 89 Q 100 0 100 11 V 34 Q 100 50 116 50 H 134 Q 150 50 150 34 V 11 Q 150 0 161 0 H 189 Q 200 0 200 11 V 34 Q 200 50 216 50 H 239 Q 250 50 250 61 V 89 Q 250 100 239 100 H 211 Q 200 100 200 89 V 66 Q 200 50 184 50 H 166 Q 150 50 150 66 V 89 Q 150 100 139 100 H 111 Q 100 100 100 89 V 66 Q 100 50 84 50 H 66 Q 50 50 50 66 V 89 Q 50 100 39 100 H 11 Q 0 100 0 89 V 61 Q 0 50 11 50 Z".matchAll(/([MHVQZ])([^MHVQZ]*)/g)) {
+  const n = args.trim().split(/\s+/).map(Number), [px, py] = points.at(-1) ?? [0, 0];
+  if (cmd === "M") points.push(n);
+  if (cmd === "H") points.push([n[0], py]);
+  if (cmd === "V") points.push([px, n[0]]);
+  if (cmd === "Q") {
+    for (let t = 0.125; t <= 1; t += 0.125) {
+      const at = (p, c, q) => (1 - t) ** 2 * p + 2 * (1 - t) * t * c + t ** 2 * q;
+      points.push([at(px, n[0], n[2]), at(py, n[1], n[3])]);
+    }
+  }
+}
+const inside = (x, y) => points.reduce((odd, [ax, ay], i) => {
+  const [bx, by] = points[(i + 1) % points.length];
+  return (ay > y) !== (by > y) && x < ax + ((y - ay) / (by - ay)) * (bx - ax) ? !odd : odd;
+}, false);
+/** En coordenadas del logo (250 x 129): el trazo y el rótulo. */
+const stroke = (x, y) => inside(x, y - 29);
+const sign = (x, y) => x >= 103 && x <= 147 && y >= 0 && y <= 15;
 
 function shade(x, y) {
   // Cielo, nubes y sol.
@@ -38,24 +54,12 @@ function shade(x, y) {
     const edge = top + amp * Math.sin(x / len + phase) + 5 * noise(x / 18, top);
     if (y > edge) v = clamp(light + 0.42 * clamp(1 - (y - edge) / 34) + (noise(x / 3, (y - edge) / 2) - 0.5) * 0.14);
   }
-  // Reloj de arena: tapas, columnas, vidrio y arena.
-  const dx = x - 180;
-  const cap = (at) => Math.abs(y - at) < 11 && Math.abs(dx) < 108;
-  if (cap(126) || cap(398)) return y % 22 < 8 ? 0.62 : 0.04;
-  if (y > 137 && y < 387 && Math.abs(Math.abs(dx) - 97) < 5) return dx < 0 ? 0.42 : 0.05;
-  const half = glass(y);
-  if (half !== null) {
-    const d = Math.abs(dx);
-    if (d > half - 3.5 && d < half + 1) return 0.97;
-    if (d < half) {
-      v = 0.3 + v * 0.35;
-      if (dx < 0 && d > half * 0.62 && d < half * 0.8) v += 0.35;
-      const upper = y > 196 + (dx * dx) / 420 && y < 262;
-      const pile = y > 330 + (d * d) / 190;
-      if (upper || pile) v = 0.93 - (noise(x / 2, y / 2) * 0.3) - (d / half) * 0.16;
-      if (d < 2 && y >= 260 && !pile) v = 0.98;
-    }
-  }
+  // El logo, centrado, con su sombra.
+  const lx = x - 55, ly = y - 198;
+  if (stroke(lx, ly)) return 0.97;
+  if (sign(lx, ly)) return 0.5;
+  if (sign(lx - 1.5, ly) || sign(lx + 1.5, ly) || sign(lx, ly - 1.5) || sign(lx, ly + 1.5)) return 0.97;
+  if (stroke(lx - 6, ly - 8) || sign(lx - 6, ly - 8)) v *= 0.25;
   return clamp(v);
 }
 
@@ -79,7 +83,7 @@ const head = Buffer.alloc(13);
 head.writeUInt32BE(W, 0);
 head.writeUInt32BE(H, 4);
 head.set([8, 3, 0, 0, 0], 8); // 8 bits, con paleta
-writeFileSync(new URL("./reloj-rojo.png", import.meta.url), Buffer.concat([
+writeFileSync(new URL("./arte-entrada.png", import.meta.url), Buffer.concat([
   Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("PLTE", Buffer.from(inks.flat())),
   chunk("IDAT", deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0)),
 ]));

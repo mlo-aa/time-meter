@@ -72,7 +72,7 @@ function Login() {
   return (
     <div className="acceso">
       <section className="lado">
-        <img className="isotipo" src="/maria-isotype.svg" alt="" width="40" height="40" />
+        <img className="isotipo" src="/maria-isotype.svg" alt="" width="72" height="40" />
         <h1>{title}</h1>
         <p className="sub">Your wallet opens with your fingerprint or face. The money arrives there; Maria does not hold it.</p>
         <div className="pila">
