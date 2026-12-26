@@ -9,6 +9,9 @@ import {
 } from "./ui.tsx";
 import { WalletPanel, useBalance } from "./funds.tsx";
 import { saved } from "./saved.ts";
+import { checkSignedIn } from "./signedin.ts";
+
+void checkSignedIn();
 
 const path = location.pathname.replace(/\/+$/, "");
 const id = path.split("/")[2] ?? "";
