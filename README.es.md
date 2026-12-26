@@ -174,14 +174,39 @@ No hay conversión a colones.
 | Cobrador no cierra: close_start | [`c5d65edc8f6eada88a75711d18a5e723ccf795027d82281046d18cc20a469e1a`](https://stellar.expert/explorer/testnet/tx/c5d65edc8f6eada88a75711d18a5e723ccf795027d82281046d18cc20a469e1a) |
 | Cobrador no cierra: refund | [`d12cf19f62af20253c85bbc086f975f09de555170a1facc8155cef9ef7f3c1e7`](https://stellar.expert/explorer/testnet/tx/d12cf19f62af20253c85bbc086f975f09de555170a1facc8155cef9ef7f3c1e7) |
 
+Dos liquidaciones más, en vivo:
+
+| Quien paga firma con | Liquidación |
+|---|---|
+| Extensión Varial en el navegador | [`e57ab97b2daad88a3d51ef73c28be76d73bbf728d69856c7e7887a1e33109763`](https://stellar.expert/explorer/testnet/tx/e57ab97b2daad88a3d51ef73c28be76d73bbf728d69856c7e7887a1e33109763) |
+| Passkey, pantalla dividida | [`51156b80d6d1f3b836bd6bb74f5125172d0923f1911562a0d28a84a2714fe58c`](https://stellar.expert/explorer/testnet/tx/51156b80d6d1f3b836bd6bb74f5125172d0923f1911562a0d28a84a2714fe58c) |
+
+## Por qué Stellar y no una preautorización con tarjeta
+
+| | Preautorización con tarjeta | Maria Protocol en Stellar (hoy en Testnet) |
+|---|---|---|
+| Dinero no usado | liberar la retención suele tardar de 5 a 7 días hábiles | vuelve en la misma transacción de liquidación, en unos 5 segundos |
+| Costo | normalmente 2,9 % más cambio internacional, con riesgo de contracargos | 2,5 % de comisión, el mismo USDC en todo el mundo |
+| Quién guarda el dinero | el emisor y el procesador (custodial) | un canal de pago en Soroban (sin custodia) |
+| Medición | un solo monto que se captura al final | un pago firmado por cada intervalo completo, en vivo |
+
 ## Límites conocidos
 
 - El servidor es **un solo proceso encendido**: el reloj y los candados viven en él.
   `fileStore` no sirve para varias instancias.
 - La llave de sesión vive en `sessionStorage`: al cerrar la pestaña no se puede seguir la
   sesión, pero sí recuperar el depósito con la passkey.
-- El plazo de reembolso por defecto es de 720 ledgers, cerca de una hora.
+- El operador no puede cobrar más que el compromiso más alto que firmó quien paga. Si nunca cierra, quien
+  paga recupera el depósito con `close_start` y `refund` al pasar el plazo, 720 ledgers (cerca de una hora)
+  por defecto ([contracts/SECURITY.md](contracts/SECURITY.md)).
 - No se ha medido con otro desarrollador que la integración tome menos de 30 minutos.
+
+## Hoja de ruta
+
+1. Pasar el reloj y los candados de la memoria de un proceso a Postgres o Redis, para correr varias instancias.
+2. Publicar los paquetes del SDK en npm.
+3. Auditoría de seguridad externa del contrato derivado de `one-way-channel` antes de Mainnet.
+4. Pilotos con plataformas de mentorías y clases 1:1.
 
 ## Seguridad de dependencias
 

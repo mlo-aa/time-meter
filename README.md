@@ -59,7 +59,8 @@ channel that the `@stellar/mpp` SDK works with.
 | Added by us to the contract | authorized operator (`operator_close`, `operator_settle`) and a platform fee capped at 0 to 1000 bps |
 | Added by us off chain | real time metering clock, pause and stop controls, one signed heartbeat per interval, automatic close that returns the unused deposit, webhooks, API and apps |
 
-The contract changes are **not audited**. Details in [contracts/README.md](contracts/README.md).
+The contract changes are **not audited**. Details in [contracts/README.md](contracts/README.md) and the
+threat model in [contracts/SECURITY.md](contracts/SECURITY.md).
 
 ## Verified on Testnet
 
@@ -72,6 +73,22 @@ The contract changes are **not audited**. Details in [contracts/README.md](contr
 In that settlement 12.00 USDC had been set aside and 2.00 were charged: 1.95 to the payee, 0.05 of
 platform fee (2.5 %) and 10.00 back to the payer. The live deployment runs `FEE_BPS=250`; the code
 default is 0. How to build the contract and more transactions: [contracts/](contracts/README.md).
+
+Two more live settlements:
+
+| Payer signs with | Settlement |
+|---|---|
+| Varial browser extension | [`e57ab97b2daad88a3d51ef73c28be76d73bbf728d69856c7e7887a1e33109763`](https://stellar.expert/explorer/testnet/tx/e57ab97b2daad88a3d51ef73c28be76d73bbf728d69856c7e7887a1e33109763) |
+| Passkey, split screen | [`51156b80d6d1f3b836bd6bb74f5125172d0923f1911562a0d28a84a2714fe58c`](https://stellar.expert/explorer/testnet/tx/51156b80d6d1f3b836bd6bb74f5125172d0923f1911562a0d28a84a2714fe58c) |
+
+## Why Stellar over card pre-authorizations
+
+| | Card pre-authorization | Maria Protocol on Stellar (Testnet today) |
+|---|---|---|
+| Unused money | the hold often takes 5 to 7 business days to release | returned by the settlement transaction itself, in about 5 seconds |
+| Cost | typically 2.9% plus cross-border FX, with chargeback risk | 2.5% platform fee, the same USDC everywhere |
+| Who holds the money | card issuer and processor (custodial) | a Soroban payment channel (non-custodial) |
+| Metering | one amount captured at the end | a signed payment for every completed interval, live |
 
 ## Quickstart
 
@@ -184,10 +201,18 @@ npm install --ignore-scripts
   transactions from one account are still submitted one by one.
 - The session key lives in `sessionStorage`. Closing the tab loses the controls, but the deposit can
   still be recovered with the passkey or Varial.
-- The default refund window is 720 ledgers, about one hour.
+- The operator cannot charge above the highest commitment the payer signed. If it never closes, the
+  payer can recover the deposit with `close_start` and `refund` after the refund window, 720 ledgers
+  (about one hour) by default ([contracts/SECURITY.md](contracts/SECURITY.md)).
 - Passkeys are tied to the domain. Without the passkey, its account cannot be recovered.
-- Varial was tested on Testnet with a simulated extension, not the real one.
 - Not on mainnet yet. Working on it.
+
+## Roadmap
+
+1. Move the session clock and locks from single process memory to Postgres or Redis, to run several instances.
+2. Publish the SDK packages to npm.
+3. External security audit of the forked `one-way-channel` contract before Mainnet.
+4. Pilot integrations with 1:1 mentoring and tutoring platforms.
 
 ## Third-party code
 

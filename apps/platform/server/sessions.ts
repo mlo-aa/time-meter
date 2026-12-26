@@ -18,6 +18,8 @@ export interface SessionView {
   maxDurationSec: number;
   granularitySec: number;
   runningMs: number;
+  /** Completed intervals that were charged (or signed, while it runs). Partial ones are free. */
+  intervals: number;
   /** Unidades base: lo firmado mientras corre; lo cobrado al terminar. */
   total: string;
   fee: string;
@@ -47,6 +49,8 @@ export function toView(origin: string, row: Row, d: Descriptor): SessionView {
     id: row.id, name: row.name, url: `${origin}/s/${row.id}`, state: d.state, pauseReason: d.pauseReason,
     payee: d.payee, ratePerHour: d.ratePerHour, deposit: d.deposit, feeBps: d.feeBps,
     maxDurationSec: d.maxDurationSec, granularitySec: d.granularitySec, runningMs: d.runningMs,
+    // Nothing charged means no interval counts, even if the payer recovered a signed session on their own.
+    intervals: total === 0n ? 0 : d.signedIntervals,
     total: total.toString(), fee: fee.toString(), net: (total - fee).toString(),
     returned: isFinal(d.state) && d.channel ? (BigInt(d.deposit) - total).toString() : null,
     tx: d.settlementTx, createdAt: d.createdAt, endedAt: d.endedAt,

@@ -4,6 +4,10 @@ import { parseUnits } from "@time-meter/protocol";
 import { Amount, clock, money, moneyDisplay } from "../../../packages/react/src/view.tsx";
 
 export { Amount, clock, money, moneyDisplay };
+
+export const billed = (intervals: number, runningMs: number) =>
+  `${intervals} completed ${intervals === 1 ? "interval" : "intervals"}\u00a0·\u00a0${clock(runningMs)}`;
+export const FULL_ONLY = "Only full signed intervals are charged.";
 export const usdc = (units: string) => <Amount units={BigInt(units)} />;
 export const percent = (bps: number) => `${(bps / 100).toLocaleString("en-US")}%`;
 export const short = (address: string) => `${address.slice(0, 6)}…${address.slice(-6)}`;

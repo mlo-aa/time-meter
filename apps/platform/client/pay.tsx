@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { isFinal, type Descriptor } from "@time-meter/protocol";
 import type { SessionView } from "../server/sessions.ts";
 import {
-  Amount, CopyButton, Empty, Failed, Loading, api, clock, date, money, parseUnits, percent, short, txUrl, usdc,
+  Amount, CopyButton, Empty, Failed, FULL_ONLY, Loading, api, billed, date, money, parseUnits, percent, short, txUrl, usdc,
   useAction, useLoad,
 } from "./ui.tsx";
 import { WalletPanel, useBalance } from "./funds.tsx";
@@ -179,7 +179,12 @@ function Pay() {
       {address && tools && metering.current && (
         <>
           <Meter s={s} tools={tools} address={address} onEnd={() => { void reload(); void funds.refresh(); }} />
-          {final && <p><a className="boton" href={`/r/${id}`}>View the receipt</a></p>}
+          {final && (
+            <>
+              <p className="nota">{billed(s.intervals, s.runningMs)}. {FULL_ONLY}</p>
+              <p><a className="boton" href={`/r/${id}`}>View the receipt</a></p>
+            </>
+          )}
         </>
       )}
       <p role="status">{action.busy}</p>
@@ -210,7 +215,7 @@ function Receipt() {
         <h1>{s.name}</h1>
         <dl className="recibo puntada">
           <div><dt>Date</dt><dd>{date(s.endedAt ?? s.createdAt)}</dd></div>
-          <div><dt>Time</dt><dd>{clock(s.runningMs)}</dd></div>
+          <div><dt>Time</dt><dd>{billed(s.intervals, s.runningMs)}</dd></div>
           <div><dt>Hourly rate</dt><dd>{usdc(s.ratePerHour)}</dd></div>
           <div><dt>Charged</dt><dd>{usdc(s.total)}</dd></div>
           <div><dt>Fee ({percent(s.feeBps)})</dt><dd>{usdc(s.fee)}</dd></div>
@@ -218,6 +223,7 @@ function Receipt() {
           <div><dt>Returned to payer</dt><dd>{usdc(s.returned)}</dd></div>
           <div><dt>Payee wallet</dt><dd title={s.payee}>{short(s.payee)}</dd></div>
         </dl>
+        <p className="nota">{FULL_ONLY}</p>
         <div className="corte" aria-hidden="true" />
         <p className="boleta-total"><span>Total</span><b><Amount units={BigInt(s.total)} unit="" /> <small>USDC</small></b></p>
         {s.tx && (

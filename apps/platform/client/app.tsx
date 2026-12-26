@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { depositFor, isFinal, type State } from "@time-meter/protocol";
 import type { SessionView } from "../server/sessions.ts";
 import {
-  Amount, CopyButton, Empty, Failed, Loading, api, clock, date, parseUnits, percent, short, txUrl, usdc, useAction, useLoad,
+  Amount, CopyButton, Empty, Failed, Loading, api, billed, clock, date, FULL_ONLY, parseUnits, percent, short, txUrl, usdc, useAction, useLoad,
 } from "./ui.tsx";
 import { WalletChip, WalletPanel, useBalance, type Funds } from "./funds.tsx";
 import { saved } from "./saved.ts";
@@ -239,7 +239,9 @@ function One({ id }: { id: string }) {
           {s.feeBps > 0 && <div><dt>Fee {percent(s.feeBps)}</dt><dd><Amount units={BigInt(s.fee)} /></dd></div>}
           {final && <div><dt>You receive</dt><dd><Amount units={BigInt(s.net)} /></dd></div>}
           {s.returned && <div><dt>Returned to payer</dt><dd><Amount units={BigInt(s.returned)} /></dd></div>}
+          {final && <div><dt>Time</dt><dd>{billed(s.intervals, s.runningMs)}</dd></div>}
         </dl>
+        {final && <p className="nota">{FULL_ONLY}</p>}
       </section>
       <section>
         <h1>{s.name}</h1>

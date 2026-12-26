@@ -112,6 +112,7 @@ test("cobro con comisión, una sola vez, y sobrevive a un reinicio", async () =>
   assert.equal(first.tx, second.tx);
   assert.deepEqual([first.state, first.total, first.fee, first.net, first.returned],
     ["settled", "10000000", "250000", "9750000", "190000000"]);
+  assert.equal(first.intervals, 3);
   const csv = await sessions.csv(ana);
   assert.ok(csv.includes(`"'=1+1"`), "no debe quedar como fórmula");
   assert.ok(csv.includes('"1.0000000","0.0250000","0.9750000","19.0000000"'), csv);
